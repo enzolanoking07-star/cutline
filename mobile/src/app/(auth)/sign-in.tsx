@@ -44,7 +44,7 @@ export default function SignIn() {
         <>
           <Pressable onPress={() => router.replace({ pathname: '/sign-up', params: { redirect } })} accessibilityRole="link">
             <AppText color="textSecondary">
-              New to Cutline? <AppText style={{ fontWeight: '600' }}>Skapa ett konto</AppText>
+              Ny på Cutline? <AppText style={{ fontWeight: '600' }}>Skapa ett konto</AppText>
             </AppText>
           </Pressable>
           {dataSourceName === 'mock' && (

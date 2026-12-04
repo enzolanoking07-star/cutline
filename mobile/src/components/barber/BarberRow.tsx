@@ -29,7 +29,7 @@ export function BarberRow({ barber }: { barber: BarberListItem }) {
         </View>
         <View style={styles.meta}>
           <AppText variant="caption" style={{ fontWeight: '700' }}>
-            from {formatPrice(barber.fromPriceMinor)}
+            från {formatPrice(barber.fromPriceMinor)}
           </AppText>
           {barber.nextAvailable && (
             <AppText variant="caption" color="success">

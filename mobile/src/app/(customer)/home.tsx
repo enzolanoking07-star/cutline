@@ -113,7 +113,7 @@ export default function CustomerHome() {
                   {relativeDay(next.startsAt)} · {formatTime(next.startsAt)}
                 </AppText>
                 <AppText variant="caption" color="textSecondary">
-                  {next.serviceName} with {next.barberName ?? nextBarber?.displayName ?? 'din frisör'}
+                  {next.serviceName} hos {next.barberName ?? nextBarber?.displayName ?? 'din frisör'}
                 </AppText>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />

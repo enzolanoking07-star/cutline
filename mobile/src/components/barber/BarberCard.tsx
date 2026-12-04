@@ -28,7 +28,7 @@ export function BarberCard({ barber, width = 260 }: { barber: BarberListItem; wi
           <RatingBadge average={barber.ratingAverage} count={barber.ratingCount} compact />
         </View>
         <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-          {barber.area} · {formatDistance(barber.distanceKm)} · from {formatPrice(barber.fromPriceMinor)}
+          {barber.area} · {formatDistance(barber.distanceKm)} · från {formatPrice(barber.fromPriceMinor)}
         </AppText>
         {barber.nextAvailable && (
           <View style={[styles.row, { marginTop: spacing.xs, gap: 4 }]}>

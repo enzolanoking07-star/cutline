@@ -36,7 +36,7 @@ export function ReviewItem({ review, barberName, onReport, footer }: Props) {
       {review.reply ? (
         <View style={styles.reply}>
           <AppText variant="caption" style={{ fontWeight: '600' }}>
-            Reply from {barberName ?? 'frisören'}
+            Svar från {barberName ?? 'frisören'}
           </AppText>
           <AppText variant="caption" color="textSecondary">
             {review.reply}

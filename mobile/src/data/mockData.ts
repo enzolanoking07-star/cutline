@@ -234,7 +234,7 @@ const seeds: BarberSeed[] = [
     coverUrl: shots[8],
     bio: 'Nystartad. Låga priser för studenter och alla som vill hålla nere kostnaden. Enkla, rena klippningar gjorda ordentligt.',
     yearsExperience: 3,
-    specialties: ['Budgetklippning', 'Crew cuts'],
+    specialties: ['Budgetklippning', 'Snaggning'],
     address: 'Medborgarplatsen 4',
     area: 'Södermalm',
     city: 'Stockholm',

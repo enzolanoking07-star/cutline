@@ -139,7 +139,7 @@ export function PortfolioEditor({
         ))}
       </View>
       <AppText variant="caption" color="textMuted">
-        {items.length}/{PORTFOLIO_LIMIT} photos · tap a photo to remove it
+        {items.length}/{PORTFOLIO_LIMIT} bilder · tryck på en bild för att ta bort den
       </AppText>
     </View>
   );

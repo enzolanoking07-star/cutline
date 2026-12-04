@@ -89,7 +89,7 @@ export default function BarberDashboard() {
               </View>
               <AppText variant="display">{formatPrice(stats.earnings.grossMinor)}</AppText>
               <AppText variant="caption" color="textSecondary">
-                {stats.earnings.completedCount} completed · {formatPrice(stats.earnings.expectedMinor)} more booked this month
+                {stats.earnings.completedCount} genomförda · {formatPrice(stats.earnings.expectedMinor)} till bokat denna månad
               </AppText>
               <View style={styles.earnSplit}>
                 <EarnLine label={`Plattformsavgift (${PLATFORM_COMMISSION_RATE * 100} %)`} value={`– ${formatPrice(stats.earnings.commissionMinor)}`} />

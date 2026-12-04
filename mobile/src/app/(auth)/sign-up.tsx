@@ -46,7 +46,7 @@ export default function SignUp() {
         <>
           <Pressable onPress={() => router.replace({ pathname: '/sign-in', params: { redirect: params.redirect } })} accessibilityRole="link">
             <AppText color="textSecondary">
-              Already have an account? <AppText style={{ fontWeight: '600' }}>Logga in</AppText>
+              Har du redan ett konto? <AppText style={{ fontWeight: '600' }}>Logga in</AppText>
             </AppText>
           </Pressable>
           <AppText variant="caption" color="textMuted" align="center">

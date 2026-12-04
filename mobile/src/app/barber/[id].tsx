@@ -153,7 +153,7 @@ export default function BarberProfile() {
                 </View>
               ))
             ) : (
-              <AppText color="textSecondary">No reviews yet. {barber.displayName.split(' ')[0]} is new on Cutline, and reviews only come from completed bookings.</AppText>
+              <AppText color="textSecondary">Inga recensioner än. {barber.displayName.split(' ')[0]} är ny på Cutline, och recensioner kommer bara från genomförda bokningar.</AppText>
             )}
           </Section>
 

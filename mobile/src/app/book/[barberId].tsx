@@ -96,7 +96,7 @@ function BookAppointment() {
             Förfrågan skickad
           </AppText>
           <AppText color="textSecondary" align="center">
-            {barber.displayName} will confirm shortly. Your time is held while you wait.
+            {barber.displayName} bekräftar inom kort. Tiden hålls åt dig medan du väntar.
           </AppText>
         </Animated.View>
         <Card style={{ alignSelf: 'stretch', gap: spacing.sm }}>
