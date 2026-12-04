@@ -53,16 +53,19 @@ export type NotificationTarget =
   | { pathname: '/bookings' }
   | { pathname: '/schedule' }
   | { pathname: '/dashboard' }
+  | { pathname: '/my-reviews' }
+  | { pathname: '/review/[bookingId]'; params: { bookingId: string } }
   | { pathname: '/barber/[id]'; params: { id: string } };
 
 /** Where tapping a notification (in-app or push) should take the user. */
 export function notificationTarget(n: Pick<AppNotification, 'type' | 'bookingId' | 'barberId'>, role: UserRole): NotificationTarget | null {
   switch (n.type) {
     case 'review_request':
-      return { pathname: '/bookings' };
+      return n.bookingId ? { pathname: '/review/[bookingId]', params: { bookingId: n.bookingId } } : { pathname: '/bookings' };
     case 'review_reply':
       return n.barberId ? { pathname: '/barber/[id]', params: { id: n.barberId } } : null;
     case 'review_received':
+      return role === 'barber' ? { pathname: '/my-reviews' } : null;
     case 'barber_approved':
     case 'barber_suspended':
       return role === 'barber' ? { pathname: '/dashboard' } : null;

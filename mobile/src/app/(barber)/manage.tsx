@@ -190,7 +190,8 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
           <PushToggle />
         </Card>
         <ListGroup>
-          <ListRow icon="notifications-outline" label="All notifications" last onPress={() => router.push('/notifications')} />
+          <ListRow icon="notifications-outline" label="All notifications" onPress={() => router.push('/notifications')} />
+          <ListRow icon="star-outline" label="Reviews and replies" last onPress={() => router.push('/my-reviews')} />
         </ListGroup>
       </Section>
 

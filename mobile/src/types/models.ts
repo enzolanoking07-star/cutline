@@ -58,7 +58,13 @@ export interface Review {
   rating: 1 | 2 | 3 | 4 | 5;
   comment: string;
   createdAt: ISODateString;
+  /** The barber's public reply, if any. */
+  reply?: string;
+  repliedAt?: ISODateString;
 }
+
+export type ReportTarget = 'review' | 'barber' | 'profile' | 'message';
+export type ReportReason = 'spam' | 'offensive' | 'fake' | 'inappropriate_photo' | 'scam' | 'other';
 
 export type BarberStatus = 'pending_review' | 'active' | 'suspended';
 
@@ -114,6 +120,8 @@ export interface Booking {
   /** Joined for the customer's view; absent if the barber profile is no longer visible. */
   barberName?: string;
   barberAvatarUrl?: string;
+  /** The customer's review of this booking, if written. */
+  review?: { id: ID; rating: number };
 }
 
 /** What the app needs to know about the signed-in user, resolved server-side. */

@@ -70,7 +70,9 @@ function CustomerBookings() {
     if (b.status === 'completed') {
       return [
         { label: 'Book again', onPress: () => router.push({ pathname: '/book/[barberId]', params: { barberId: b.barberId, serviceId: b.serviceId } }) },
-        { label: 'Leave review', variant: 'ghost', onPress: () => notify('Reviews', 'Verified reviews are added in Phase 9. Only completed bookings can be reviewed.') },
+        b.review
+          ? { label: `Reviewed · ${b.review.rating}★`, variant: 'ghost', onPress: () => router.push(`/barber/${b.barberId}`) }
+          : { label: 'Leave review', variant: 'ghost', onPress: () => router.push({ pathname: '/review/[bookingId]', params: { bookingId: b.id } }) },
       ];
     }
     return [{ label: 'Book again', onPress: () => router.push(`/barber/${b.barberId}`) }];

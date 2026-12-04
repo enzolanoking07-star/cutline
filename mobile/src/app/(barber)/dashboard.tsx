@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { BookingCard } from '@/components/booking/BookingCard';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
-import { AppText, Avatar, Card, EmptyState, Screen, SectionHeader, StatCard } from '@/components/ui';
+import { AppText, Avatar, Card, EmptyState, PressableScale, Screen, SectionHeader, StatCard } from '@/components/ui';
 import { useBarberBookingActions } from '@/hooks/useBarberBookingActions';
 import { isUpcoming } from '@/lib/bookingRules';
 import { canRecordOutcome } from '@/lib/notifications';
@@ -73,7 +73,9 @@ export default function BarberDashboard() {
           <Animated.View entering={FadeInDown.duration(400)} style={styles.grid}>
             <StatCard icon="calendar-outline" label="Upcoming" value={String(stats.upcoming.length)} hint={stats.requests.length ? `${stats.requests.length} awaiting reply` : undefined} />
             <StatCard icon="checkmark-done-outline" label="Total bookings" value={String(stats.total)} />
-            <StatCard icon="star-outline" label="Average rating" value={barber?.ratingCount ? barber.ratingAverage.toFixed(2) : '–'} hint={`${barber?.ratingCount ?? 0} reviews`} />
+            <PressableScale onPress={() => router.push('/my-reviews')} accessibilityLabel="Reviews and replies" style={styles.gridItem}>
+              <StatCard icon="star-outline" label="Average rating" value={barber?.ratingCount ? barber.ratingAverage.toFixed(2) : '–'} hint={`${barber?.ratingCount ?? 0} reviews · reply`} />
+            </PressableScale>
             <StatCard icon="eye-outline" label="Profile views" value={String(barber?.profileViews ?? 0)} />
           </Animated.View>
 
@@ -148,6 +150,7 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start', marginBottom: spacing.xxl, borderColor: colors.accent },
   header: { flexDirection: 'row', alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.xl },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  gridItem: { flex: 1, minWidth: '45%', flexDirection: 'row' },
   earnHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   earnSplit: { gap: spacing.xs, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 });

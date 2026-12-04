@@ -83,3 +83,19 @@ export function validatePhone(phone: string): string | undefined {
   if (!p) return undefined; // optional
   return /^\+?[\d\s-]{7,20}$/.test(p) ? undefined : 'Enter a valid phone number';
 }
+
+export const REVIEW_COMMENT_MAX = 1000;
+export const REVIEW_REPLY_MAX = 500;
+export const REPORT_DETAILS_MAX = 1000;
+
+export function validateReview(rating: number, comment: string): { rating?: string; comment?: string } {
+  const errors: { rating?: string; comment?: string } = {};
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) errors.rating = 'Tap a star to rate your visit.';
+  if (comment.trim().length > REVIEW_COMMENT_MAX) errors.comment = `Keep it under ${REVIEW_COMMENT_MAX} characters.`;
+  return errors;
+}
+
+export function validateReply(reply: string): string | undefined {
+  if (reply.trim().length > REVIEW_REPLY_MAX) return `Keep it under ${REVIEW_REPLY_MAX} characters.`;
+  return undefined;
+}

@@ -351,6 +351,19 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       removeQuietly('portfolio', ownStoragePath(rows[0].image_url, 'portfolio', user.id));
     },
 
+    async submitReview(bookingId, rating, comment) {
+      return mapReview(unwrap<ReviewRow>(await db.rpc('submit_review', { p_booking_id: bookingId, p_rating: rating, p_comment: comment })));
+    },
+
+    async replyToReview(reviewId, reply) {
+      return mapReview(unwrap<ReviewRow>(await db.rpc('reply_to_review', { p_review_id: reviewId, p_reply: reply })));
+    },
+
+    async reportContent({ targetType, targetId, reason, details }) {
+      const res = await db.rpc('report_content', { p_target_type: targetType, p_target_id: targetId, p_reason: reason, p_details: details ?? null });
+      if (res.error) throw toDataSourceError(res.error);
+    },
+
     async setBookingOutcome(bookingId, outcome) {
       return mapBooking(unwrap<BookingRow>(await db.rpc('set_booking_outcome', { p_booking_id: bookingId, p_outcome: outcome })));
     },

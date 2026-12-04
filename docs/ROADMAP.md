@@ -10,8 +10,8 @@
 | 6 | Profile & portfolio uploads (Supabase Storage) | ✅ Done (profile photo, barber avatar, cover, portfolio; tested in demo mode and on local Postgres) |
 | 7 | Search & filtering (PostGIS distance, device location) | ✅ Done (device location or chosen area, PostGIS distances, accent-insensitive multi-word search, paging) |
 | 8 | Booking lifecycle & notifications | ✅ Done (completed / no-show, in-app notifications, push via Expo, reminders and request expiry via a scheduled job) |
-| 9 | Verified reviews | ⏳ Next: display done; `submit_review` exists server-side; review UI pending |
-| 10 | Admin dashboard (Next.js) | ⏳ |
+| 9 | Verified reviews & reports | ✅ Done (review completed bookings, barber replies, reporting reviews/profiles with rate limiting) |
+| 10 | Admin dashboard (Next.js) | ⏳ Next |
 | 11 | BankID + Stripe Connect preparation | ⏳ Earnings preview shows the 15% commission |
 | 12 | End-to-end testing | ⏳ Unit tests exist for core rules |
 
@@ -24,6 +24,8 @@
 **Search & location (Phase 7):** "Near …" on Home and Explore opens a location picker: use the device location (asked only when you tap it; rounded to ~100 m, never stored on the server) or pick a Stockholm area. The choice is remembered. Distances, "Nearest" and the distance filter follow it. Search ignores case and accents ("sodermalm" finds Södermalm), requires every word to match, and tolerates one missing or extra letter. Explore loads results 20 at a time while scrolling and shows the total. Barbers can set their shop's map position from their phone.
 
 **Booking lifecycle & notifications (Phase 8):** after an appointment has started, the barber marks it **Completed** or **No-show** (dashboard "How did it go?" and the Bookings tab). Every booking event notifies the other party: new request → barber; confirmed / declined / cancelled → the other side; completed → "How was your cut?" to the customer; new review → barber; profile approved or paused → barber. A bell with an unread badge sits on Home and the barber dashboard; the Notifications screen lists them, opens the related screen on tap and has "Mark all read". Unread counts refresh when the app comes to the foreground, every minute and after any change. On a phone build with an EAS project the app also registers for push notifications (asked only when the user turns them on; can be turned off in profile settings; removed on sign-out). In Supabase, a scheduled job sends reminders 2 to 24 hours before confirmed appointments and releases unanswered requests once their start time has passed.
+
+**Reviews & reports (Phase 9):** after a completed appointment the customer gets "How was your cut?" and can leave 1 to 5 stars and an optional comment (from the notification or Bookings → History). Each booking can be reviewed once, within 60 days; the review shows as a verified booking with the customer's first name and last initial, and the booking then shows "Reviewed · 4★". Barbers see all their reviews under Dashboard → Average rating (or My profile → Reviews and replies) and can publish, edit or remove one public reply per review; the customer is notified of the first reply. Signed-in users can report a review or a barber profile (reason + optional details); barbers can report reviews on their own profile. Reports go to the admin queue (Phase 10).
 
 Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@example.com` (barber), `admin@example.com` (admin). The demo verification/reset code is `123456`.
 

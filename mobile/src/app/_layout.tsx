@@ -39,6 +39,9 @@ export default function RootLayout() {
             <Stack.Screen name="admin-notice" options={{ animation: 'fade' }} />
             <Stack.Screen name="location" options={{ headerShown: true, title: 'Search location', presentation: 'modal', headerBackTitle: 'Back' }} />
             <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="review/[bookingId]" options={{ headerShown: true, title: 'Leave a review', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="my-reviews" options={{ headerShown: true, title: 'Reviews', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="report" options={{ headerShown: true, title: 'Report', presentation: 'modal', headerBackTitle: 'Back' }} />
             <Stack.Screen name="barber/[id]" />
             <Stack.Screen name="book/[barberId]" options={{ headerShown: true, title: 'Book appointment', headerBackTitle: 'Back' }} />
           </Stack>

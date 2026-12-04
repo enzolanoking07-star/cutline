@@ -1,5 +1,7 @@
 import type {
   AppNotification,
+  ReportReason,
+  ReportTarget,
   Barber,
   BarberSearchFilters,
   BarberService,
@@ -64,6 +66,14 @@ export interface DataSource {
   setBarberImage(barberId: string, kind: BarberImageKind, image: LocalImage | null): Promise<Barber>;
   addPortfolioPhoto(barberId: string, image: LocalImage, caption?: string): Promise<PortfolioItem>;
   removePortfolioPhoto(barberId: string, itemId: string): Promise<void>;
+
+  // Reviews (customer: own completed bookings only; barber: reply to own reviews)
+  submitReview(bookingId: string, rating: number, comment: string): Promise<Review>;
+  /** Empty text removes the reply. */
+  replyToReview(reviewId: string, reply: string): Promise<Review>;
+
+  // Moderation
+  reportContent(input: { targetType: ReportTarget; targetId: string; reason: ReportReason; details?: string }): Promise<void>;
 
   // Booking outcome (barber, after the appointment started)
   setBookingOutcome(bookingId: string, outcome: 'completed' | 'no_show'): Promise<Booking>;

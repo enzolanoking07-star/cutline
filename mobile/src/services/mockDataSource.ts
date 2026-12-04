@@ -6,8 +6,8 @@ import { canCancel } from '@/lib/bookingRules';
 import { distanceKm } from '@/lib/geo';
 import { bayesianRating, isNewBarber, relevanceScore } from '@/lib/ranking';
 import { PORTFOLIO_LIMIT, MEDIA_RULES } from '@/lib/mediaRules';
-import type { AppNotification, Barber, BarberListItem, Booking, GeoPoint, LocalImage, NotificationType } from '@/types/models';
-import { notificationCopy } from '@/lib/notifications';
+import type { AppNotification, Barber, Review, BarberListItem, Booking, GeoPoint, LocalImage, NotificationType } from '@/types/models';
+import { notificationCopy, shortName } from '@/lib/notifications';
 import { DataSource, DataSourceError } from './dataSource';
 import { mockProfiles, mockSession } from './mock/session';
 
@@ -22,7 +22,8 @@ const delay = (ms = 180) => new Promise((r) => setTimeout(r, ms));
 
 let barbers: Barber[] = clone(seedBarbers);
 let bookings: Booking[] = clone(initialBookings);
-const reviews = clone(seedReviews);
+let reviews: Review[] = clone(seedReviews);
+const reports: { reporterId: string; targetType: string; targetId: string; createdAt: number }[] = [];
 let seq = 1000;
 
 const byBarber = (id: string) => bookings.filter((b) => b.barberId === id);
@@ -49,7 +50,9 @@ function requireOwnBarber(barberId: string): Barber {
 
 function withBarber(bk: Booking): Booking {
   const b = barbers.find((x) => x.id === bk.barberId);
-  return b && isPublic(b) ? { ...bk, barberName: b.displayName, barberAvatarUrl: b.avatarUrl } : bk;
+  const rv = reviews.find((r) => r.bookingId === bk.id);
+  const withReview = rv ? { ...bk, review: { id: rv.id, rating: rv.rating } } : bk;
+  return b && isPublic(b) ? { ...withReview, barberName: b.displayName, barberAvatarUrl: b.avatarUrl } : withReview;
 }
 
 /** Demo mode keeps photos as data URIs in memory (nothing leaves the device). */
@@ -168,7 +171,7 @@ export const mockDataSource: DataSource = {
 
   async getReviews(barberId) {
     await delay(100);
-    return reviews.filter((r) => r.barberId === barberId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return clone(reviews.filter((r) => r.barberId === barberId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   },
 
   async getSlots(barberId, serviceId, date) {
@@ -294,7 +297,7 @@ export const mockDataSource: DataSource = {
   async getBarberBookings(barberId) {
     await delay(120);
     requireOwnBarber(barberId);
-    return clone(byBarber(barberId));
+    return clone(byBarber(barberId).map(withBarber));
   },
 
   async respondToBooking(id, accept) {
@@ -368,6 +371,65 @@ export const mockDataSource: DataSource = {
     b.portfolio = b.portfolio.filter((p) => p.id !== itemId);
   },
 
+  async submitReview(bookingId, rating, comment) {
+    await delay(300);
+    const me = mockSession.requireUser();
+    const bk = bookings.find((x) => x.id === bookingId);
+    if (!bk || bk.customerId !== me.id || bk.status !== 'completed') {
+      throw new DataSourceError('forbidden', 'You can only review your own completed bookings.');
+    }
+    if (new Date(bk.endsAt).getTime() < Date.now() - 60 * 86_400_000) throw new DataSourceError('forbidden', 'Reviews must be written within 60 days.');
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new DataSourceError('invalid_input', 'Rating must be between 1 and 5.');
+    if (reviews.some((r) => r.bookingId === bookingId)) throw new DataSourceError('forbidden', 'You have already reviewed this booking.');
+    const review: Review = {
+      id: `rv-${++seq}`,
+      bookingId,
+      barberId: bk.barberId,
+      customerId: me.id,
+      customerName: shortName(me.fullName),
+      rating: rating as Review['rating'],
+      comment: comment.trim().slice(0, 1000),
+      createdAt: new Date().toISOString(),
+    };
+    reviews = [review, ...reviews];
+    const b = findBarber(bk.barberId);
+    b.ratingAverage = (b.ratingAverage * b.ratingCount + rating) / (b.ratingCount + 1);
+    b.ratingCount += 1;
+    notifyUser(b.profileId, 'review_received', bk);
+    return clone(review);
+  },
+
+  async replyToReview(reviewId, reply) {
+    await delay(250);
+    const i = reviews.findIndex((r) => r.id === reviewId);
+    if (i < 0) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+    requireOwnBarber(reviews[i].barberId);
+    const clean = reply.trim();
+    if (clean.length > 500) throw new DataSourceError('invalid_input', 'Please check your input.');
+    const first = !reviews[i].reply && !!clean;
+    reviews[i] = { ...reviews[i], reply: clean || undefined, repliedAt: clean ? new Date().toISOString() : undefined };
+    if (first) notifyUser(reviews[i].customerId, 'review_reply', undefined, reviews[i].barberId);
+    return clone(reviews[i]);
+  },
+
+  async reportContent({ targetType, targetId, reason, details }) {
+    await delay(250);
+    const me = mockSession.requireUser();
+    if (!['spam', 'offensive', 'fake', 'inappropriate_photo', 'scam', 'other'].includes(reason) || (details?.trim().length ?? 0) > 1000) {
+      throw new DataSourceError('invalid_input', 'Please check your input.');
+    }
+    const own =
+      (targetType === 'review' && reviews.find((r) => r.id === targetId)?.customerId === me.id) ||
+      (targetType === 'barber' && myBarber()?.id === targetId);
+    const exists = targetType === 'review' ? reviews.some((r) => r.id === targetId) : targetType === 'barber' ? barbers.some((b) => b.id === targetId) : true;
+    if (own || !exists) throw new DataSourceError('not_found', 'This content can no longer be reported.');
+    if (reports.some((r) => r.reporterId === me.id && r.targetType === targetType && r.targetId === targetId)) return;
+    if (reports.filter((r) => r.reporterId === me.id && r.createdAt > Date.now() - 86_400_000).length >= 20) {
+      throw new DataSourceError('forbidden', 'You have sent many reports today. Please try again tomorrow.');
+    }
+    reports.push({ reporterId: me.id, targetType, targetId, createdAt: Date.now() });
+  },
+
   async setBookingOutcome(bookingId, outcome) {
     await delay(250);
     if (outcome !== 'completed' && outcome !== 'no_show') throw new DataSourceError('invalid_input', 'Please choose completed or no-show.');
@@ -413,6 +475,8 @@ export function __resetMockData() {
   barbers = clone(seedBarbers);
   bookings = clone(initialBookings);
   notifications = [];
+  reviews = clone(seedReviews);
+  reports.length = 0;
   pushTokens.clear();
   mockSession.set(null);
 }

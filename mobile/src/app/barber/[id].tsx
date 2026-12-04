@@ -8,13 +8,14 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PortfolioGrid } from '@/components/barber/PortfolioGrid';
 import { ReviewItem } from '@/components/barber/ReviewItem';
 import { ServiceRow } from '@/components/barber/ServiceRow';
-import { AppText, Avatar, Button, Card, Chip, Divider, EmptyState, IconButton, RatingBadge, RemoteImage } from '@/components/ui';
+import { AppText, Avatar, Button, Card, Chip, Divider, EmptyState, IconButton, PressableScale, RatingBadge, RemoteImage } from '@/components/ui';
 import { findNextAvailable, getSlotsForDay } from '@/lib/availability';
 import { distanceKm } from '@/lib/geo';
 import { formatDistance, formatPrice, formatTime, relativeDay } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
 import { api } from '@/services';
 import { useAppState } from '@/state/AppState';
+import { useSession } from '@/state/Session';
 import { useUserLocation } from '@/state/Location';
 import { colors, radius, screenPadding, spacing } from '@/theme';
 
@@ -25,6 +26,8 @@ export default function BarberProfile() {
   const insets = useSafeAreaInsets();
   const { markViewed, dataVersion } = useAppState();
   const { point } = useUserLocation();
+  const session = useSession();
+  const signedIn = session.status === 'signedIn';
   const { data: barber, loading } = useAsync(() => api.getBarber(id), [id]);
   const { data: reviews } = useAsync(() => api.getReviews(id), [id]);
   const { data: bookings } = useAsync(() => api.getBarberBookings(id), [id, dataVersion]);
@@ -137,13 +140,34 @@ export default function BarberProfile() {
               reviews.map((r, i) => (
                 <View key={r.id}>
                   {i > 0 && <Divider spacing={0} />}
-                  <ReviewItem review={r} />
+                  <ReviewItem
+                    review={r}
+                    barberName={barber.displayName}
+                    onReport={
+                      signedIn && r.customerId !== session.user?.id && session.barberId !== barber.id
+                        ? () => router.push({ pathname: '/report', params: { targetType: 'review', targetId: r.id, subject: `Review by ${r.customerName}` } })
+                        : undefined
+                    }
+                  />
                 </View>
               ))
             ) : (
               <AppText color="textSecondary">No reviews yet. {barber.displayName.split(' ')[0]} is new on Cutline, and reviews only come from completed bookings.</AppText>
             )}
           </Section>
+
+          {signedIn && session.barberId !== barber.id && (
+            <PressableScale
+              onPress={() => router.push({ pathname: '/report', params: { targetType: 'barber', targetId: barber.id, subject: barber.displayName } })}
+              accessibilityLabel="Report this profile"
+              style={styles.reportLink}
+            >
+              <Ionicons name="flag-outline" size={14} color={colors.textMuted} />
+              <AppText variant="caption" color="textMuted">
+                Report this profile
+              </AppText>
+            </PressableScale>
+          )}
         </View>
       </ScrollView>
 
@@ -191,6 +215,7 @@ const styles = StyleSheet.create({
   identity: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   stats: { flexDirection: 'row', marginTop: spacing.xxl, paddingVertical: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  reportLink: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'center', marginTop: spacing.xxxl, padding: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   topBar: { position: 'absolute', left: screenPadding, right: screenPadding, flexDirection: 'row', justifyContent: 'space-between' },
   footer: {

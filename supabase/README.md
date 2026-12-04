@@ -12,7 +12,8 @@ supabase/
 │   ├── …05_auth.sql             get_my_context(), account deletion support
 │   ├── …06_media.sql            photos only via set_my_avatar / set_barber_image / add_portfolio_photo
 │   ├── …07_search.sql           PostGIS location + index, accent-insensitive search, paging
-│   └── …08_notifications.sql    notifications + push tokens, booking/review triggers, scheduled jobs
+│   ├── …08_notifications.sql    notifications + push tokens, booking/review triggers, scheduled jobs
+│   └── …09_reviews.sql          barber replies to reviews, report_content() with checks and rate limit
 ├── functions/
 │   ├── _shared/                 helpers shared by functions (+ Deno unit tests)
 │   ├── delete-account/          Edge Function: verified user deletes their own account
@@ -25,7 +26,8 @@ supabase/
 │   ├── 30_auth.sql                  sign-up roles, onboarding, account deletion
 │   ├── 40_media.sql                 uploads: own folder only, no external URLs, portfolio limit
 │   ├── 50_search.sql                distances, accents/typos, multi-word, paging, input checks
-│   └── 60_notifications.sql         who gets notified, privacy, push tokens, reminders, expiry
+│   ├── 60_notifications.sql         who gets notified, privacy, push tokens, reminders, expiry
+│   └── 70_reviews.sql               one review per completed booking, replies, reports
 └── run-local-tests.sh           migrations + seed + tests on a throwaway database
 ```
 
@@ -124,5 +126,6 @@ PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh
 - **Verified reviews.** `submit_review` accepts only the customer's own `completed` booking, once, within 60 days. Public reviews show a short name ("Erik S."); customer profiles stay private.
 - **Search.** `search_barbers` uses a PostGIS `geography` column with a GiST index (`ST_DWithin` for the distance filter), validates its input, caps page size at 50, and only returns active barbers. Extensions (`postgis`, `unaccent`, `pg_trgm`) are created in the `extensions` schema, as on Supabase.
 - **Roles.** The role is set server-side at sign-up (customer or barber only) and cannot be changed by the user; `get_my_context()` tells the app who is signed in.
+- **Reviews & reports.** Barbers reply via `reply_to_review` (own reviews only, ≤ 500 characters; no direct writes). Reports go only through `report_content`: fixed reason list, the target must exist and be visible to the reporter (no reporting yourself, profiles only between people who share a booking), one open report per target and reporter, max 20 reports per 24 hours. Reporters see only their own reports.
 - **Notifications.** Written only by `security definer` triggers; users can read and mark their own as read (`mark_notifications_read`) and nothing else. Push tokens (`push_tokens`) are not readable by any client role; the app can only register (format-checked) or remove its own token. Notification texts use short names ("Erik S.") and never phone numbers or emails.
 - **Storage.** Users can only write to `<their user id>/…`; JPEG/PNG/WebP only; 2 MB (avatars) / 5 MB (portfolio). Image columns cannot be written directly: `set_my_avatar`, `set_barber_image` and `add_portfolio_photo` only accept a file that already exists in the caller's own folder (no external URLs), and the portfolio is capped at 24 photos. Stored values are Storage paths (`portfolio/<user>/<file>.jpg`) that the app turns into public URLs.

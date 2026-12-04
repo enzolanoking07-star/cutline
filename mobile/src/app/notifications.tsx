@@ -64,7 +64,7 @@ function NotificationList() {
             ) : null,
         }}
       />
-      <Screen refreshing={loading && !!data} onRefresh={reload}>
+      <Screen edges={[]} refreshing={loading && !!data} onRefresh={reload}>
         <View style={{ gap: spacing.sm, paddingTop: spacing.md }}>
           {loading && !data ? (
             <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
