@@ -2,7 +2,7 @@
 
 Cutline is a mobile marketplace that connects customers with independent barbers. Customers discover, compare and book affordable haircuts. Barbers run their own profile, prices, portfolio and calendar.
 
-> **Status:** Phases 1–7. The app runs on **demo data and demo accounts** by default and can be switched to a **Supabase** backend (schema, security rules, server functions and auth are in `supabase/`). Payments are not built yet. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** All 12 phases are built. The app runs on **demo data and demo accounts** by default and switches to a **Supabase** backend with one setting. Card payments and BankID are prepared server-side and stay off until provider credentials are added. What is left before launch: [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md). Phase status: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Repository layout
 
@@ -10,7 +10,8 @@ Cutline is a mobile marketplace that connects customers with independent barbers
 barber-marketplace/
 ├── mobile/      React Native + Expo (SDK 58) + Expo Router + TypeScript (iOS, Android, web preview)
 ├── admin/       Next.js 16 admin dashboard (moderation, approvals, audit log)
-├── supabase/    Postgres migrations, RLS policies, server functions, seed + database tests
+├── supabase/    Postgres migrations, RLS policies, Edge Functions, seed + database tests
+├── e2e/         Playwright end-to-end tests against the web build (demo data)
 └── docs/        Architecture, roadmap, security notes
 ```
 
@@ -42,6 +43,10 @@ Admin dashboard: `cd admin && npm install && npm run typecheck && npm test && np
 
 Edge Function helpers (needs Deno): `cd supabase/functions && deno test _shared/`
 
+End-to-end tests (Playwright, Chromium): `cd e2e && npm install && npx playwright install chromium && npm run e2e`
+
+All of the above run in GitHub Actions on every push and pull request (`.github/workflows/ci.yml`).
+
 To use a real Supabase project, follow [supabase/README.md](supabase/README.md).
 
 ## Documentation
@@ -49,3 +54,4 @@ To use a real Supabase project, follow [supabase/README.md](supabase/README.md).
 - [Architecture & technical decisions](docs/ARCHITECTURE.md)
 - [Roadmap & phase status](docs/ROADMAP.md)
 - [Security principles](docs/SECURITY.md)
+- [Launch checklist](docs/LAUNCH_CHECKLIST.md)

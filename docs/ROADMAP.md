@@ -13,7 +13,7 @@
 | 9 | Verified reviews & reports | ✅ Done (review completed bookings, barber replies, reporting reviews/profiles with rate limiting) |
 | 10 | Admin dashboard (Next.js) | ✅ Done (`admin/`: barbers approval/verification/suspension, reports queue, review hiding, portfolio removal, bookings, users, audit log) |
 | 11 | BankID + Stripe Connect preparation | ✅ Prepared (Edge Functions, tables and app entries; off until provider credentials are added) |
-| 12 | End-to-end testing & launch readiness | ⏳ Next |
+| 12 | End-to-end testing & launch readiness | ✅ Done (Playwright e2e in `e2e/`, GitHub Actions CI for all parts, schema security audit test, [launch checklist](LAUNCH_CHECKLIST.md)) |
 
 ## What works now (demo)
 
@@ -28,6 +28,8 @@
 **Reviews & reports (Phase 9):** after a completed appointment the customer gets "How was your cut?" and can leave 1 to 5 stars and an optional comment (from the notification or Bookings → History). Each booking can be reviewed once, within 60 days; the review shows as a verified booking with the customer's first name and last initial, and the booking then shows "Reviewed · 4★". Barbers see all their reviews under Dashboard → Average rating (or My profile → Reviews and replies) and can publish, edit or remove one public reply per review; the customer is notified of the first reply. Signed-in users can report a review or a barber profile (reason + optional details); barbers can report reviews on their own profile. Reports go to the admin queue (Phase 10).
 
 **Admin dashboard (Phase 10):** a separate Next.js web app in `admin/` (see `admin/README.md`). Admins sign in with email and password; non-admin accounts are refused. Overview (customers, barbers by status, bookings, no-show rate, booked value and the 15% commission it would generate, reviews, open reports), barbers (approve pending profiles, verify, suspend or reactivate with a reason, remove portfolio photos, hide reviews), reports queue (context, number of reports on the same target, hide review, resolve or dismiss), bookings and users (read-only, with no-show and report counts) and the audit log.
+
+**Testing & launch readiness (Phase 12):** Playwright end-to-end tests (`e2e/`) drive the web build in demo mode through the main flows: guest browsing; request → barber accepts from a notification → customer sees the confirmation; review → report → barber reply. A GitHub Actions workflow runs mobile typecheck/lint/unit tests, all database tests on PostGIS, Edge Function tests and type checks, the admin build and the e2e suite on every push. A database test checks schema-wide security rules (every table has RLS; no admin or service-only function is callable by signed-out users). "Help & support" now opens an email to the address set in `EXPO_PUBLIC_SUPPORT_EMAIL`. What remains before launch is listed in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
 
 **BankID & Stripe Connect (Phase 11, prepared):** server functions for BankID verification (OIDC with PKCE through a provider such as Criipto) and Stripe Connect Express (barber onboarding, PaymentIntents with a 15% application fee, signed webhooks). They stay switched off until real credentials are added; the app then shows "Verify with BankID" (profile settings) and "Payouts" (barber profile). Verified barbers get a green shield on their public profile. In the demo these rows say "Coming soon". Customers still pay at the appointment.
 
@@ -44,10 +46,12 @@ Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@
 - Portfolio photos cannot be reordered or captioned in the app yet (the database supports both).
 - No map view yet, and no address-to-coordinates lookup: barbers set their position from their phone or get their area's centre.
 - Ranking computes each barber's next free slot per search; fine for launch volumes, to be cached when the catalogue grows.
-- No social login or BankID yet (BankID in Phase 11). Barber approval is done in the admin dashboard (Phase 10); until then, activate with SQL (see `supabase/README.md`).
+- No social login (Apple/Google). BankID is prepared but off until a provider is configured.
 - The `delete-account` Edge Function has not been executed here (no Deno runtime in the build environment); its database part is tested.
 - Admin removal of a portfolio photo deletes the database row; the file stays in Storage until a cleanup job is added (it is no longer referenced anywhere).
 - Push notifications need a development or store build with an EAS project ID (not Expo Go on iOS, not the web preview). In-app notifications work everywhere.
 - Reminders and request expiry run only in Supabase (scheduled job); demo mode has no background jobs.
 - Card payment in the app (Stripe PaymentSheet) is the remaining step before charging cards; the server side is ready.
-- No payments. Customers "pay at appointment"; no fake payment flow exists.
+- No card payments yet. Customers "pay at appointment"; no fake payment flow exists.
+- The profile-view counter can be called without signing in and is not rate-limited (it only affects that statistic).
+- Admin MFA is a Supabase Auth setting to turn on at launch; the dashboard does not yet require `aal2`.

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { FormMessage, SignInPrompt } from '@/components/auth';
 import { AvatarEditor } from '@/components/media/PhotoEditors';
 import { PushToggle } from '@/components/notifications/PushToggle';
@@ -8,6 +8,7 @@ import { IdentityRow } from '@/components/account/AccountRows';
 import { AppText, Button, Card, EmptyState, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
 import { isUpcoming } from '@/lib/bookingRules';
 import { confirm, notify } from '@/lib/confirm';
+import { supportEmail, supportMailto } from '@/lib/features';
 import { formatMonthYear } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
 import { validateFullName, validatePhone } from '@/lib/validation';
@@ -18,7 +19,14 @@ import { useSession } from '@/state/Session';
 import { colors, spacing } from '@/theme';
 import type { Profile } from '@/types/models';
 
-const soon = (what: string, phase: string) => () => notify(what, `Coming in ${phase}.`);
+function openSupport() {
+  const url = supportMailto();
+  if (!url) {
+    notify('Help & support', 'Support contact is not configured for this build yet.');
+    return;
+  }
+  Linking.openURL(url).catch(() => notify('Help & support', `Email us at ${supportEmail}.`));
+}
 
 export default function CustomerProfileScreen() {
   const { status } = useSession();
@@ -115,7 +123,7 @@ function CustomerProfile() {
           <ListRow icon="notifications-outline" label="Notifications" onPress={() => router.push('/notifications')} />
           <IdentityRow verified={!!me.identityVerifiedAt} />
           <ListRow icon="card-outline" label="Payments" value="Pay at appointment" onPress={() => notify('Payments', 'For now you pay the barber at the appointment. Card payment in the app is coming soon.')} />
-          <ListRow icon="help-circle-outline" label="Help & support" last onPress={soon('Support', 'a later phase')} />
+          <ListRow icon="help-circle-outline" label="Help & support" last onPress={openSupport} />
         </ListGroup>
 
         <Card>

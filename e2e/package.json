@@ -1,0 +1,13 @@
+{
+  "name": "cutline-e2e",
+  "private": true,
+  "description": "End-to-end tests: the mobile app's web build in demo mode, driven by Playwright.",
+  "scripts": {
+    "build:app": "cd ../mobile && EXPO_OFFLINE=1 npx expo export --platform web --output-dir dist",
+    "test": "playwright test --trace off",
+    "e2e": "npm run build:app && npm test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

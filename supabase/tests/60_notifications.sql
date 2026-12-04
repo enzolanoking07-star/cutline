@@ -80,6 +80,14 @@ begin
   if (select user_id from public.push_tokens where token = 'ExponentPushToken[abcdefghijklmnop]') <> oskar then raise exception 'token owner'; end if;
 
   -- scheduled jobs: stale pending request expires, confirmed booking tomorrow gets one reminder
+  -- Free the test windows from seeded bookings so the test does not depend on the time of day.
+  update public.bookings set status = 'cancelled_by_barber'
+   where status in ('pending', 'confirmed')
+     and ((barber_id = 'b0000000-0000-4000-8000-000000000001'
+           and tstzrange(starts_at, ends_at) && tstzrange(now() - interval '3 hours', now() - interval '135 minutes'))
+       or (barber_id = 'b0000000-0000-4000-8000-000000000002'
+           and tstzrange(starts_at, ends_at) && tstzrange(date_trunc('minute', now()) + interval '20 hours',
+                                                          date_trunc('minute', now()) + interval '20 hours 30 minutes')));
   insert into public.bookings (barber_id, customer_id, service_id, service_name, price_minor, duration_minutes, starts_at, ends_at, status)
   values ('b0000000-0000-4000-8000-000000000001', oskar, 'd0000001-0000-4000-8000-000000000001', 'Haircut', 35000, 45,
           now() - interval '3 hours', now() - interval '135 minutes', 'pending')

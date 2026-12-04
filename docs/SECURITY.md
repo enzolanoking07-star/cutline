@@ -13,3 +13,9 @@
 11. **Location privacy.** Customer location is used only for the current search, rounded to ~100 m, kept on the device, and never written to the database. Permission is requested only when the user asks for it. A barber's shop position is public by design and is set explicitly by the barber.
 12. **Notifications & push.** Notifications are created only by database triggers; users can read and mark their own as read, nothing more. Push tokens are write-only from the app and invisible to every client role. The `send-push` Edge Function is called by a database webhook authenticated with a shared secret (`PUSH_WEBHOOK_SECRET`, compared in constant time), not by users. Push payloads contain only the title, body and IDs needed to open the right screen.
 13. **Git hygiene.** `.env*` is git-ignored; `.env.example` documents the variables without values.
+
+## Automated checks (Phase 12)
+
+- `supabase/tests/95_security_audit.sql` fails the build if any table in `public` lacks RLS, if a new SECURITY DEFINER function becomes callable without signing in, or if admin/service-only functions are callable by the wrong role.
+- CI (`.github/workflows/ci.yml`) runs every test suite on each push; the workflow has read-only repository permissions and uses no secrets.
+- Before launch, also run Supabase's security advisor and `git grep` for secret patterns; see [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
