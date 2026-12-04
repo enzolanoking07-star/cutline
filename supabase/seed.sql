@@ -26,7 +26,13 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-4000-8000-000000000005', 'johan@example.com',  '{"role":"barber","full_name":"Johan Ek"}'),
   ('a0000000-0000-4000-8000-000000000006', 'ali@example.com',    '{"role":"barber","full_name":"Ali Haddad"}'),
   ('a0000000-0000-4000-8000-000000000007', 'sara@example.com',   '{"role":"barber","full_name":"Sara Nilsson"}'),
-  ('a0000000-0000-4000-8000-000000000008', 'nico@example.com',   '{"role":"barber","full_name":"Nico Andersson"}');
+  ('a0000000-0000-4000-8000-000000000008', 'nico@example.com',   '{"role":"barber","full_name":"Nico Andersson"}'),
+  ('e0000000-0000-4000-8000-000000000001', 'admin@example.com',  '{"full_name":"Cutline Admin"}');
+
+-- Admin role can only be granted by the service role (never through sign-up metadata).
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+update public.profiles set role = 'admin' where id = 'e0000000-0000-4000-8000-000000000001';
+select set_config('request.jwt.claims', '{}', false);
 
 update public.profiles set phone = '+46 70 123 45 67', city = 'Stockholm',
        avatar_url = 'https://randomuser.me/api/portraits/men/22.jpg'

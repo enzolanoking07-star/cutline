@@ -62,9 +62,10 @@ All tables use `uuid` primary keys (`gen_random_uuid()`), `created_at` / `update
 | `conversations`, `messages` | Customer ↔ barber messaging tied to a booking. |
 | `reports` | Reported users / reviews / profiles for admin moderation. |
 | `notifications` | Per-user inbox (type, title, body, booking/barber link, `read_at`). Inserted only by triggers on bookings, reviews and barber status; a database webhook forwards new rows to the `send-push` Edge Function. |
+| `audit_log` | Admin actions: actor, action, target, reason, details. Readable by admins only; written only by admin functions. |
 | `push_tokens` | Expo push tokens per device. No client read access; registered/removed through RPCs. |
 | *(Phase 11)* `payments`, `payouts` | Stripe PaymentIntent / transfer IDs and status only. No card data is ever stored. |
 
 ## Admin dashboard (`admin/`, Phase 10)
 
-Next.js (App Router), hosted separately. Admin checks run server-side (`profiles.role = 'admin'` read with the user's session, plus a server-only service key used exclusively inside server actions). The admin dashboard is never bundled into the mobile app.
+Next.js 16 (App Router), hosted separately and never bundled into the mobile app. It uses the admin's own Supabase session (cookies via `@supabase/ssr`) and the public anon key, **not** the service-role key. All admin reads with joins and all admin actions are `security definer` database functions (`admin_*`) that check `is_admin()` and write `audit_log` in the same transaction. Pages and server actions additionally call `requireAdmin()` (verified JWT + `is_admin()`), and `proxy.ts` redirects signed-out visitors. See `admin/README.md`.

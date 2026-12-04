@@ -9,7 +9,7 @@ Cutline is a mobile marketplace that connects customers with independent barbers
 ```
 barber-marketplace/
 ├── mobile/      React Native + Expo (SDK 58) + Expo Router + TypeScript (iOS, Android, web preview)
-├── admin/       Next.js administrator dashboard (Phase 10, not started)
+├── admin/       Next.js 16 admin dashboard (moderation, approvals, audit log)
 ├── supabase/    Postgres migrations, RLS policies, server functions, seed + database tests
 └── docs/        Architecture, roadmap, security notes
 ```
@@ -37,6 +37,8 @@ npm test            # unit tests: booking/ranking/earnings rules, Supabase data 
 ```
 
 Database tests (needs a local PostgreSQL 15+ with PostGIS): `PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh`
+
+Admin dashboard: `cd admin && npm install && npm run typecheck && npm test && npm run build` (see [admin/README.md](admin/README.md)).
 
 Edge Function helpers (needs Deno): `cd supabase/functions && deno test _shared/`
 

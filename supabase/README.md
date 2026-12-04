@@ -13,7 +13,8 @@ supabase/
 │   ├── …06_media.sql            photos only via set_my_avatar / set_barber_image / add_portfolio_photo
 │   ├── …07_search.sql           PostGIS location + index, accent-insensitive search, paging
 │   ├── …08_notifications.sql    notifications + push tokens, booking/review triggers, scheduled jobs
-│   └── …09_reviews.sql          barber replies to reviews, report_content() with checks and rate limit
+│   ├── …09_reviews.sql          barber replies to reviews, report_content() with checks and rate limit
+│   └── …10_admin.sql            audit_log + admin_* functions (is_admin() checked server-side)
 ├── functions/
 │   ├── _shared/                 helpers shared by functions (+ Deno unit tests)
 │   ├── delete-account/          Edge Function: verified user deletes their own account
@@ -27,7 +28,8 @@ supabase/
 │   ├── 40_media.sql                 uploads: own folder only, no external URLs, portfolio limit
 │   ├── 50_search.sql                distances, accents/typos, multi-word, paging, input checks
 │   ├── 60_notifications.sql         who gets notified, privacy, push tokens, reminders, expiry
-│   └── 70_reviews.sql               one review per completed booking, replies, reports
+│   ├── 70_reviews.sql               one review per completed booking, replies, reports
+│   └── 80_admin.sql                 admin-only functions, required reasons, audit trail
 └── run-local-tests.sh           migrations + seed + tests on a throwaway database
 ```
 

@@ -11,8 +11,8 @@
 | 7 | Search & filtering (PostGIS distance, device location) | ✅ Done (device location or chosen area, PostGIS distances, accent-insensitive multi-word search, paging) |
 | 8 | Booking lifecycle & notifications | ✅ Done (completed / no-show, in-app notifications, push via Expo, reminders and request expiry via a scheduled job) |
 | 9 | Verified reviews & reports | ✅ Done (review completed bookings, barber replies, reporting reviews/profiles with rate limiting) |
-| 10 | Admin dashboard (Next.js) | ⏳ Next |
-| 11 | BankID + Stripe Connect preparation | ⏳ Earnings preview shows the 15% commission |
+| 10 | Admin dashboard (Next.js) | ✅ Done (`admin/`: barbers approval/verification/suspension, reports queue, review hiding, portfolio removal, bookings, users, audit log) |
+| 11 | BankID + Stripe Connect preparation | ⏳ Next: earnings preview shows the 15% commission |
 | 12 | End-to-end testing | ⏳ Unit tests exist for core rules |
 
 ## What works now (demo)
@@ -26,6 +26,8 @@
 **Booking lifecycle & notifications (Phase 8):** after an appointment has started, the barber marks it **Completed** or **No-show** (dashboard "How did it go?" and the Bookings tab). Every booking event notifies the other party: new request → barber; confirmed / declined / cancelled → the other side; completed → "How was your cut?" to the customer; new review → barber; profile approved or paused → barber. A bell with an unread badge sits on Home and the barber dashboard; the Notifications screen lists them, opens the related screen on tap and has "Mark all read". Unread counts refresh when the app comes to the foreground, every minute and after any change. On a phone build with an EAS project the app also registers for push notifications (asked only when the user turns them on; can be turned off in profile settings; removed on sign-out). In Supabase, a scheduled job sends reminders 2 to 24 hours before confirmed appointments and releases unanswered requests once their start time has passed.
 
 **Reviews & reports (Phase 9):** after a completed appointment the customer gets "How was your cut?" and can leave 1 to 5 stars and an optional comment (from the notification or Bookings → History). Each booking can be reviewed once, within 60 days; the review shows as a verified booking with the customer's first name and last initial, and the booking then shows "Reviewed · 4★". Barbers see all their reviews under Dashboard → Average rating (or My profile → Reviews and replies) and can publish, edit or remove one public reply per review; the customer is notified of the first reply. Signed-in users can report a review or a barber profile (reason + optional details); barbers can report reviews on their own profile. Reports go to the admin queue (Phase 10).
+
+**Admin dashboard (Phase 10):** a separate Next.js web app in `admin/` (see `admin/README.md`). Admins sign in with email and password; non-admin accounts are refused. Overview (customers, barbers by status, bookings, no-show rate, booked value and the 15% commission it would generate, reviews, open reports), barbers (approve pending profiles, verify, suspend or reactivate with a reason, remove portfolio photos, hide reviews), reports queue (context, number of reports on the same target, hide review, resolve or dismiss), bookings and users (read-only, with no-show and report counts) and the audit log.
 
 Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@example.com` (barber), `admin@example.com` (admin). The demo verification/reset code is `123456`.
 
@@ -42,6 +44,7 @@ Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@
 - Ranking computes each barber's next free slot per search; fine for launch volumes, to be cached when the catalogue grows.
 - No social login or BankID yet (BankID in Phase 11). Barber approval is done in the admin dashboard (Phase 10); until then, activate with SQL (see `supabase/README.md`).
 - The `delete-account` Edge Function has not been executed here (no Deno runtime in the build environment); its database part is tested.
+- Admin removal of a portfolio photo deletes the database row; the file stays in Storage until a cleanup job is added (it is no longer referenced anywhere).
 - Push notifications need a development or store build with an EAS project ID (not Expo Go on iOS, not the web preview). In-app notifications work everywhere.
 - Reminders and request expiry run only in Supabase (scheduled job); demo mode has no background jobs.
 - No payments. Customers "pay at appointment"; no fake payment flow exists.

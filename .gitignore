@@ -21,3 +21,8 @@ supabase/.branches/
 
 # Local export archives
 *.zip
+
+# Next.js (admin)
+admin/.next/
+admin/next-env.d.ts
+*.tsbuildinfo
