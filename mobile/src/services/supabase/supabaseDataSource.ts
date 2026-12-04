@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { BarberListItem, GeoPoint } from '@/types/models';
+import type { BarberListItem, GeoPoint, SessionContext } from '@/types/models';
 import type { DataSource } from '../dataSource';
 import { DataSourceError } from '../dataSource';
 import { toDataSourceError } from '../errors';
@@ -19,6 +19,14 @@ import {
   SearchRow,
   ServiceRow,
 } from './rows';
+
+interface ContextRow {
+  user_id: string;
+  role: SessionContext['role'];
+  full_name: string;
+  barber_id: string | null;
+  barber_status: SessionContext['barberStatus'] | null;
+}
 
 interface Options {
   /** Where distances are measured from (device location arrives in Phase 7). */
@@ -93,15 +101,65 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       return rows.map((r) => ({ startsAt: new Date(r.starts_at).toISOString(), endsAt: new Date(r.ends_at).toISOString(), available: r.available }));
     },
 
-    async getCurrentCustomer() {
+    async getMyContext() {
+      const { data: session } = await db.auth.getSession();
+      if (!session.session) return null;
+      const rows = unwrap<ContextRow[]>(await db.rpc('get_my_context'));
+      const r = rows[0];
+      if (!r) return null;
+      return {
+        userId: r.user_id,
+        role: r.role,
+        fullName: r.full_name,
+        barberId: r.barber_id ?? undefined,
+        barberStatus: r.barber_status ?? undefined,
+      };
+    },
+
+    async getMyProfile() {
       const user = await requireUser();
       const row = unwrap<ProfileRow>(await db.from('profiles').select('*').eq('id', user.id).single());
       return mapProfile(row, user.email ?? '');
     },
 
-    async getCustomerBookings(customerId) {
+    async updateMyProfile(patch) {
+      const user = await requireUser();
+      const row: Record<string, unknown> = {};
+      if (patch.fullName !== undefined) row.full_name = patch.fullName;
+      if (patch.phone !== undefined) row.phone = patch.phone || null;
+      if (patch.city !== undefined) row.city = patch.city || null;
+      const res = await db.from('profiles').update(row).eq('id', user.id).select('*').maybeSingle();
+      if (res.error) throw toDataSourceError(res.error);
+      if (!res.data) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+      return mapProfile(res.data as ProfileRow, user.email ?? '');
+    },
+
+    async createBarberProfile(input) {
+      await requireUser();
+      // profile_id defaults to auth.uid(); RLS checks the caller has the barber role.
+      // status defaults to pending_review and is not writable by the client.
+      const res = await db
+        .from('barbers')
+        .insert({
+          display_name: input.displayName,
+          bio: input.bio ?? '',
+          years_experience: input.yearsExperience ?? 0,
+          address: input.address,
+          area: input.area,
+          city: input.city,
+          latitude: input.location.latitude,
+          longitude: input.location.longitude,
+        })
+        .select(BARBER_SELECT)
+        .single();
+      if (res.error) throw toDataSourceError(res.error);
+      return mapBarber(res.data as BarberRow);
+    },
+
+    async getMyBookings() {
+      const user = await requireUser();
       const rows = unwrap<BookingRow[]>(
-        await db.from('bookings').select(BOOKING_SELECT).eq('customer_id', customerId).order('starts_at', { ascending: true }),
+        await db.from('bookings').select(BOOKING_SELECT).eq('customer_id', user.id).order('starts_at', { ascending: true }),
       );
       return rows.map(mapBooking);
     },

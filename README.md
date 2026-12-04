@@ -2,7 +2,7 @@
 
 Cutline is a mobile marketplace that connects customers with independent barbers. Customers discover, compare and book affordable haircuts. Barbers run their own profile, prices, portfolio and calendar.
 
-> **Status:** Phases 1–4. The app runs on **demo data** by default and can be switched to a **Supabase** backend (schema, security rules and server functions are in `supabase/`). Accounts (Phase 5) and payments are not built yet. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** Phases 1–5. The app runs on **demo data and demo accounts** by default and can be switched to a **Supabase** backend (schema, security rules, server functions and auth are in `supabase/`). Payments are not built yet. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Repository layout
 
@@ -25,7 +25,7 @@ npx expo start          # scan the QR code with Expo Go (Android) or the Camera 
 # npx expo start --web  # quick browser preview
 ```
 
-On the Welcome screen choose **Find a barber** (customer demo) or **I'm a barber** (barber demo). You can switch roles from the customer Profile tab.
+On the Welcome screen choose **Find a barber** to browse as a guest, or **Sign in**. Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@example.com` (barber), `admin@example.com` (admin). New sign-ups work too; the demo verification code is `123456`.
 
 ## Quality checks
 
@@ -33,7 +33,7 @@ On the Welcome screen choose **Find a barber** (customer demo) or **I'm a barber
 cd mobile
 npm run typecheck   # TypeScript strict
 npm run lint        # ESLint (eslint-config-expo)
-npm test            # unit tests: booking/ranking/earnings rules + Supabase data layer
+npm test            # unit tests: booking/ranking/earnings rules, Supabase data layer, auth & roles
 ```
 
 Database tests (needs a local PostgreSQL 15+): `PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh`

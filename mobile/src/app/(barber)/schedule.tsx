@@ -6,13 +6,15 @@ import { useBarberBookingActions } from '@/hooks/useBarberBookingActions';
 import { isUpcoming } from '@/lib/bookingRules';
 import { useAsync } from '@/lib/useAsync';
 import { api } from '@/services';
+import { useBarberId } from '@/hooks/useBarberId';
 import { useAppState } from '@/state/AppState';
 import { colors, spacing } from '@/theme';
 
 type Tab = 'requests' | 'upcoming' | 'past';
 
 export default function BarberSchedule() {
-  const { barberId, dataVersion } = useAppState();
+  const barberId = useBarberId();
+  const { dataVersion } = useAppState();
   const [tab, setTab] = useState<Tab>('requests');
   const { data, loading, error, reload } = useAsync(() => api.getBarberBookings(barberId), [barberId, dataVersion]);
   const { actionsFor } = useBarberBookingActions();

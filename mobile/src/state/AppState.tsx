@@ -1,21 +1,12 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
-import { DEMO_BARBER_ID, DEMO_CUSTOMER_ID } from '@/data/mockData';
-import type { UserRole } from '@/types/models';
 
 /**
- * Lightweight app-wide session state. In Phase 5 `role` and the IDs come from the
- * Supabase session + `profiles.role` (which is enforced server-side by RLS, never trusted
- * from the client). Server data is fetched via `api`, not stored here.
+ * Client-only UI state. Who is signed in lives in `Session`; server data is fetched via `api`.
  */
 interface AppState {
-  role: UserRole | null;
-  customerId: string;
-  barberId: string;
   recentlyViewed: string[];
   /** Incremented after mutations so screens can refetch. */
   dataVersion: number;
-  signInAs(role: UserRole): void;
-  signOut(): void;
   markViewed(barberId: string): void;
   invalidate(): void;
 }
@@ -23,7 +14,6 @@ interface AppState {
 const Ctx = createContext<AppState | null>(null);
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [role, setRole] = useState<UserRole | null>(null);
   const [recentlyViewed, setRecent] = useState<string[]>([]);
   const [dataVersion, setVersion] = useState(0);
 
@@ -32,20 +22,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
   const invalidate = useCallback(() => setVersion((v) => v + 1), []);
 
-  const value = useMemo<AppState>(
-    () => ({
-      role,
-      customerId: DEMO_CUSTOMER_ID,
-      barberId: DEMO_BARBER_ID,
-      recentlyViewed,
-      dataVersion,
-      signInAs: setRole,
-      signOut: () => setRole(null),
-      markViewed,
-      invalidate,
-    }),
-    [role, recentlyViewed, dataVersion, markViewed, invalidate],
-  );
+  const value = useMemo<AppState>(() => ({ recentlyViewed, dataVersion, markViewed, invalidate }), [recentlyViewed, dataVersion, markViewed, invalidate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

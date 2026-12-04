@@ -6,13 +6,13 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { BarberCard } from '@/components/barber/BarberCard';
 import { BarberRow } from '@/components/barber/BarberRow';
 import { AppText, Avatar, Card, EmptyState, PressableScale, Screen, SearchBar, SectionHeader } from '@/components/ui';
-import { demoCustomer } from '@/data/mockData';
 import { isUpcoming } from '@/lib/bookingRules';
 import { formatPrice, formatTime, relativeDay } from '@/lib/format';
 import { bayesianRating } from '@/lib/ranking';
 import { useAsync } from '@/lib/useAsync';
 import { api } from '@/services';
 import { useAppState } from '@/state/AppState';
+import { useSession } from '@/state/Session';
 import { colors, radius, screenPadding, spacing } from '@/theme';
 import type { BarberListItem } from '@/types/models';
 
@@ -39,9 +39,12 @@ function Carousel({ data }: { data: BarberListItem[] }) {
 }
 
 export default function CustomerHome() {
-  const { customerId, recentlyViewed, dataVersion } = useAppState();
+  const { recentlyViewed, dataVersion } = useAppState();
+  const session = useSession();
+  const signedIn = session.status === 'signedIn';
+  const name = session.context?.fullName;
   const { data: barbers, loading, error, reload } = useAsync(() => api.searchBarbers({ sort: 'recommended' }), [dataVersion]);
-  const { data: bookings } = useAsync(() => api.getCustomerBookings(customerId), [customerId, dataVersion]);
+  const { data: bookings } = useAsync(() => (signedIn ? api.getMyBookings() : Promise.resolve([])), [signedIn, dataVersion]);
 
   const sections = useMemo(() => {
     const list = barbers ?? [];
@@ -63,12 +66,20 @@ export default function CustomerHome() {
     <Screen padded={false} refreshing={loading && !!barbers} onRefresh={reload}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <AppText color="textSecondary">{greeting()},</AppText>
-          <AppText variant="title">{demoCustomer.fullName.split(' ')[0]}</AppText>
+          <AppText color="textSecondary">{name ? `${greeting()},` : greeting()}</AppText>
+          <AppText variant="title">{name ? name.split(' ')[0] : 'Find your barber'}</AppText>
         </View>
-        <PressableScale onPress={() => router.push('/profile')} accessibilityLabel="Profile">
-          <Avatar uri={demoCustomer.avatarUrl} name={demoCustomer.fullName} size={44} />
-        </PressableScale>
+        {name ? (
+          <PressableScale onPress={() => router.push('/profile')} accessibilityLabel="Profile">
+            <Avatar name={name} size={44} />
+          </PressableScale>
+        ) : (
+          <PressableScale onPress={() => router.push('/sign-in')} accessibilityLabel="Sign in" style={styles.signIn}>
+            <AppText variant="caption" style={{ fontWeight: '600' }}>
+              Sign in
+            </AppText>
+          </PressableScale>
+        )}
       </View>
 
       <View style={{ paddingHorizontal: screenPadding, gap: spacing.md }}>
@@ -96,7 +107,7 @@ export default function CustomerHome() {
                   {relativeDay(next.startsAt)} · {formatTime(next.startsAt)}
                 </AppText>
                 <AppText variant="caption" color="textSecondary">
-                  {next.serviceName} with {nextBarber?.displayName ?? 'your barber'}
+                  {next.serviceName} with {next.barberName ?? nextBarber?.displayName ?? 'your barber'}
                 </AppText>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -147,6 +158,7 @@ export default function CustomerHome() {
 }
 
 const styles = StyleSheet.create({
+  signIn: { paddingHorizontal: spacing.lg, height: 36, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderStrong, justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: screenPadding, paddingTop: spacing.md, paddingBottom: spacing.xl },
   location: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: spacing.xs },
   nextCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

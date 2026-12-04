@@ -48,3 +48,38 @@ export function validateProfile(input: { displayName: string; bio: string; addre
   if (!Number.isInteger(y) || y < 0 || y > 60) errors.years = '0–60';
   return { valid: Object.keys(errors).length === 0, errors };
 }
+
+// ---------------------------------------------------------------------------
+// Account fields (Supabase Auth enforces its own password policy as well)
+// ---------------------------------------------------------------------------
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function validateEmail(email: string): string | undefined {
+  const e = email.trim();
+  if (!e) return 'Enter your email';
+  if (e.length > 254 || !EMAIL_RE.test(e)) return 'Enter a valid email address';
+  return undefined;
+}
+
+export function validatePassword(password: string): string | undefined {
+  if (password.length < 8) return 'At least 8 characters';
+  if (password.length > 72) return 'At most 72 characters';
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Use both letters and numbers';
+  return undefined;
+}
+
+export function validateFullName(name: string): string | undefined {
+  const n = name.trim();
+  if (n.length < 2 || n.length > 80) return '2–80 characters';
+  return undefined;
+}
+
+export function validateCode(code: string): string | undefined {
+  return /^\d{6}$/.test(code.trim()) ? undefined : 'Enter the 6-digit code';
+}
+
+export function validatePhone(phone: string): string | undefined {
+  const p = phone.trim();
+  if (!p) return undefined; // optional
+  return /^\+?[\d\s-]{7,20}$/.test(p) ? undefined : 'Enter a valid phone number';
+}

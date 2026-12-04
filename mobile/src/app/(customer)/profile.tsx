@@ -1,23 +1,65 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, Avatar, Card, ListGroup, ListRow, Screen } from '@/components/ui';
-import { demoCustomer } from '@/data/mockData';
+import { FormMessage, SignInPrompt } from '@/components/auth';
+import { AppText, Avatar, Button, Card, EmptyState, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
 import { isUpcoming } from '@/lib/bookingRules';
 import { confirm, notify } from '@/lib/confirm';
 import { formatMonthYear } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
-import { api } from '@/services';
+import { validateFullName, validatePhone } from '@/lib/validation';
+import { api, DataSourceError } from '@/services';
+import { auth, AuthError } from '@/services/auth';
 import { useAppState } from '@/state/AppState';
-import { spacing } from '@/theme';
+import { useSession } from '@/state/Session';
+import { colors, spacing } from '@/theme';
+import type { Profile } from '@/types/models';
 
 const soon = (what: string, phase: string) => () => notify(what, `Coming in ${phase}.`);
 
-export default function CustomerProfile() {
-  const { customerId, dataVersion, signOut, signInAs } = useAppState();
-  const { data: bookings } = useAsync(() => api.getCustomerBookings(customerId), [customerId, dataVersion]);
-  const me = demoCustomer;
+export default function CustomerProfileScreen() {
+  const { status } = useSession();
+  if (status !== 'signedIn') {
+    return <SignInPrompt title="Your profile" message="Sign in to manage your account and bookings." redirect="/profile" />;
+  }
+  return <CustomerProfile />;
+}
+
+function CustomerProfile() {
+  const session = useSession();
+  const { dataVersion, invalidate } = useAppState();
+  const profile = useAsync(() => api.getMyProfile(), [dataVersion]);
+  const { data: bookings } = useAsync(() => api.getMyBookings(), [dataVersion]);
+  const [mode, setMode] = useState<'view' | 'edit' | 'delete'>('view');
+  const me = profile.data;
   const upcoming = bookings?.filter((b) => isUpcoming(b)).length ?? 0;
   const completed = bookings?.filter((b) => b.status === 'completed').length ?? 0;
+
+  if (!me) {
+    return (
+      <Screen scroll={false} contentStyle={{ justifyContent: 'center' }}>
+        {profile.error ? (
+          <EmptyState icon="cloud-offline-outline" title="Couldn't load your profile" message={profile.error.message} actionLabel="Try again" onAction={profile.reload} />
+        ) : null}
+      </Screen>
+    );
+  }
+
+  if (mode === 'edit') {
+    return (
+      <EditProfile
+        me={me}
+        onDone={async (changed) => {
+          setMode('view');
+          if (changed) {
+            invalidate();
+            await session.refresh();
+          }
+        }}
+      />
+    );
+  }
+  if (mode === 'delete') return <DeleteAccount email={me.email} onCancel={() => setMode('view')} />;
 
   return (
     <Screen>
@@ -48,10 +90,10 @@ export default function CustomerProfile() {
 
       <View style={{ gap: spacing.xxl }}>
         <ListGroup title="Personal information">
-          <ListRow icon="person-outline" label="Name" value={me.fullName} onPress={soon('Edit profile', 'Phase 5 (accounts)')} />
+          <ListRow icon="person-outline" label="Name" value={me.fullName} onPress={() => setMode('edit')} />
           <ListRow icon="mail-outline" label="Email" value={me.email} />
-          <ListRow icon="call-outline" label="Phone" value={me.phone} />
-          <ListRow icon="location-outline" label="City" value={me.city} last />
+          <ListRow icon="call-outline" label="Phone" value={me.phone ?? 'Add'} onPress={() => setMode('edit')} />
+          <ListRow icon="location-outline" label="City" value={me.city ?? 'Add'} onPress={() => setMode('edit')} last />
         </ListGroup>
 
         <ListGroup title="Bookings">
@@ -62,38 +104,100 @@ export default function CustomerProfile() {
         <ListGroup title="Settings">
           <ListRow icon="notifications-outline" label="Notifications" onPress={soon('Notifications', 'a later phase')} />
           <ListRow icon="card-outline" label="Payment methods" value="Not available yet" onPress={soon('Payments', 'Phase 11 (Stripe)')} />
-          <ListRow icon="lock-closed-outline" label="Privacy & data" onPress={soon('Privacy', 'Phase 5')} />
           <ListRow icon="help-circle-outline" label="Help & support" last onPress={soon('Support', 'a later phase')} />
         </ListGroup>
 
         <ListGroup title="Account">
           <ListRow
-            icon="swap-horizontal-outline"
-            label="Switch to barber demo"
-            onPress={() => {
-              signInAs('barber');
-              router.replace('/dashboard');
-            }}
-          />
-          <ListRow
             icon="log-out-outline"
             label="Sign out"
-            onPress={() => {
-              signOut();
+            onPress={async () => {
+              await session.signOut();
               router.replace('/');
             }}
           />
-          <ListRow
-            icon="trash-outline"
-            label="Delete account"
-            tone="danger"
-            last
-            onPress={async () => {
-              const ok = await confirm('Delete account', 'Account deletion will permanently remove your data (GDPR). Available once accounts are live.', 'OK');
-              if (ok) notify('Not available in demo');
-            }}
-          />
+          <ListRow icon="trash-outline" label="Delete account" tone="danger" last onPress={() => setMode('delete')} />
         </ListGroup>
+      </View>
+    </Screen>
+  );
+}
+
+function EditProfile({ me, onDone }: { me: Profile; onDone: (changed: boolean) => void }) {
+  const [fullName, setFullName] = useState(me.fullName);
+  const [phone, setPhone] = useState(me.phone ?? '');
+  const [city, setCity] = useState(me.city ?? '');
+  const [errors, setErrors] = useState<{ fullName?: string; phone?: string; city?: string }>({});
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const next = { fullName: validateFullName(fullName), phone: validatePhone(phone), city: city.trim().length > 60 ? 'Max 60 characters' : undefined };
+    setErrors(next);
+    if (next.fullName || next.phone || next.city) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.updateMyProfile({ fullName: fullName.trim(), phone: phone.trim(), city: city.trim() });
+      onDone(true);
+    } catch (e) {
+      setError(e instanceof DataSourceError ? e.message : 'Could not save. Please try again.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen>
+      <View style={{ gap: spacing.lg, paddingTop: spacing.md }}>
+        <AppText variant="title">Edit profile</AppText>
+        {error && <FormMessage>{error}</FormMessage>}
+        <TextField label="Full name" value={fullName} onChangeText={setFullName} error={errors.fullName} autoComplete="name" />
+        <TextField label="Phone (optional)" value={phone} onChangeText={setPhone} error={errors.phone} keyboardType="phone-pad" autoComplete="tel" placeholder="+46 70 123 45 67" />
+        <TextField label="City (optional)" value={city} onChangeText={setCity} error={errors.city} placeholder="Stockholm" />
+        <Button title="Save" onPress={save} loading={busy} />
+        <Button title="Cancel" variant="ghost" onPress={() => onDone(false)} disabled={busy} />
+      </View>
+    </Screen>
+  );
+}
+
+function DeleteAccount({ email, onCancel }: { email: string; onCancel: () => void }) {
+  const session = useSession();
+  const [typed, setTyped] = useState('');
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const matches = typed.trim().toLowerCase() === 'delete';
+
+  const submit = async () => {
+    const ok = await confirm('Delete account permanently?', 'This cannot be undone.', 'Delete', true);
+    if (!ok) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await auth.deleteAccount();
+      await session.signOut().catch(() => undefined);
+      router.replace('/');
+      notify('Account deleted', 'Your account and personal data have been removed.');
+    } catch (e) {
+      setError(e instanceof AuthError ? e.message : 'Your account could not be deleted. Please try again.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen>
+      <View style={{ gap: spacing.lg, paddingTop: spacing.md }}>
+        <AppText variant="title">Delete account</AppText>
+        <AppText color="textSecondary">
+          This permanently deletes the account {email}. Your upcoming bookings are cancelled and the barbers are notified. Past bookings stay in the barbers&apos; records without your name.
+        </AppText>
+        {error && <FormMessage>{error}</FormMessage>}
+        <TextField label='Type "DELETE" to confirm' value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} />
+        <Button title="Delete my account" variant="danger" onPress={submit} disabled={!matches} loading={busy} />
+        <Button title="Cancel" variant="ghost" onPress={onCancel} disabled={busy} />
+        <AppText variant="caption" style={{ color: colors.textMuted }}>
+          Required by GDPR and the App Store: you can delete your account at any time.
+        </AppText>
       </View>
     </Screen>
   );

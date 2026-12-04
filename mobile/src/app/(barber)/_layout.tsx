@@ -2,12 +2,16 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { homeForRole } from '@/components/navigation/roleHome';
 import { tabIcon, tabScreenOptions } from '@/components/navigation/tabOptions';
-import { useAppState } from '@/state/AppState';
+import { LoadingScreen, SessionError } from '@/components/auth';
+import { useSession } from '@/state/Session';
 
 
 export default function BarberTabs() {
-  const { role } = useAppState();
-  if (role !== 'barber') return <Redirect href={homeForRole(role)} />;
+  const session = useSession();
+  if (session.status === 'loading') return <LoadingScreen />;
+  if (session.status === 'signedIn' && !session.context) return <SessionError />;
+  if (session.role !== 'barber') return <Redirect href={session.role ? homeForRole(session.role, session.context) : '/sign-in'} />;
+  if (!session.barberId) return <Redirect href="/barber-onboarding" />;
   return (
     <Tabs screenOptions={tabScreenOptions}>
       <Tabs.Screen name="dashboard" options={{ title: 'Dashboard', tabBarIcon: tabIcon('grid-outline') }} />

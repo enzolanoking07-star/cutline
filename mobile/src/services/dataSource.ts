@@ -4,8 +4,10 @@ import type {
   BarberSearchFilters,
   BarberService,
   Booking,
+  NewBarberProfile,
   Profile,
   Review,
+  SessionContext,
   TimeSlot,
   WorkingHours,
 } from '@/types/models';
@@ -26,10 +28,17 @@ export interface DataSource {
   /** `date` is interpreted as a local calendar day. */
   getSlots(barberId: string, serviceId: string, date: Date): Promise<TimeSlot[]>;
 
+  // Signed-in user. Identity always comes from the server session, never from arguments.
+  /** Role and barber profile of the signed-in user, or null when signed out. */
+  getMyContext(): Promise<SessionContext | null>;
+  getMyProfile(): Promise<Profile>;
+  updateMyProfile(patch: Partial<Pick<Profile, 'fullName' | 'phone' | 'city'>>): Promise<Profile>;
+  /** Barber onboarding: creates the user's barber profile in `pending_review`. */
+  createBarberProfile(input: NewBarberProfile): Promise<Barber>;
+
   // Customer
-  getCurrentCustomer(): Promise<Profile>;
-  getCustomerBookings(customerId: string): Promise<Booking[]>;
-  createBooking(input: { barberId: string; serviceId: string; startsAt: string; customerId: string; note?: string }): Promise<Booking>;
+  getMyBookings(): Promise<Booking[]>;
+  createBooking(input: { barberId: string; serviceId: string; startsAt: string; note?: string }): Promise<Booking>;
   cancelBooking(bookingId: string, by: 'customer' | 'barber'): Promise<Booking>;
 
   // Barber

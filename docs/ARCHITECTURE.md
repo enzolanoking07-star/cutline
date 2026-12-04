@@ -21,16 +21,17 @@
 
 | Folder | Purpose |
 |---|---|
-| `src/app/` | **Routes only** (Expo Router file-based routing). `(customer)` and `(barber)` are route groups with their own tab bars. `barber/[id]` and `book/[barberId]` are shared stack screens. |
+| `src/app/` | **Routes only** (Expo Router file-based routing). `(customer)` and `(barber)` are route groups with their own tab bars; `(auth)` holds sign-in, sign-up, verify and password reset. `barber-onboarding` and `admin-notice` are role-specific screens. `barber/[id]` and `book/[barberId]` are shared stack screens. |
 | `src/components/ui/` | Design-system primitives: `AppText`, `Button`, `Card`, `Chip`, `SearchBar`, `TextField`, `Avatar`, `RemoteImage`, `RatingBadge`, `StatCard`, `Segmented`, `ListRow`, … |
 | `src/components/barber`, `booking`, `navigation` | Domain components built from the primitives. |
 | `src/theme/` | Design tokens: colours, spacing, radius, typography. Screens never hard-code colours. |
 | `src/types/models.ts` | Domain types that mirror the planned database tables. |
 | `src/services/` | **Data access layer.** `DataSource` interface with two implementations: `mockDataSource` (demo) and `supabase/supabaseDataSource` (real backend), selected by `EXPO_PUBLIC_DATA_SOURCE`. Screens call `api.*` only. `errors.ts` maps server error codes to user-facing messages. |
 | `src/lib/` | Pure business logic: availability/slots, booking rules, fair ranking, earnings, validation, formatting. |
-| `src/state/` | Session-level client state (role, recently viewed). Server data is *not* cached here. |
+| `src/state/` | `Session` (signed-in user + server-resolved role/barber profile) and `AppState` (recently viewed, refetch counter). Server data is *not* cached here. |
+| `src/services/auth/` | `AuthService` interface with `mockAuth` (demo accounts) and `supabaseAuth` (Supabase Auth, email codes). Selected together with the data source. |
 | `src/data/` | Demo data (removed when Supabase is live). |
-| `tests/` | Unit tests for `src/lib` (Node test runner). |
+| `tests/` | Unit tests (Node test runner): business rules, Supabase data source against a fake client, auth and role enforcement in demo mode. |
 
 ### Key decisions
 
@@ -39,7 +40,8 @@
 3. **Business rules are pure functions in `src/lib`.** They are unit-tested and written to be ported as-is to Edge Functions / Postgres. **The client copy is only for display.** The server is always the authority, especially for bookings.
 4. **Money is stored in minor units (öre)** as integers. Bookings **snapshot** service name, duration and price, so a later price change never alters an agreed booking.
 5. **Fair ranking.** A Bayesian average (8 virtual reviews at the platform mean of 4.5) stops a single 5★ review from dominating, and stops new barbers being buried at 0★. "Recommended" blends rating (45%), proximity (30%) and availability (20%), plus a small time-limited boost for new barbers. Barbers with no reviews show a neutral **New** badge, never "0.0".
-6. **Role guards in layouts handle navigation only.** Real authorisation is enforced by RLS and server functions (Phase 4–5).
+6. **Role guards in layouts handle navigation only.** Real authorisation is enforced by RLS and server functions. The role is read from the server (`get_my_context()`), never chosen in the app. Guests can browse; booking, bookings and profile prompt for sign-in and return the user afterwards (only in-app redirect paths are accepted). Identity for user data always comes from the session, never from a parameter.
+8. **Auth with email codes.** Email + password, verified with a 6-digit code (also used for password reset). No deep links are needed, so it works in Expo Go and on every platform. The Supabase session is persisted in AsyncStorage and refreshed while the app is in the foreground. BankID will be added as another sign-in method (Phase 11).
 7. **Dark-first design system.** Near-black surfaces, white type, grey hierarchy, and one restrained champagne accent. Motion uses Reanimated (spring press feedback, staggered fade-ins).
 
 ## Database (Phase 4, implemented in `supabase/`)

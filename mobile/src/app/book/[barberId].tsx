@@ -13,17 +13,32 @@ import { FREE_CANCELLATION_HOURS } from '@/lib/bookingRules';
 import { formatDuration, formatPrice, formatShortDate, formatTime } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
 import { api, DataSourceError } from '@/services';
+import { SignInPrompt } from '@/components/auth';
 import { useAppState } from '@/state/AppState';
+import { useSession } from '@/state/Session';
 import { colors, screenPadding, spacing } from '@/theme';
 import type { Booking } from '@/types/models';
 
 const DAYS_AHEAD = 21;
 const NOTE_MAX = 200;
 
-export default function BookAppointment() {
+export default function BookAppointmentScreen() {
+  const { barberId, serviceId } = useLocalSearchParams<{ barberId: string; serviceId?: string }>();
+  const session = useSession();
+  if (session.status !== 'signedIn') {
+    const back = `/book/${encodeURIComponent(barberId)}${serviceId ? `?serviceId=${encodeURIComponent(serviceId)}` : ''}`;
+    return <SignInPrompt title="Sign in to book" message="Create a free account or sign in to request this appointment." redirect={back} />;
+  }
+  if (session.role !== 'customer') {
+    return <EmptyState icon="person-outline" title="Customer accounts only" message="Bookings are made from a customer account." actionLabel="Go back" onAction={() => router.back()} />;
+  }
+  return <BookAppointment />;
+}
+
+function BookAppointment() {
   const { barberId, serviceId: initialService } = useLocalSearchParams<{ barberId: string; serviceId?: string }>();
   const insets = useSafeAreaInsets();
-  const { customerId, invalidate } = useAppState();
+  const { invalidate } = useAppState();
   const { data: barber, loading } = useAsync(() => api.getBarber(barberId), [barberId]);
 
   const days = useMemo(() => {
@@ -54,7 +69,7 @@ export default function BookAppointment() {
     setError(undefined);
     try {
       // Server re-validates availability; the client never trusts its own slot list.
-      const booking = await api.createBooking({ barberId, serviceId: service.id, startsAt: slot, customerId, note: note.trim() || undefined });
+      const booking = await api.createBooking({ barberId, serviceId: service.id, startsAt: slot, note: note.trim() || undefined });
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       invalidate();
       setConfirmed(booking);

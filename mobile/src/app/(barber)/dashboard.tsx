@@ -11,14 +11,20 @@ import { monthlyEarnings, PLATFORM_COMMISSION_RATE } from '@/lib/earnings';
 import { formatPrice } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
 import { api } from '@/services';
+import { useBarberId } from '@/hooks/useBarberId';
 import { useAppState } from '@/state/AppState';
+import { useSession } from '@/state/Session';
 import { colors, spacing } from '@/theme';
 
 export default function BarberDashboard() {
-  const { barberId, dataVersion } = useAppState();
+  const barberId = useBarberId();
+  const { dataVersion } = useAppState();
   const { data: barber } = useAsync(() => api.getBarber(barberId), [barberId, dataVersion]);
   const { data: bookings, loading, reload } = useAsync(() => api.getBarberBookings(barberId), [barberId, dataVersion]);
   const { actionsFor } = useBarberBookingActions();
+  const { context } = useSession();
+  const pending = context?.barberStatus === 'pending_review';
+  const suspended = context?.barberStatus === 'suspended';
 
   const stats = useMemo(() => {
     const list = bookings ?? [];
@@ -39,6 +45,20 @@ export default function BarberDashboard() {
         </View>
         {barber && <Avatar uri={barber.avatarUrl} name={barber.displayName} size={44} />}
       </View>
+
+      {(pending || suspended) && (
+        <Card style={styles.banner}>
+          <Ionicons name={pending ? 'hourglass-outline' : 'pause-circle-outline'} size={20} color={colors.accent} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText style={{ fontWeight: '600' }}>{pending ? 'Profile under review' : 'Profile paused'}</AppText>
+            <AppText variant="caption" color="textSecondary">
+              {pending
+                ? 'Customers cannot find you yet. Add your services and opening hours under My profile while we review it.'
+                : 'Your profile is hidden from customers. Contact support for details.'}
+            </AppText>
+          </View>
+        </Card>
+      )}
 
       {loading && !bookings ? (
         <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
@@ -110,6 +130,7 @@ function EarnLine({ label, value, strong }: { label: string; value: string; stro
 }
 
 const styles = StyleSheet.create({
+  banner: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start', marginBottom: spacing.xxl, borderColor: colors.accent },
   header: { flexDirection: 'row', alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.xl },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   earnHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

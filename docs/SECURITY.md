@@ -9,4 +9,5 @@
 7. **Admin.** Separate Next.js app; admin role verified server-side on every request and action; audit log of moderation actions.
 8. **BankID.** Only through an authorised provider (for example Signicat, Criipto or ZignSec) via an OIDC flow started and completed in an Edge Function. The app only opens the provider URL / BankID app and receives a session.
 9. **Payments.** Stripe Connect (Express accounts). PaymentIntents with `application_fee_amount` (15%) are created server-side; status changes come from verified webhooks. No card data touches our servers.
-10. **Git hygiene.** `.env*` is git-ignored; `.env.example` documents the variables without values.
+10. **Accounts.** Roles are assigned server-side at sign-up (`customer`/`barber` only; admin is granted manually) and are immutable for users. Password reset responses never reveal whether an email exists. Account deletion runs in an Edge Function that verifies the caller's JWT before using the service role; booking history is kept without personal data.
+11. **Git hygiene.** `.env*` is git-ignored; `.env.example` documents the variables without values.

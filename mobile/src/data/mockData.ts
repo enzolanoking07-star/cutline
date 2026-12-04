@@ -8,6 +8,10 @@ import { portraits, shots } from './images';
 
 export const DEMO_CUSTOMER_ID = 'c0000000-0000-4000-8000-000000000001';
 export const DEMO_BARBER_ID = 'b0000000-0000-4000-8000-000000000001';
+export const DEMO_BARBER_PROFILE_ID = 'a0000000-0000-4000-8000-000000000001';
+export const DEMO_ADMIN_ID = 'e0000000-0000-4000-8000-000000000001';
+/** Demo-mode password for every demo account. Never a real credential. */
+export const DEMO_PASSWORD = 'demo1234';
 
 /** Demo customer location: Stockholm Central. */
 export const DEMO_USER_LOCATION = { latitude: 59.3303, longitude: 18.0586 };
@@ -39,7 +43,7 @@ type BarberSeed = Omit<Barber, 'services' | 'portfolio'> & {
 const seeds: BarberSeed[] = [
   {
     id: DEMO_BARBER_ID,
-    profileId: 'p-b1',
+    profileId: DEMO_BARBER_PROFILE_ID,
     displayName: 'Adam Lindqvist',
     avatarUrl: portraits.m1,
     coverUrl: shots[0],
@@ -265,6 +269,13 @@ export const demoCustomer: Profile = {
   city: 'Stockholm',
   createdAt: daysAgo(200),
 };
+
+/** Accounts available in demo mode (same emails as supabase/seed.sql). */
+export const demoProfiles: Profile[] = [
+  demoCustomer,
+  { id: DEMO_BARBER_PROFILE_ID, role: 'barber', fullName: 'Adam Lindqvist', email: 'adam@example.com', avatarUrl: portraits.m1, city: 'Stockholm', createdAt: daysAgo(400) },
+  { id: DEMO_ADMIN_ID, role: 'admin', fullName: 'Cutline Admin', email: 'admin@example.com', createdAt: daysAgo(500) },
+];
 
 const reviewers = ['Erik S.', 'Liam K.', 'Hugo P.', 'Omar A.', 'Noah B.', 'Felix W.', 'Ahmed R.', 'Lucas M.'];
 const comments = [

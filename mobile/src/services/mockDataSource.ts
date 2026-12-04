@@ -1,10 +1,11 @@
-import { barbers as seedBarbers, demoCustomer, DEMO_USER_LOCATION, initialBookings, reviews as seedReviews } from '@/data/mockData';
+import { barbers as seedBarbers, DEMO_USER_LOCATION, initialBookings, reviews as seedReviews } from '@/data/mockData';
 import { findNextAvailable, getSlotsForDay, overlaps, BLOCKING_STATUSES, MIN_LEAD_TIME_MINUTES } from '@/lib/availability';
 import { canCancel } from '@/lib/bookingRules';
 import { distanceKm } from '@/lib/geo';
 import { bayesianRating, isNewBarber, relevanceScore } from '@/lib/ranking';
 import type { Barber, BarberListItem, Booking } from '@/types/models';
 import { DataSource, DataSourceError } from './dataSource';
+import { mockProfiles, mockSession } from './mock/session';
 
 /**
  * In-memory implementation used until Supabase is connected.
@@ -26,6 +27,25 @@ function findBarber(id: string): Barber {
   const b = barbers.find((x) => x.id === id);
   if (!b) throw new DataSourceError('not_found', 'Barber not found');
   return b;
+}
+
+const isPublic = (b: Barber) => (b.status ?? 'active') === 'active';
+const myBarber = () => {
+  const me = mockSession.userId;
+  return me ? barbers.find((b) => b.profileId === me) : undefined;
+};
+
+/** Mirrors RLS: only the owner may manage a barber profile or see its bookings. */
+function requireOwnBarber(barberId: string): Barber {
+  mockSession.requireUser();
+  const b = myBarber();
+  if (!b || b.id !== barberId) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+  return b;
+}
+
+function withBarber(bk: Booking): Booking {
+  const b = barbers.find((x) => x.id === bk.barberId);
+  return b && isPublic(b) ? { ...bk, barberName: b.displayName, barberAvatarUrl: b.avatarUrl } : bk;
 }
 
 function toListItem(b: Barber): BarberListItem {
@@ -54,7 +74,7 @@ export const mockDataSource: DataSource = {
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
 
-    let list = barbers.filter((b) => b.services.some((s) => s.isActive)).map(toListItem);
+    let list = barbers.filter((b) => isPublic(b) && b.services.some((s) => s.isActive)).map(toListItem);
     if (q) {
       list = list.filter((b) =>
         [b.displayName, b.area, b.city, b.address, ...b.specialties, ...b.services.map((s) => s.name)]
@@ -84,8 +104,9 @@ export const mockDataSource: DataSource = {
   async getBarber(id) {
     await delay(120);
     const b = barbers.find((x) => x.id === id);
-    if (b) b.profileViews += 1;
-    return b ? clone(b) : undefined;
+    if (!b || (!isPublic(b) && myBarber()?.id !== id)) return undefined;
+    if (isPublic(b)) b.profileViews += 1;
+    return clone(b);
   },
 
   async getReviews(barberId) {
@@ -101,17 +122,72 @@ export const mockDataSource: DataSource = {
     return getSlotsForDay({ date, durationMinutes: s.durationMinutes, workingHours: b.workingHours, bookings: byBarber(barberId) });
   },
 
-  async getCurrentCustomer() {
-    return clone(demoCustomer);
+  async getMyContext() {
+    const id = mockSession.userId;
+    const p = id ? mockProfiles.get(id) : undefined;
+    if (!p) return null;
+    const b = myBarber();
+    return { userId: p.id, role: p.role, fullName: p.fullName, barberId: b?.id, barberStatus: b ? (b.status ?? 'active') : undefined };
   },
 
-  async getCustomerBookings(customerId) {
+  async getMyProfile() {
+    await delay(80);
+    return clone(mockSession.requireUser());
+  },
+
+  async updateMyProfile(patch) {
+    await delay(200);
+    const me = mockSession.requireUser();
+    Object.assign(me, {
+      ...(patch.fullName !== undefined && { fullName: patch.fullName }),
+      ...(patch.phone !== undefined && { phone: patch.phone || undefined }),
+      ...(patch.city !== undefined && { city: patch.city || undefined }),
+    });
+    return clone(me);
+  },
+
+  async createBarberProfile(input) {
+    await delay(300);
+    const me = mockSession.requireUser();
+    if (me.role !== 'barber') throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+    if (myBarber()) throw new DataSourceError('invalid_input', 'This already exists.');
+    const b: Barber = {
+      id: `b-new-${++seq}`,
+      profileId: me.id,
+      status: 'pending_review',
+      displayName: input.displayName,
+      avatarUrl: '',
+      coverUrl: '',
+      bio: input.bio ?? '',
+      yearsExperience: input.yearsExperience ?? 0,
+      specialties: [],
+      address: input.address,
+      area: input.area,
+      city: input.city,
+      location: input.location,
+      ratingAverage: 0,
+      ratingCount: 0,
+      profileViews: 0,
+      isVerified: false,
+      createdAt: new Date().toISOString(),
+      services: [],
+      portfolio: [],
+      workingHours: [],
+    };
+    barbers = [...barbers, b];
+    return clone(b);
+  },
+
+  async getMyBookings() {
     await delay(120);
-    return clone(bookings.filter((b) => b.customerId === customerId));
+    const me = mockSession.requireUser();
+    return clone(bookings.filter((b) => b.customerId === me.id).map(withBarber));
   },
 
-  async createBooking({ barberId, serviceId, startsAt, customerId, note }) {
+  async createBooking({ barberId, serviceId, startsAt, note }) {
     await delay(350);
+    const me = mockSession.requireUser();
+    if (me.role !== 'customer') throw new DataSourceError('forbidden', 'Only customer accounts can book.');
     const b = findBarber(barberId);
     const s = b.services.find((x) => x.id === serviceId && x.isActive);
     if (!s) throw new DataSourceError('invalid_input', 'This service is no longer offered.');
@@ -128,8 +204,8 @@ export const mockDataSource: DataSource = {
     const booking: Booking = {
       id: `bk-${++seq}`,
       barberId,
-      customerId,
-      customerName: demoCustomer.fullName,
+      customerId: me.id,
+      customerName: me.fullName,
       serviceId: s.id,
       serviceName: s.name,
       priceMinor: s.priceMinor,
@@ -141,13 +217,17 @@ export const mockDataSource: DataSource = {
       createdAt: new Date().toISOString(),
     };
     bookings = [...bookings, booking];
-    return clone(booking);
+    return clone(withBarber(booking));
   },
 
   async cancelBooking(id, by) {
     await delay(250);
     const b = bookings.find((x) => x.id === id);
     if (!b) throw new DataSourceError('not_found', 'Booking not found');
+    const me = mockSession.requireUser();
+    if (by === 'customer' ? b.customerId !== me.id : myBarber()?.id !== b.barberId) {
+      throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+    }
     const check = canCancel(b, by);
     if (!check.allowed) throw new DataSourceError('forbidden', check.reason ?? 'Cannot cancel');
     return updateBooking(id, { status: by === 'customer' ? 'cancelled_by_customer' : 'cancelled_by_barber' });
@@ -155,26 +235,28 @@ export const mockDataSource: DataSource = {
 
   async getBarberBookings(barberId) {
     await delay(120);
+    requireOwnBarber(barberId);
     return clone(byBarber(barberId));
   },
 
   async respondToBooking(id, accept) {
     await delay(250);
     const b = bookings.find((x) => x.id === id);
+    if (b) requireOwnBarber(b.barberId);
     if (!b || b.status !== 'pending') throw new DataSourceError('forbidden', 'Only pending requests can be answered.');
     return updateBooking(id, { status: accept ? 'confirmed' : 'rejected' });
   },
 
   async updateBarberProfile(barberId, patch) {
     await delay(250);
-    const b = findBarber(barberId);
+    const b = requireOwnBarber(barberId);
     Object.assign(b, patch);
     return clone(b);
   },
 
   async upsertService(barberId, service) {
     await delay(200);
-    const b = findBarber(barberId);
+    const b = requireOwnBarber(barberId);
     const full = { ...service, barberId, id: service.id || `s-new-${++seq}` };
     const i = b.services.findIndex((s) => s.id === full.id);
     if (i >= 0) b.services[i] = full;
@@ -184,14 +266,14 @@ export const mockDataSource: DataSource = {
 
   async removeService(barberId, serviceId) {
     await delay(150);
-    const b = findBarber(barberId);
+    const b = requireOwnBarber(barberId);
     // Soft-delete keeps historical bookings referencing the service intact.
     b.services = b.services.map((s) => (s.id === serviceId ? { ...s, isActive: false } : s));
   },
 
   async setWorkingHours(barberId, hours) {
     await delay(150);
-    findBarber(barberId).workingHours = clone(hours);
+    requireOwnBarber(barberId).workingHours = clone(hours);
   },
 };
 
@@ -199,4 +281,5 @@ export const mockDataSource: DataSource = {
 export function __resetMockData() {
   barbers = clone(seedBarbers);
   bookings = clone(initialBookings);
+  mockSession.set(null);
 }

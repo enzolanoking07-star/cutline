@@ -3,22 +3,31 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { BookingCard, BookingAction } from '@/components/booking/BookingCard';
 import { AppText, EmptyState, Screen, Segmented } from '@/components/ui';
-import { barbers as allBarbers } from '@/data/mockData';
+import { SignInPrompt } from '@/components/auth';
 import { canCancel, FREE_CANCELLATION_HOURS, isUpcoming } from '@/lib/bookingRules';
 import { confirm, notify } from '@/lib/confirm';
 import { useAsync } from '@/lib/useAsync';
 import { api } from '@/services';
 import { useAppState } from '@/state/AppState';
+import { useSession } from '@/state/Session';
 import { colors, spacing } from '@/theme';
 import type { Booking } from '@/types/models';
 
 type Tab = 'upcoming' | 'past';
 
-export default function CustomerBookings() {
-  const { customerId, dataVersion, invalidate } = useAppState();
+export default function CustomerBookingsScreen() {
+  const { status } = useSession();
+  if (status !== 'signedIn') {
+    return <SignInPrompt title="Your bookings" message="Sign in to see and manage your appointments." redirect="/bookings" />;
+  }
+  return <CustomerBookings />;
+}
+
+function CustomerBookings() {
+  const { dataVersion, invalidate } = useAppState();
   const [tab, setTab] = useState<Tab>('upcoming');
   const [busyId, setBusyId] = useState<string>();
-  const { data, loading, error, reload } = useAsync(() => api.getCustomerBookings(customerId), [customerId, dataVersion]);
+  const { data, loading, error, reload } = useAsync(() => api.getMyBookings(), [dataVersion]);
 
   const { upcoming, past } = useMemo(() => {
     const list = data ?? [];
@@ -27,9 +36,6 @@ export default function CustomerBookings() {
       past: list.filter((b) => !isUpcoming(b)).sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
     };
   }, [data]);
-
-  // Demo lookup; in Phase 4 bookings are fetched with a join on barbers.
-  const barberOf = (b: Booking) => allBarbers.find((x) => x.id === b.barberId);
 
   async function cancel(b: Booking) {
     const check = canCancel(b, 'customer');
@@ -97,10 +103,9 @@ export default function CustomerBookings() {
             onAction={() => router.push('/explore')}
           />
         ) : (
-          list.map((b) => {
-            const barber = barberOf(b);
-            return <BookingCard key={b.id} booking={b} counterpartName={barber?.displayName ?? 'Barber'} counterpartAvatar={barber?.avatarUrl} actions={actionsFor(b)} />;
-          })
+          list.map((b) => (
+            <BookingCard key={b.id} booking={b} counterpartName={b.barberName ?? 'Barber'} counterpartAvatar={b.barberAvatarUrl} actions={actionsFor(b)} />
+          ))
         )}
         {tab === 'upcoming' && list.length > 0 && (
           <AppText variant="caption" color="textMuted" align="center">

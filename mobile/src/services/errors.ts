@@ -35,6 +35,7 @@ export function toDataSourceError(err: unknown): DataSourceError {
   const known = e.message ? SERVER_ERRORS[e.message] : undefined;
   if (known) return new DataSourceError(known[0], known[1]);
   if (e.code === '42501') return new DataSourceError('forbidden', 'You are not allowed to do that.');
+  if (e.code === '23505') return new DataSourceError('invalid_input', 'This already exists.');
   if (e.code === 'PGRST116') return new DataSourceError('not_found', 'Not found.');
   if (e.code === '23514' || e.code === '22P02') return new DataSourceError('invalid_input', 'Some of the information is not valid.');
   if (e.message?.includes('Failed to fetch') || e.message?.includes('Network request failed')) {

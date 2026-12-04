@@ -60,9 +60,13 @@ export interface Review {
   createdAt: ISODateString;
 }
 
+export type BarberStatus = 'pending_review' | 'active' | 'suspended';
+
 export interface Barber {
   id: ID;
   profileId: ID;
+  /** Only active barbers are publicly listed. Defaults to active when absent. */
+  status?: BarberStatus;
   displayName: string;
   avatarUrl: string;
   coverUrl: string;
@@ -107,6 +111,28 @@ export interface Booking {
   status: BookingStatus;
   note?: string;
   createdAt: ISODateString;
+  /** Joined for the customer's view; absent if the barber profile is no longer visible. */
+  barberName?: string;
+  barberAvatarUrl?: string;
+}
+
+/** What the app needs to know about the signed-in user, resolved server-side. */
+export interface SessionContext {
+  userId: ID;
+  role: UserRole;
+  fullName: string;
+  barberId?: ID;
+  barberStatus?: BarberStatus;
+}
+
+export interface NewBarberProfile {
+  displayName: string;
+  area: string;
+  city: string;
+  address: string;
+  location: GeoPoint;
+  bio?: string;
+  yearsExperience?: number;
 }
 
 export interface TimeSlot {

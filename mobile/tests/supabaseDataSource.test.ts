@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { assertPublicKey } from '../src/lib/supabaseKey';
 import { DataSourceError } from '../src/services/dataSource';
 import { toDataSourceError } from '../src/services/errors';
-import { localDay, mapBarber, type BarberRow } from '../src/services/supabase/rows';
+import { localDay, mapBarber, mapBooking, type BarberRow, type BookingRow } from '../src/services/supabase/rows';
 import { createSupabaseDataSource } from '../src/services/supabase/supabaseDataSource';
 
 /**
@@ -36,7 +36,10 @@ function fakeClient(handlers: { rpc?: Record<string, (args: any) => Res>; from?:
       return Promise.resolve(h ? h(args) : { data: null, error: null });
     },
     from: (t: string) => builder(t),
-    auth: { getUser: async () => ({ data: { user: null }, error: { message: 'no session' } }) },
+    auth: {
+      getUser: async () => ({ data: { user: null }, error: { message: 'no session' } }),
+      getSession: async () => ({ data: { session: null }, error: null }),
+    },
   };
   return { client: client as unknown as SupabaseClient, calls };
 }
@@ -114,7 +117,7 @@ test('createBooking maps server rule violations to friendly DataSourceErrors', a
   const { client } = fakeClient({ rpc: { create_booking: () => ({ data: null, error: { message: 'slot_unavailable', code: 'P0001' } }) } });
   const ds = createSupabaseDataSource(client, { getUserLocation: () => here });
   await assert.rejects(
-    ds.createBooking({ barberId: 'b1', serviceId: 's1', startsAt: '2026-12-10T10:00:00Z', customerId: 'c1' }),
+    ds.createBooking({ barberId: 'b1', serviceId: 's1', startsAt: '2026-12-10T10:00:00Z' }),
     (e: unknown) => e instanceof DataSourceError && e.code === 'slot_unavailable' && /just taken/.test(e.message),
   );
 });
@@ -128,7 +131,7 @@ test('updates that RLS silently filters out are reported as forbidden', async ()
 test('customer actions require a signed-in user', async () => {
   const { client } = fakeClient({});
   await assert.rejects(
-    createSupabaseDataSource(client, { getUserLocation: () => here }).getCurrentCustomer(),
+    createSupabaseDataSource(client, { getUserLocation: () => here }).getMyProfile(),
     (e: unknown) => e instanceof DataSourceError && e.code === 'not_authenticated',
   );
 });
@@ -147,4 +150,28 @@ test('secret keys are rejected from the app bundle', () => {
   assert.doesNotThrow(() => assertPublicKey('sb_publishable_abc123'));
   assert.throws(() => assertPublicKey(jwt({ role: 'service_role' })), /SERVICE ROLE/);
   assert.throws(() => assertPublicKey('sb_secret_abc123'), /SECRET/);
+});
+
+test('signed-out users have no session context and cannot list their bookings', async () => {
+  const { client, calls } = fakeClient({});
+  const ds = createSupabaseDataSource(client, { getUserLocation: () => here });
+  assert.equal(await ds.getMyContext(), null);
+  assert.equal(calls.length, 0);
+  await assert.rejects(ds.getMyBookings(), (e: unknown) => e instanceof DataSourceError && e.code === 'not_authenticated');
+});
+
+test('bookings of deleted customers and joined barber names map safely', () => {
+  const row: BookingRow = {
+    id: 'bk1', barber_id: 'b1', customer_id: null, service_id: 's1', service_name: 'Cut', price_minor: 30000,
+    duration_minutes: 45, starts_at: '2026-12-10T10:00:00Z', ends_at: '2026-12-10T10:45:00Z', status: 'completed',
+    note: null, created_at: '2026-12-01T10:00:00Z', customer: null, barber: { display_name: 'Adam', avatar_url: null },
+  };
+  const b = mapBooking(row);
+  assert.equal(b.customerName, 'Deleted account');
+  assert.equal(b.barberName, 'Adam');
+  assert.equal(b.barberAvatarUrl, undefined);
+});
+
+test('unique violations (e.g. a second barber profile) map to invalid_input', () => {
+  assert.equal(toDataSourceError({ code: '23505', message: 'duplicate key value' }).code, 'invalid_input');
 });

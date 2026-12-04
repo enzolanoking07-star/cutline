@@ -8,7 +8,9 @@ import { notify } from '@/lib/confirm';
 import { useAsync } from '@/lib/useAsync';
 import { LIMITS, validateProfile, validateService, validateTimeRange } from '@/lib/validation';
 import { api } from '@/services';
+import { useBarberId } from '@/hooks/useBarberId';
 import { useAppState } from '@/state/AppState';
+import { useSession } from '@/state/Session';
 import { colors, radius, spacing, typography } from '@/theme';
 import type { Barber, BarberService, WorkingHours } from '@/types/models';
 
@@ -21,7 +23,9 @@ const uploadsLater = () =>
   notify('Photo uploads', 'Uploads to secure storage arrive in Phase 6 (images only, size-limited, stored in your own folder).');
 
 export default function ManageProfile() {
-  const { barberId, invalidate, signOut, dataVersion } = useAppState();
+  const barberId = useBarberId();
+  const { invalidate, dataVersion } = useAppState();
+  const { signOut } = useSession();
   const { data: barber, loading } = useAsync(() => api.getBarber(barberId), [barberId, dataVersion]);
 
   if (loading || !barber) return <ActivityIndicator color={colors.text} style={{ flex: 1, backgroundColor: colors.background }} />;

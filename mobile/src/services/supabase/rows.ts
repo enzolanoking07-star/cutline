@@ -28,7 +28,7 @@ export interface AvailabilityRow {
 }
 export interface BarberRow {
   id: string;
-  profile_id: string;
+  profile_id: string | null;
   display_name: string;
   bio: string;
   years_experience: number;
@@ -41,6 +41,7 @@ export interface BarberRow {
   avatar_url: string | null;
   cover_url: string | null;
   is_verified: boolean;
+  status?: Barber['status'];
   rating_average: number | string;
   rating_count: number;
   profile_views: number;
@@ -52,7 +53,7 @@ export interface BarberRow {
 export interface BookingRow {
   id: string;
   barber_id: string;
-  customer_id: string;
+  customer_id: string | null;
   service_id: string;
   service_name: string;
   price_minor: number;
@@ -63,6 +64,7 @@ export interface BookingRow {
   note: string | null;
   created_at: string;
   customer?: { full_name: string } | null;
+  barber?: { display_name: string; avatar_url: string | null } | null;
 }
 export interface ReviewRow {
   id: string;
@@ -95,7 +97,8 @@ export interface SearchRow {
 
 /** PostgREST select for a full barber with related rows. */
 export const BARBER_SELECT = '*, barber_services(*), barber_portfolio(*), availability(weekday, start_time, end_time)';
-export const BOOKING_SELECT = '*, customer:profiles!bookings_customer_id_fkey(full_name)';
+export const BOOKING_SELECT =
+  '*, customer:profiles!bookings_customer_id_fkey(full_name), barber:barbers!bookings_barber_id_fkey(display_name, avatar_url)';
 
 const hhmm = (t: string) => t.slice(0, 5);
 
@@ -122,7 +125,8 @@ export function mapBarber(r: BarberRow): Barber {
   const bySort = <T extends { sort_order: number }>(a: T, b: T) => a.sort_order - b.sort_order;
   return {
     id: r.id,
-    profileId: r.profile_id,
+    profileId: r.profile_id ?? '',
+    status: r.status,
     displayName: r.display_name,
     avatarUrl: r.avatar_url ?? '',
     coverUrl: r.cover_url ?? '',
@@ -147,8 +151,8 @@ export function mapBarber(r: BarberRow): Barber {
 export const mapBooking = (r: BookingRow): Booking => ({
   id: r.id,
   barberId: r.barber_id,
-  customerId: r.customer_id,
-  customerName: r.customer?.full_name ?? '',
+  customerId: r.customer_id ?? '',
+  customerName: r.customer?.full_name ?? (r.customer_id ? '' : 'Deleted account'),
   serviceId: r.service_id,
   serviceName: r.service_name,
   priceMinor: r.price_minor,
@@ -158,6 +162,8 @@ export const mapBooking = (r: BookingRow): Booking => ({
   status: r.status,
   note: r.note ?? undefined,
   createdAt: r.created_at,
+  barberName: r.barber?.display_name,
+  barberAvatarUrl: r.barber?.avatar_url ?? undefined,
 });
 
 export const mapReview = (r: ReviewRow): Review => ({

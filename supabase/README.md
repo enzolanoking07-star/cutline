@@ -8,12 +8,16 @@ supabase/
 │   ├── …01_schema.sql           tables, enums, constraints, indexes, updated_at triggers
 │   ├── …02_security.sql         grants (per column), Row Level Security, sign-up trigger
 │   ├── …03_functions.sql        bookings, slots, reviews, search, working hours (server-side rules)
-│   └── …04_storage.sql          avatar/portfolio buckets + per-user folder policies
+│   ├── …04_storage.sql          avatar/portfolio buckets + per-user folder policies
+│   └── …05_auth.sql             get_my_context(), account deletion support
+├── functions/
+│   └── delete-account/          Edge Function: verified user deletes their own account
 ├── seed.sql                     demo data (local/staging only, never production)
 ├── tests/
 │   ├── 00_local_supabase_stub.sql   stand-in for Supabase auth/storage on plain Postgres
 │   ├── 10_rls.sql                   who can read/write what
-│   └── 20_bookings.sql              booking rules, double-booking, reviews, search
+│   ├── 20_bookings.sql              booking rules, double-booking, reviews, search
+│   └── 30_auth.sql                  sign-up roles, onboarding, account deletion
 └── run-local-tests.sh           migrations + seed + tests on a throwaway database
 ```
 
@@ -22,7 +26,7 @@ supabase/
 1. Create a project at supabase.com (region: **EU (Stockholm or Frankfurt)** for GDPR and latency).
 2. Apply the migrations, **either**:
    - Supabase CLI: `supabase link --project-ref <ref>` then `supabase db push`, **or**
-   - Dashboard → SQL Editor: run the four files in `migrations/` in order.
+   - Dashboard → SQL Editor: run the files in `migrations/` in order.
 3. Optional, **only for a development/staging project**: run `seed.sql` for demo barbers and bookings.
 4. Dashboard → Project Settings → API: copy the **Project URL** and the **anon / publishable** key into `mobile/.env.local`:
    ```
@@ -33,7 +37,43 @@ supabase/
    Never put the `service_role` / `sb_secret_…` key in the app. The app refuses to start if you do.
 5. Restart Expo (`npx expo start -c`).
 
-Without signing in (Phase 5), browsing works against Supabase: search, profiles, services, reviews and free times. Booking, cancelling and the barber screens need a signed-in user and show "Please sign in" until then.
+Guests can browse (search, profiles, services, reviews, free times). Booking and the barber area need a signed-in user.
+
+## Authentication settings (Phase 5)
+
+Dashboard → **Authentication**:
+
+1. **Providers → Email**: enabled, **Confirm email** on. Minimum password length 8 (the app also requires letters and numbers).
+2. **Email Templates**: the app uses 6-digit codes, not links (works in Expo Go and needs no deep-link setup). In both **Confirm signup** and **Reset password**, include the code:
+   ```html
+   <h2>Your Cutline code</h2>
+   <p>Enter this code in the app: <strong>{{ .Token }}</strong></p>
+   <p>It expires in 1 hour. If you didn't request it, ignore this email.</p>
+   ```
+3. **SMTP**: the built-in sender is rate-limited and for testing only. Before launch, add your own SMTP (e.g. Resend, Postmark, Amazon SES) under Project Settings → Authentication → SMTP.
+4. **Rate limits / CAPTCHA**: keep the defaults; consider enabling CAPTCHA (hCaptcha / Turnstile) before launch.
+
+Roles: `handle_new_user()` creates the `profiles` row at sign-up and only accepts `customer` or `barber` from the client; anything else becomes `customer`. Admins are promoted manually:
+
+```sql
+update public.profiles set role = 'admin' where id = '<user uuid>';   -- run in the SQL editor
+```
+
+New barber profiles start as `pending_review` and are invisible to customers. Until the admin dashboard exists (Phase 10), approve with:
+
+```sql
+update public.barbers set status = 'active' where id = '<barber uuid>';
+```
+
+## Deploy the delete-account function
+
+Account deletion needs the service-role key, so it runs as an Edge Function, never in the app:
+
+```bash
+supabase functions deploy delete-account
+```
+
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions automatically; don't set them yourself and never commit them. The function verifies the caller's JWT, cancels their future bookings and hides a barber profile (`prepare_account_deletion`), deletes their files in Storage and then the auth user. Booking history is kept without the person's identity.
 
 ## Run the database tests
 
@@ -49,4 +89,5 @@ PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh
 - **Server-owned fields.** `profiles.role`, barber `status` / `is_verified` / rating aggregates / view counts and booking `status` cannot be written by clients.
 - **Bookings only through functions.** `create_booking` validates service, working hours (in the barber's timezone), the 15-minute grid, 60-minute lead time, 90-day horizon and a cap of 5 open requests. An `EXCLUDE USING gist` constraint makes overlapping active bookings impossible even under concurrency.
 - **Verified reviews.** `submit_review` accepts only the customer's own `completed` booking, once, within 60 days. Public reviews show a short name ("Erik S."); customer profiles stay private.
+- **Roles.** The role is set server-side at sign-up (customer or barber only) and cannot be changed by the user; `get_my_context()` tells the app who is signed in.
 - **Storage.** Users can only write to `<their user id>/…`; images only; 2 MB (avatars) / 5 MB (portfolio).

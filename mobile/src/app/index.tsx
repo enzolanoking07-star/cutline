@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Redirect, router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, RemoteImage } from '@/components/ui';
 import { welcomeHero } from '@/data/images';
-import { useAppState } from '@/state/AppState';
+import { LoadingScreen } from '@/components/auth';
+import { homeForRole } from '@/components/navigation/roleHome';
+import { useSession } from '@/state/Session';
 import { colors, screenPadding, spacing } from '@/theme';
 
 const POINTS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
@@ -15,12 +17,11 @@ const POINTS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
   { icon: 'calendar-outline', text: 'Book in seconds, cancel free up to 24 h' },
 ];
 
-/**
- * Welcome. In Phase 5 the two buttons lead to sign-up / sign-in (with the chosen role);
- * for now they enter the demo directly.
- */
+/** Welcome. Guests can browse barbers; an account is needed to book. */
 export default function Welcome() {
-  const { signInAs } = useAppState();
+  const session = useSession();
+  if (session.status === 'loading') return <LoadingScreen />;
+  if (session.status === 'signedIn') return <Redirect href={homeForRole(session.role, session.context)} />;
 
   return (
     <View style={styles.root}>
@@ -52,28 +53,13 @@ export default function Welcome() {
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(450).duration(600)} style={{ gap: spacing.md }}>
-            <Button
-              title="Find a barber"
-              size="lg"
-              icon="search"
-              onPress={() => {
-                signInAs('customer');
-                router.replace('/home');
-              }}
-            />
-            <Button
-              title="I'm a barber"
-              size="lg"
-              variant="ghost"
-              icon="cut-outline"
-              onPress={() => {
-                signInAs('barber');
-                router.replace('/dashboard');
-              }}
-            />
-            <AppText variant="caption" color="textMuted" align="center">
-              Demo mode · sample data, no account needed
-            </AppText>
+            <Button title="Find a barber" size="lg" icon="search" onPress={() => router.push('/home')} />
+            <Button title="Sign in" size="lg" variant="ghost" onPress={() => router.push('/sign-in')} />
+            <Pressable onPress={() => router.push({ pathname: '/sign-up', params: { role: 'barber' } })} accessibilityRole="link" style={{ paddingVertical: spacing.sm }}>
+              <AppText color="textSecondary" align="center">
+                Are you a barber? <AppText style={{ fontWeight: '600' }}>Join Cutline</AppText>
+              </AppText>
+            </Pressable>
           </Animated.View>
         </View>
       </SafeAreaView>
