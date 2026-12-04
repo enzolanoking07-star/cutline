@@ -3,7 +3,8 @@ import { findNextAvailable, getSlotsForDay, overlaps, BLOCKING_STATUSES, MIN_LEA
 import { canCancel } from '@/lib/bookingRules';
 import { distanceKm } from '@/lib/geo';
 import { bayesianRating, isNewBarber, relevanceScore } from '@/lib/ranking';
-import type { Barber, BarberListItem, Booking } from '@/types/models';
+import { PORTFOLIO_LIMIT, MEDIA_RULES } from '@/lib/mediaRules';
+import type { Barber, BarberListItem, Booking, LocalImage } from '@/types/models';
 import { DataSource, DataSourceError } from './dataSource';
 import { mockProfiles, mockSession } from './mock/session';
 
@@ -46,6 +47,14 @@ function requireOwnBarber(barberId: string): Barber {
 function withBarber(bk: Booking): Booking {
   const b = barbers.find((x) => x.id === bk.barberId);
   return b && isPublic(b) ? { ...bk, barberName: b.displayName, barberAvatarUrl: b.avatarUrl } : bk;
+}
+
+/** Demo mode keeps photos as data URIs in memory (nothing leaves the device). */
+function demoImageUrl(image: LocalImage, kind: keyof typeof MEDIA_RULES): string {
+  if (image.mimeType !== 'image/jpeg' || image.sizeBytes > MEDIA_RULES[kind].maxBytes) {
+    throw new DataSourceError('invalid_input', 'This photo is too large. Please choose a smaller one.');
+  }
+  return `data:image/jpeg;base64,${image.base64}`;
 }
 
 function toListItem(b: Barber): BarberListItem {
@@ -274,6 +283,40 @@ export const mockDataSource: DataSource = {
   async setWorkingHours(barberId, hours) {
     await delay(150);
     requireOwnBarber(barberId).workingHours = clone(hours);
+  },
+
+  async setMyAvatar(image) {
+    await delay(400);
+    const me = mockSession.requireUser();
+    me.avatarUrl = image ? demoImageUrl(image, 'avatar') : undefined;
+    return clone(me);
+  },
+
+  async setBarberImage(barberId, kind, image) {
+    await delay(400);
+    const b = requireOwnBarber(barberId);
+    const url = image ? demoImageUrl(image, kind) : '';
+    if (kind === 'avatar') b.avatarUrl = url;
+    else b.coverUrl = url;
+    return clone(b);
+  },
+
+  async addPortfolioPhoto(barberId, image, caption) {
+    await delay(500);
+    const b = requireOwnBarber(barberId);
+    if (b.portfolio.length >= PORTFOLIO_LIMIT) {
+      throw new DataSourceError('invalid_input', `Your portfolio is full (${PORTFOLIO_LIMIT} photos). Remove one to add another.`);
+    }
+    const item = { id: `pf-${++seq}`, barberId, imageUrl: demoImageUrl(image, 'portfolio'), caption: caption?.trim() || undefined };
+    b.portfolio = [...b.portfolio, item];
+    return clone(item);
+  },
+
+  async removePortfolioPhoto(barberId, itemId) {
+    await delay(250);
+    const b = requireOwnBarber(barberId);
+    if (!b.portfolio.some((p) => p.id === itemId)) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+    b.portfolio = b.portfolio.filter((p) => p.id !== itemId);
   },
 };
 

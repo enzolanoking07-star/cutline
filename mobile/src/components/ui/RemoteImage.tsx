@@ -13,7 +13,9 @@ interface Props extends Omit<ImageProps, 'source' | 'style'> {
 
 /** expo-image with caching, fade-in and a calm fallback when an image fails to load. */
 export function RemoteImage({ uri, style, fallbackIcon = 'cut-outline', contentFit = 'cover', ...rest }: Props) {
-  const [failed, setFailed] = useState(false);
+  // Remember which URI failed, so a new URI (e.g. after an upload) is tried again.
+  const [failedUri, setFailedUri] = useState<string>();
+  const failed = !!uri && failedUri === uri;
   if (!uri || failed) {
     return (
       <View style={[styles.fallback, style]}>
@@ -29,7 +31,7 @@ export function RemoteImage({ uri, style, fallbackIcon = 'cut-outline', contentF
       contentFit={contentFit}
       transition={250}
       cachePolicy="memory-disk"
-      onError={() => setFailed(true)}
+      onError={() => setFailedUri(uri)}
     />
   );
 }

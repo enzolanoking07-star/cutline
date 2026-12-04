@@ -3,8 +3,11 @@ import type {
   BarberListItem,
   BarberSearchFilters,
   BarberService,
+  BarberImageKind,
   Booking,
+  LocalImage,
   NewBarberProfile,
+  PortfolioItem,
   Profile,
   Review,
   SessionContext,
@@ -51,6 +54,15 @@ export interface DataSource {
   upsertService(barberId: string, service: Omit<BarberService, 'barberId'>): Promise<BarberService>;
   removeService(barberId: string, serviceId: string): Promise<void>;
   setWorkingHours(barberId: string, hours: WorkingHours[]): Promise<void>;
+
+  // Media. Files are uploaded to the user's own Storage folder, then attached by a
+  // server function that checks the upload exists and belongs to the caller.
+  /** Personal profile photo; null removes it. */
+  setMyAvatar(image: LocalImage | null): Promise<Profile>;
+  /** Barber avatar or cover image; null removes it. */
+  setBarberImage(barberId: string, kind: BarberImageKind, image: LocalImage | null): Promise<Barber>;
+  addPortfolioPhoto(barberId: string, image: LocalImage, caption?: string): Promise<PortfolioItem>;
+  removePortfolioPhoto(barberId: string, itemId: string): Promise<void>;
 }
 
 export type DataSourceErrorCode =

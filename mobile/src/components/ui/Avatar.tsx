@@ -13,12 +13,13 @@ interface Props {
 }
 
 export function Avatar({ uri, name, size = 48, ring }: Props) {
-  const [failed, setFailed] = useState(false);
+  const [failedUri, setFailedUri] = useState<string>();
+  const failed = !!uri && failedUri === uri;
   const dim = { width: size, height: size, borderRadius: size / 2 };
   return (
     <View style={[dim, styles.wrap, ring && styles.ring]}>
       {uri && !failed ? (
-        <Image source={{ uri }} style={dim} transition={200} cachePolicy="memory-disk" onError={() => setFailed(true)} accessibilityLabel={name} />
+        <Image source={{ uri }} style={dim} transition={200} cachePolicy="memory-disk" onError={() => setFailedUri(uri)} accessibilityLabel={name} />
       ) : (
         <AppText variant={size > 56 ? 'title' : 'bodyStrong'} color="textSecondary">
           {initials(name)}

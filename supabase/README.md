@@ -9,7 +9,8 @@ supabase/
 │   ├── …02_security.sql         grants (per column), Row Level Security, sign-up trigger
 │   ├── …03_functions.sql        bookings, slots, reviews, search, working hours (server-side rules)
 │   ├── …04_storage.sql          avatar/portfolio buckets + per-user folder policies
-│   └── …05_auth.sql             get_my_context(), account deletion support
+│   ├── …05_auth.sql             get_my_context(), account deletion support
+│   └── …06_media.sql            photos only via set_my_avatar / set_barber_image / add_portfolio_photo
 ├── functions/
 │   └── delete-account/          Edge Function: verified user deletes their own account
 ├── seed.sql                     demo data (local/staging only, never production)
@@ -17,7 +18,8 @@ supabase/
 │   ├── 00_local_supabase_stub.sql   stand-in for Supabase auth/storage on plain Postgres
 │   ├── 10_rls.sql                   who can read/write what
 │   ├── 20_bookings.sql              booking rules, double-booking, reviews, search
-│   └── 30_auth.sql                  sign-up roles, onboarding, account deletion
+│   ├── 30_auth.sql                  sign-up roles, onboarding, account deletion
+│   └── 40_media.sql                 uploads: own folder only, no external URLs, portfolio limit
 └── run-local-tests.sh           migrations + seed + tests on a throwaway database
 ```
 
@@ -90,4 +92,4 @@ PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh
 - **Bookings only through functions.** `create_booking` validates service, working hours (in the barber's timezone), the 15-minute grid, 60-minute lead time, 90-day horizon and a cap of 5 open requests. An `EXCLUDE USING gist` constraint makes overlapping active bookings impossible even under concurrency.
 - **Verified reviews.** `submit_review` accepts only the customer's own `completed` booking, once, within 60 days. Public reviews show a short name ("Erik S."); customer profiles stay private.
 - **Roles.** The role is set server-side at sign-up (customer or barber only) and cannot be changed by the user; `get_my_context()` tells the app who is signed in.
-- **Storage.** Users can only write to `<their user id>/…`; images only; 2 MB (avatars) / 5 MB (portfolio).
+- **Storage.** Users can only write to `<their user id>/…`; JPEG/PNG/WebP only; 2 MB (avatars) / 5 MB (portfolio). Image columns cannot be written directly: `set_my_avatar`, `set_barber_image` and `add_portfolio_photo` only accept a file that already exists in the caller's own folder (no external URLs), and the portfolio is capped at 24 photos. Stored values are Storage paths (`portfolio/<user>/<file>.jpg`) that the app turns into public URLs.

@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { ServiceRow } from '@/components/barber/ServiceRow';
-import { AppText, Avatar, Button, Card, IconButton, ListGroup, ListRow, PressableScale, RemoteImage, Screen, TextField } from '@/components/ui';
+import { AvatarEditor, CoverEditor, PortfolioEditor } from '@/components/media/PhotoEditors';
+import { AppText, Button, Card, IconButton, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
 import { notify } from '@/lib/confirm';
 import { useAsync } from '@/lib/useAsync';
 import { LIMITS, validateProfile, validateService, validateTimeRange } from '@/lib/validation';
@@ -19,16 +20,14 @@ const DAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 
 type DayRow = { open: boolean; start: string; end: string };
 
-const uploadsLater = () =>
-  notify('Photo uploads', 'Uploads to secure storage arrive in Phase 6 (images only, size-limited, stored in your own folder).');
-
 export default function ManageProfile() {
   const barberId = useBarberId();
   const { invalidate, dataVersion } = useAppState();
   const { signOut } = useSession();
   const { data: barber, loading } = useAsync(() => api.getBarber(barberId), [barberId, dataVersion]);
 
-  if (loading || !barber) return <ActivityIndicator color={colors.text} style={{ flex: 1, backgroundColor: colors.background }} />;
+  // Keep the form mounted while refetching so unsaved edits survive a photo upload.
+  if (!barber) return loading ? <ActivityIndicator color={colors.text} style={{ flex: 1, backgroundColor: colors.background }} /> : null;
   return <ManageForm key={barber.id} barber={barber} onSaved={invalidate} onSignOut={signOut} />;
 }
 
@@ -102,24 +101,19 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
       </View>
 
       <View style={styles.photo}>
-        <Avatar uri={barber.avatarUrl} name={barber.displayName} size={96} ring />
-        <Button title="Change photo" size="sm" variant="ghost" icon="camera-outline" onPress={uploadsLater} />
+        <AvatarEditor uri={barber.avatarUrl || undefined} name={barber.displayName} onChange={(img) => api.setBarberImage(barber.id, 'avatar', img).then(onSaved)} />
       </View>
 
-      <Section title="Portfolio" subtitle="Show your best work. Square photos look best.">
-        <View style={styles.grid}>
-          <PressableScale onPress={uploadsLater} style={[styles.tile, styles.addTile]} accessibilityLabel="Add portfolio photo">
-            <Ionicons name="add" size={28} color={colors.textSecondary} />
-            <AppText variant="caption" color="textSecondary">
-              Add
-            </AppText>
-          </PressableScale>
-          {barber.portfolio.map((p) => (
-            <View key={p.id} style={styles.tile}>
-              <RemoteImage uri={p.imageUrl} style={StyleSheet.absoluteFill} />
-            </View>
-          ))}
-        </View>
+      <Section title="Cover photo" subtitle="Shown at the top of your profile and in search results. Landscape (16:9).">
+        <CoverEditor uri={barber.coverUrl || undefined} onChange={(img) => api.setBarberImage(barber.id, 'cover', img).then(onSaved)} />
+      </Section>
+
+      <Section title="Portfolio" subtitle="Show your best work. Photos are cropped square and resized before upload.">
+        <PortfolioEditor
+          items={barber.portfolio}
+          onAdd={(img) => api.addPortfolioPhoto(barber.id, img).then(onSaved)}
+          onRemove={(item) => api.removePortfolioPhoto(barber.id, item.id).then(onSaved)}
+        />
       </Section>
 
       <Section title="About you">
@@ -295,9 +289,6 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: spacing.md },
   photo: { alignItems: 'center', gap: spacing.md, marginTop: spacing.xl },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  tile: { width: '32.5%', aspectRatio: 1, borderRadius: radius.sm, overflow: 'hidden' },
-  addTile: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center', gap: 2 },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, minHeight: 58 },
   dayBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   times: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1, justifyContent: 'flex-end' },

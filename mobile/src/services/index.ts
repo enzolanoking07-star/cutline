@@ -20,7 +20,7 @@ export const dataSourceName: 'mock' | 'supabase' = requested === 'supabase' && s
 
 export const api: DataSource =
   dataSourceName === 'supabase' && supabase
-    ? createSupabaseDataSource(supabase, { getUserLocation: () => DEMO_USER_LOCATION })
+    ? createSupabaseDataSource(supabase, { getUserLocation: () => DEMO_USER_LOCATION, supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL })
     : mockDataSource;
 
 export { DataSourceError } from './dataSource';

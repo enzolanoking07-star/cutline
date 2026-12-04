@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { BarberListItem, GeoPoint, SessionContext } from '@/types/models';
+import { decodeBase64 } from '@/lib/base64';
+import { bucketForBarberImage, MediaKind, MEDIA_RULES, ownStoragePath, storagePath } from '@/lib/mediaRules';
+import type { BarberListItem, GeoPoint, LocalImage, SessionContext } from '@/types/models';
 import type { DataSource } from '../dataSource';
 import { DataSourceError } from '../dataSource';
 import { toDataSourceError } from '../errors';
@@ -11,13 +13,16 @@ import {
   localDay,
   mapBarber,
   mapBooking,
+  mapPortfolio,
   mapProfile,
   mapReview,
+  PortfolioRow,
   mapService,
   ProfileRow,
   ReviewRow,
   SearchRow,
   ServiceRow,
+  setMediaBaseUrl,
 } from './rows';
 
 interface ContextRow {
@@ -31,6 +36,18 @@ interface ContextRow {
 interface Options {
   /** Where distances are measured from (device location arrives in Phase 7). */
   getUserLocation: () => GeoPoint;
+  /** Project URL, used to build public image URLs from Storage paths. */
+  supabaseUrl?: string;
+}
+
+function toStorageError(e: { message?: string; statusCode?: string | number } | null): DataSourceError {
+  const msg = (e?.message ?? '').toLowerCase();
+  if (String(e?.statusCode) === '413' || msg.includes('too large') || msg.includes('exceeded the maximum')) {
+    return new DataSourceError('invalid_input', 'This photo is too large. Please choose a smaller one.');
+  }
+  if (msg.includes('mime') || msg.includes('not supported')) return new DataSourceError('invalid_input', 'Only JPEG, PNG or WebP photos can be uploaded.');
+  if (msg.includes('network') || msg.includes('fetch')) return new DataSourceError('network', 'No connection. Check your internet and try again.');
+  return new DataSourceError('unknown', 'The photo could not be uploaded. Please try again.');
 }
 
 /** Unwraps a Supabase response, converting errors to DataSourceError. */
@@ -46,10 +63,47 @@ function unwrap<T>(res: { data: T | null; error: unknown }): T {
  * function that validates it server-side.
  */
 export function createSupabaseDataSource(db: SupabaseClient, opts: Options): DataSource {
+  if (opts.supabaseUrl) setMediaBaseUrl(opts.supabaseUrl);
+
   async function requireUser() {
     const { data, error } = await db.auth.getUser();
     if (error || !data.user) throw new DataSourceError('not_authenticated', 'Please sign in to continue.');
     return data.user;
+  }
+
+  /** Uploads to "<bucket>/<user id>/…" (the only folder Storage policies let the user write). */
+  async function upload(kind: MediaKind, image: LocalImage, bucket: string = MEDIA_RULES[kind].bucket) {
+    const user = await requireUser();
+    if (image.mimeType !== 'image/jpeg' || image.sizeBytes > MEDIA_RULES[kind].maxBytes) {
+      throw new DataSourceError('invalid_input', 'This photo is too large. Please choose a smaller one.');
+    }
+    const path = storagePath(user.id, kind);
+    const { error } = await db.storage
+      .from(bucket)
+      .upload(path, decodeBase64(image.base64), { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+    if (error) throw toStorageError(error as { message?: string; statusCode?: string });
+    return { bucket, path, userId: user.id };
+  }
+
+  /** Best effort: an orphaned file is harmless and is removed with the account. */
+  function removeQuietly(bucket: string, path: string | undefined) {
+    if (!path) return;
+    db.storage.from(bucket).remove([path]).then(() => undefined, () => undefined);
+  }
+
+  /** Runs `attach` after uploading; deletes the upload again if attaching fails. */
+  async function uploadAndAttach<T>(kind: MediaKind, image: LocalImage, attach: (path: string) => PromiseLike<T>, bucket?: string): Promise<T> {
+    const up = await upload(kind, image, bucket);
+    try {
+      return await attach(up.path);
+    } catch (e) {
+      removeQuietly(up.bucket, up.path);
+      throw e;
+    }
+  }
+
+  async function fetchBarber(id: string) {
+    return mapBarber(unwrap<BarberRow>(await db.from('barbers').select(BARBER_SELECT).eq('id', id).single()));
   }
 
   return {
@@ -228,6 +282,44 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
         p_hours: hours.map((h) => ({ weekday: h.weekday, start: h.start, end: h.end })),
       });
       if (res.error) throw toDataSourceError(res.error);
+    },
+
+    async setMyAvatar(image) {
+      const user = await requireUser();
+      const before = unwrap<ProfileRow>(await db.from('profiles').select('*').eq('id', user.id).single());
+      const call = (path: string | null) => db.rpc('set_my_avatar', { p_path: path }).then((r) => unwrap<ProfileRow>(r));
+      const row = image ? await uploadAndAttach('avatar', image, call) : await call(null);
+      removeQuietly('avatars', ownStoragePath(before.avatar_url, 'avatars', user.id));
+      return mapProfile(row, user.email ?? '');
+    },
+
+    async setBarberImage(barberId, kind, image) {
+      const user = await requireUser();
+      const bucket = bucketForBarberImage(kind);
+      const before = unwrap<BarberRow>(await db.from('barbers').select('avatar_url, cover_url').eq('id', barberId).single());
+      const previous = kind === 'avatar' ? before.avatar_url : before.cover_url;
+      const call = (path: string | null) =>
+        db.rpc('set_barber_image', { p_barber_id: barberId, p_kind: kind, p_path: path }).then((r) => unwrap<BarberRow>(r));
+      if (image) await uploadAndAttach(kind, image, call, bucket);
+      else await call(null);
+      removeQuietly(bucket, ownStoragePath(previous, bucket, user.id));
+      return fetchBarber(barberId);
+    },
+
+    async addPortfolioPhoto(barberId, image, caption) {
+      const row = await uploadAndAttach('portfolio', image, (path) =>
+        db.rpc('add_portfolio_photo', { p_barber_id: barberId, p_path: path, p_caption: caption?.trim() || null }).then((r) => unwrap<PortfolioRow>(r)),
+      );
+      return mapPortfolio(row);
+    },
+
+    async removePortfolioPhoto(barberId, itemId) {
+      const user = await requireUser();
+      const res = await db.from('barber_portfolio').delete().eq('id', itemId).eq('barber_id', barberId).select('image_url');
+      if (res.error) throw toDataSourceError(res.error);
+      const rows = (res.data ?? []) as { image_url: string }[];
+      if (!rows.length) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+      removeQuietly('portfolio', ownStoragePath(rows[0].image_url, 'portfolio', user.id));
     },
   };
 }

@@ -1,3 +1,4 @@
+import { resolveMediaUrl } from '@/lib/mediaRules';
 import type { Barber, BarberService, Booking, PortfolioItem, Profile, Review, WorkingHours } from '@/types/models';
 
 /**
@@ -102,6 +103,13 @@ export const BOOKING_SELECT =
 
 const hhmm = (t: string) => t.slice(0, 5);
 
+/** Supabase project URL, used to turn stored Storage paths into public image URLs. */
+let mediaBaseUrl = '';
+export function setMediaBaseUrl(url: string) {
+  mediaBaseUrl = url;
+}
+const media = (v: string | null | undefined) => resolveMediaUrl(v, mediaBaseUrl);
+
 export const mapService = (r: ServiceRow): BarberService => ({
   id: r.id,
   barberId: r.barber_id,
@@ -115,7 +123,7 @@ export const mapService = (r: ServiceRow): BarberService => ({
 export const mapPortfolio = (r: PortfolioRow): PortfolioItem => ({
   id: r.id,
   barberId: r.barber_id,
-  imageUrl: r.image_url,
+  imageUrl: media(r.image_url),
   caption: r.caption ?? undefined,
 });
 
@@ -128,8 +136,8 @@ export function mapBarber(r: BarberRow): Barber {
     profileId: r.profile_id ?? '',
     status: r.status,
     displayName: r.display_name,
-    avatarUrl: r.avatar_url ?? '',
-    coverUrl: r.cover_url ?? '',
+    avatarUrl: media(r.avatar_url),
+    coverUrl: media(r.cover_url),
     bio: r.bio,
     yearsExperience: r.years_experience,
     specialties: r.specialties ?? [],
@@ -163,7 +171,7 @@ export const mapBooking = (r: BookingRow): Booking => ({
   note: r.note ?? undefined,
   createdAt: r.created_at,
   barberName: r.barber?.display_name,
-  barberAvatarUrl: r.barber?.avatar_url ?? undefined,
+  barberAvatarUrl: media(r.barber?.avatar_url) || undefined,
 });
 
 export const mapReview = (r: ReviewRow): Review => ({
@@ -183,7 +191,7 @@ export const mapProfile = (r: ProfileRow, email: string): Profile => ({
   fullName: r.full_name,
   email,
   phone: r.phone ?? undefined,
-  avatarUrl: r.avatar_url ?? undefined,
+  avatarUrl: media(r.avatar_url) || undefined,
   city: r.city ?? undefined,
   createdAt: r.created_at,
 });

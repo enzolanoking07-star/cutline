@@ -22,6 +22,9 @@ const SERVER_ERRORS: Record<string, [DataSourceErrorCode, string]> = {
   invalid_rating: ['invalid_input', 'Rating must be between 1 and 5.'],
   invalid_hours: ['invalid_input', 'Please check your working hours.'],
   forbidden: ['forbidden', 'You are not allowed to do that.'],
+  invalid_input: ['invalid_input', 'Please check your input.'],
+  invalid_image: ['invalid_input', 'That image could not be used. Please try another photo.'],
+  portfolio_full: ['invalid_input', 'Your portfolio is full (24 photos). Remove one to add another.'],
 };
 
 interface PgLikeError {

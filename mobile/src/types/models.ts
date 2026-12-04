@@ -159,3 +159,17 @@ export interface BarberListItem extends Barber {
   nextAvailable?: ISODateString;
   isNew: boolean;
 }
+
+/** A photo picked and prepared on the device (resized, JPEG), ready to upload. */
+export interface LocalImage {
+  /** Displayable URI (file://, blob: or data:). */
+  uri: string;
+  /** JPEG bytes as base64 (no data: prefix). */
+  base64: string;
+  mimeType: 'image/jpeg';
+  width: number;
+  height: number;
+  sizeBytes: number;
+}
+
+export type BarberImageKind = 'avatar' | 'cover';

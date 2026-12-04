@@ -26,7 +26,15 @@
     },
     "plugins": [
       "expo-router",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cutline uses your photos so you can add a profile picture and portfolio images.",
+          "cameraPermission": "Cutline uses the camera so you can take a profile picture or photos of your work.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "scheme": "cutline",
     "backgroundColor": "#0A0A0B"

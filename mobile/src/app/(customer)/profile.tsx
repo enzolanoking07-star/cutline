@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FormMessage, SignInPrompt } from '@/components/auth';
-import { AppText, Avatar, Button, Card, EmptyState, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
+import { AvatarEditor } from '@/components/media/PhotoEditors';
+import { AppText, Button, Card, EmptyState, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
 import { isUpcoming } from '@/lib/bookingRules';
 import { confirm, notify } from '@/lib/confirm';
 import { formatMonthYear } from '@/lib/format';
@@ -64,7 +65,14 @@ function CustomerProfile() {
   return (
     <Screen>
       <View style={styles.header}>
-        <Avatar uri={me.avatarUrl} name={me.fullName} size={84} ring />
+        <AvatarEditor
+          uri={me.avatarUrl}
+          name={me.fullName}
+          onChange={async (img) => {
+            await api.setMyAvatar(img);
+            invalidate();
+          }}
+        />
         <View style={{ alignItems: 'center', gap: 2 }}>
           <AppText variant="title">{me.fullName}</AppText>
           <AppText variant="caption" color="textSecondary">
