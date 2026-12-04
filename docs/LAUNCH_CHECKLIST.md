@@ -22,7 +22,7 @@ Legend: 🔑 needs a credential or account · ⚖️ legal/business decision · 
 ## 2. Mobile app
 
 - [ ] 🔑 `eas init` to get an EAS `projectId` (needed for push) and set `owner`, `ios.bundleIdentifier` and `android.package` in `mobile/app.json`.
-- [ ] Production environment in EAS (`eas env:create` / `eas.json`): `EXPO_PUBLIC_DATA_SOURCE=supabase`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (the anon/publishable key, **never** service_role), `EXPO_PUBLIC_SUPPORT_EMAIL`.
+- [ ] Production environment in EAS (`eas env:create` / `eas.json`): `EXPO_PUBLIC_DATA_SOURCE=supabase`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (the anon/publishable key, **never** service_role), `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_PRIVACY_URL`, `EXPO_PUBLIC_TERMS_URL`, `EXPO_PUBLIC_BARBER_TERMS_URL`.
 - [ ] 🔑 Apple Developer and Google Play accounts; APNs key and FCM credentials uploaded to Expo for push.
 - [x] App icon, adaptive Android icon, splash screen and store texts in Swedish and English ([docs/store](store/README.md)), including the Play feature graphic and the privacy answers.
 - [ ] Store screenshots from a production build with real barbers ([docs/store](store/README.md#screenshots-still-to-do)).
@@ -52,7 +52,9 @@ The server side is built (Phase 11) and switched off. Before turning on:
 
 ## 5. Legal and privacy (GDPR) ⚖️
 
-- [ ] Privacy policy and terms of use (customers and barbers), linked from the app and the store listings.
+- [x] Drafts of the privacy policy, customer terms and barber terms in Swedish ([docs/legal](legal/README.md)), linked from the app (Profile, sign-up) through `EXPO_PUBLIC_*_URL`.
+- [ ] Fill in the placeholders, have a lawyer review the drafts, publish them on public https pages and enter the URLs in EAS and both store consoles.
+- [ ] Enforce the retention periods the privacy policy promises (no automatic clean-up of old bookings, notifications, reports or profile views is built yet).
 - [ ] Data processing agreements with Supabase, Expo, Stripe, the BankID provider and the email provider.
 - [ ] Record of processing; retention periods (bookings, messages, reports, audit log).
 - [ ] Account deletion works in-app (built, Phase 5); document how a data export request is handled.

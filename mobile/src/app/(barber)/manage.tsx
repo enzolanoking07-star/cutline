@@ -8,6 +8,7 @@ import { ServiceRow } from '@/components/barber/ServiceRow';
 import { ShopLocation } from '@/components/barber/ShopLocation';
 import { AvatarEditor, CoverEditor, PortfolioEditor } from '@/components/media/PhotoEditors';
 import { AppText, Button, Card, IconButton, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
+import { LegalRows } from '@/components/account/LegalRows';
 import { notify } from '@/lib/confirm';
 import { useAsync } from '@/lib/useAsync';
 import { LIMITS, validateProfile, validateService, validateTimeRange } from '@/lib/validation';
@@ -200,6 +201,7 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
         <ListGroup>
           <PayoutsRow barberId={barber.id} />
           <IdentityRow verified={!!barber.identityVerified} />
+          <LegalRows barber />
           <ListRow
             icon="log-out-outline"
             label="Logga ut"

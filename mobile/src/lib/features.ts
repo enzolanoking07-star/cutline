@@ -26,3 +26,20 @@ export function supportMailto(email: string = supportEmail, subject = 'Cutline s
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) return null;
   return `mailto:${addr}?subject=${encodeURIComponent(subject)}`;
 }
+
+/** An https:// address, or '' when the value is missing or not a safe web link. */
+export function httpsUrl(value: string | undefined): string {
+  const v = (value ?? '').trim();
+  try {
+    return new URL(v).protocol === 'https:' ? v : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Public pages with the privacy policy and terms. Empty until set for the launch build. */
+export const legalUrls = {
+  privacy: httpsUrl(process.env.EXPO_PUBLIC_PRIVACY_URL),
+  terms: httpsUrl(process.env.EXPO_PUBLIC_TERMS_URL),
+  barberTerms: httpsUrl(process.env.EXPO_PUBLIC_BARBER_TERMS_URL),
+};

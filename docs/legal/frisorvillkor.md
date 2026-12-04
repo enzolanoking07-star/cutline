@@ -1,0 +1,83 @@
+# Villkor för frisörer på Cutline
+
+Gäller från: [DATUM]
+
+De här villkoren gäller dig som har en frisörprofil på Cutline. Användarvillkoren och integritetspolicyn gäller också. Om villkoren säger olika saker gäller de här villkoren för din frisörverksamhet. Avtalet ingås mellan dig och [FÖRETAGSNAMN AB], org.nr [ORG.NR] ("Cutline", "vi").
+
+## 1. Vem som får vara frisör på Cutline
+
+- Du måste vara minst 18 år.
+- Du måste driva näringsverksamhet med godkännande för F-skatt eller FA-skatt, eller arbeta genom ett företag som har det.
+- Du ansvarar själv för skatter, moms, försäkringar och de tillstånd som krävs för din verksamhet och lokal.
+- Du är inte anställd av Cutline och vi styr inte hur du utför ditt arbete.
+
+## 2. Profilen
+
+- Nya profiler granskas av oss innan de syns i sökningen. Vi kan be om underlag, till exempel F-skattebevis, och kan neka en profil.
+- Uppgifterna i profilen ska vara riktiga och hållas uppdaterade. Det gäller namn, adress eller område, tjänster, priser och arbetstider.
+- Bilder ska visa ditt eget arbete och du ska ha rätt att använda dem.
+  - Har du personer på bilderna ska de ha godkänt det.
+  - Du ger Cutline rätt att visa bilderna i appen och i marknadsföring av din profil på Cutline, så länge de finns i din profil.
+- Priser anges inklusive moms och är det kunden betalar för tjänsten.
+
+## 3. Bokningar
+
+- Svara på bokningsförfrågningar så snart du kan. En förfrågan som du accepterar är ett avtal mellan dig och kunden.
+- Utför tjänsten fackmässigt och till det pris som visades när kunden bokade.
+- Om du måste ställa in en bekräftad tid ska du avboka i appen så snart som möjligt, så att kunden får besked.
+  - Upprepade avbokningar kan leda till att vi begränsar eller stänger av profilen.
+- Markera efter besöket om det genomfördes eller om kunden uteblev. Bara genomförda besök kan recenseras.
+- Reklamationer gällande tjänsten hanterar du med kunden.
+
+## 4. Avgifter och betalning
+
+- Det kostar i dag ingenting att ha en profil och ta emot bokningar via Cutline. Kunderna betalar dig direkt vid besöket.
+- När vi inför kortbetalning i appen tar vi ut en provision på [15] % av priset för varje betald bokning.
+  - Betalningen sker via Stripe och betalas ut till ditt konto hos Stripe.
+  - Du behöver då godkänna Stripes villkor.
+  - Vi meddelar dig minst 30 dagar innan avgifter börjar gälla.
+
+## 5. Kundernas uppgifter
+
+- Du får se kundens namn och profilbild, och telefonnummer om kunden har angett det.
+- Du får använda uppgifterna bara för att hantera bokningen och för din egen bokföring.
+- Du får inte använda dem för marknadsföring utan kundens samtycke, och inte lämna dem vidare.
+- För de uppgifter du sparar i din egen verksamhet är du själv personuppgiftsansvarig.
+- Uppgifterna ska skyddas och raderas när du inte längre behöver dem.
+
+## 6. Recensioner
+
+- Kunder kan recensera dig efter ett genomfört besök. Du kan svara offentligt.
+  - Svara sakligt och dela aldrig kunduppgifter.
+- Du kan inte ta bort recensioner. Bryter en recension mot reglerna kan du anmäla den, så granskar vi den.
+- Du får inte erbjuda ersättning för positiva recensioner, recensera dig själv eller be andra skriva falska recensioner.
+
+## 7. Uppförande
+
+Du får inte:
+
+- diskriminera kunder
+- trakassera kunder eller andra användare
+- styra kunder som hittat dig via Cutline till att boka utanför appen för att kringgå villkoren
+- använda Cutline för reklam för andra bokningstjänster.
+
+## 8. Avstängning och uppsägning
+
+- Du kan när som helst ta bort din profil genom att radera kontot. Kommande bokningar avbokas då och kunderna meddelas.
+- Vi kan pausa eller stänga av en profil om du bryter mot villkoren, om vi får upprepade allvarliga klagomål eller om det krävs enligt lag.
+- Vi meddelar dig och berättar varför, och du får möjlighet att svara, om det inte är olämpligt med hänsyn till säkerhet eller en utredning.
+- Vi kan säga upp avtalet utan särskild anledning med 30 dagars varsel.
+
+## 9. Ansvar
+
+- Du ansvarar för tjänsterna du utför och för innehållet i din profil.
+- Cutline ansvarar inte för förlorade intäkter eller indirekta skador, till exempel om tjänsten tillfälligt inte fungerar.
+- Vårt totala ansvar mot dig är begränsat till de avgifter du betalat till Cutline de senaste tolv månaderna. Begränsningen gäller inte vid uppsåt eller grov vårdslöshet.
+
+## 10. Ändringar, lag och tvister
+
+- Vi meddelar väsentliga ändringar av villkoren minst 30 dagar i förväg.
+- Svensk lag gäller.
+- Tvister avgörs av allmän domstol, med [ORT] tingsrätt som första instans.
+
+Kontakt: [E-POST FÖR FRISÖRER]

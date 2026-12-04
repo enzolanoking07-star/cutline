@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { AuthForm, FormMessage } from '@/components/auth';
 import { AppText, Button, Segmented, TextField } from '@/components/ui';
+import { openLegal } from '@/components/account/LegalRows';
 import { useFinishSignIn } from '@/hooks/useFinishSignIn';
 import { validateEmail, validateFullName, validatePassword } from '@/lib/validation';
 import { auth, AuthError, SignUpRole } from '@/services/auth';
-import { spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 type Field = 'fullName' | 'email' | 'password';
 
@@ -50,7 +51,19 @@ export default function SignUp() {
             </AppText>
           </Pressable>
           <AppText variant="caption" color="textMuted" align="center">
-            Genom att skapa ett konto godkänner du villkoren och integritetspolicyn.
+            Genom att skapa ett konto godkänner du{' '}
+            <AppText variant="caption" style={link} onPress={() => openLegal('terms')} accessibilityRole="link">
+              användarvillkoren
+            </AppText>{' '}
+            och har tagit del av{' '}
+            <AppText variant="caption" style={link} onPress={() => openLegal('privacy')} accessibilityRole="link">
+              integritetspolicyn
+            </AppText>
+            . Frisörer godkänner även{' '}
+            <AppText variant="caption" style={link} onPress={() => openLegal('barberTerms')} accessibilityRole="link">
+              villkoren för frisörer
+            </AppText>
+            .
           </AppText>
         </>
       }
@@ -76,3 +89,5 @@ export default function SignUp() {
     </AuthForm>
   );
 }
+
+const link = { color: colors.textSecondary, textDecorationLine: 'underline' } as const;

@@ -9,6 +9,7 @@ import { AppText, Button, Card, EmptyState, ListGroup, ListRow, Screen, TextFiel
 import { isUpcoming } from '@/lib/bookingRules';
 import { confirm, notify } from '@/lib/confirm';
 import { supportEmail, supportMailto } from '@/lib/features';
+import { LegalRows } from '@/components/account/LegalRows';
 import { formatMonthYear } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
 import { validateFullName, validatePhone } from '@/lib/validation';
@@ -122,7 +123,11 @@ function CustomerProfile() {
         <ListGroup title="Inställningar">
           <ListRow icon="notifications-outline" label="Notiser" onPress={() => router.push('/notifications')} />
           <IdentityRow verified={!!me.identityVerifiedAt} />
-          <ListRow icon="card-outline" label="Betalningar" value="Betala på plats" onPress={() => notify('Betalningar', 'Just nu betalar du frisören på plats. Kortbetalning i appen kommer snart.')} />
+          <ListRow icon="card-outline" label="Betalningar" value="Betala på plats" last onPress={() => notify('Betalningar', 'Just nu betalar du frisören på plats. Kortbetalning i appen kommer snart.')} />
+        </ListGroup>
+
+        <ListGroup title="Om Cutline">
+          <LegalRows />
           <ListRow icon="help-circle-outline" label="Hjälp och support" last onPress={openSupport} />
         </ListGroup>
 
