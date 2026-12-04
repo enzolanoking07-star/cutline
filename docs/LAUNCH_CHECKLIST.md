@@ -2,7 +2,7 @@
 
 Everything in the repository is built and tested. What is left before a public launch
 needs accounts, keys or decisions that only the owner can provide. Work top to bottom;
-each item links to the detailed steps.
+each item links to the detailed steps. A guided walkthrough of the same steps, in Swedish: [SETUP_GUIDE_SV.md](SETUP_GUIDE_SV.md).
 
 Legend: 🔑 needs a credential or account · ⚖️ legal/business decision · 🛠 engineering task
 

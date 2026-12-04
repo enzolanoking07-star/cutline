@@ -2,7 +2,7 @@
 
 Cutline is a mobile marketplace that connects customers with independent barbers. Customers discover, compare and book affordable haircuts. Barbers run their own profile, prices, portfolio and calendar.
 
-> **Status:** All 12 phases are built. The app runs on **demo data and demo accounts** by default and switches to a **Supabase** backend with one setting. Card payments and BankID are prepared server-side and stay off until provider credentials are added. What is left before launch: [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md). Phase status: [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** All 12 phases are built. The app runs on **demo data and demo accounts** by default and switches to a **Supabase** backend with one setting. Card payments and BankID are prepared server-side and stay off until provider credentials are added. What is left before launch: [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md). Step-by-step setup guide in Swedish: [docs/SETUP_GUIDE_SV.md](docs/SETUP_GUIDE_SV.md). Phase status: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Language
 
