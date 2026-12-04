@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { FormMessage, SignInPrompt } from '@/components/auth';
 import { AvatarEditor } from '@/components/media/PhotoEditors';
+import { EmailToggle } from '@/components/notifications/EmailToggle';
 import { PushToggle } from '@/components/notifications/PushToggle';
 import { IdentityRow } from '@/components/account/AccountRows';
 import { AppText, Button, Card, EmptyState, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
@@ -133,6 +134,7 @@ function CustomerProfile() {
 
         <Card>
           <PushToggle />
+          <EmailToggle />
         </Card>
 
         <ListGroup title="Konto">

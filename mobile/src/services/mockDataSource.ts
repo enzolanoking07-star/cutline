@@ -202,6 +202,7 @@ export const mockDataSource: DataSource = {
       ...(patch.fullName !== undefined && { fullName: patch.fullName }),
       ...(patch.phone !== undefined && { phone: patch.phone || undefined }),
       ...(patch.city !== undefined && { city: patch.city || undefined }),
+      ...(patch.emailNotifications !== undefined && { emailNotifications: patch.emailNotifications }),
     });
     return clone(me);
   },

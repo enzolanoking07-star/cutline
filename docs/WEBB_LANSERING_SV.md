@@ -12,12 +12,12 @@ Du behöver **inte** Apple, Google Play, Expo-byggen eller Firebase för det hä
 - Frisörprofiler, bokning, avbokning och recensioner.
 - Inloggning med kod via e-post.
 - Uppladdning av bilder.
-- Notiser i sidan.
+- Notiser i sidan och **e-postnotiser**.
 - Radering av konto.
 - Frisörernas verktyg.
 
 **Det här skiljer sig:**
-- **Inga pushnotiser.** Frisören ser nya bokningsförfrågningar först när hen öppnar sidan. Klockan i sidan visar olästa notiser, men inget plingar i telefonen. Under testperioden behöver frisörerna titta in regelbundet, eller så bygger vi e-postnotiser (se "Nästa steg").
+- **E-post i stället för push.** Pushnotiser finns bara i apparna. På webben får frisören ett **mejl** vid varje ny bokningsförfrågan, och kunden får mejl när tiden bekräftas, avbokas eller närmar sig. Klockan i sidan visar olästa notiser.
 - **"Lägg till på hemskärmen".** Besökare kan spara sidan på hemskärmen i Safari: Dela → Lägg till på hemskärmen. Då ser den ut som en app med Cutline-ikonen.
 - **På datorskärm** visas sidan som en centrerad mobilvy.
 
@@ -37,7 +37,7 @@ Följ **Del 2** i [SETUP_GUIDE_SV.md](SETUP_GUIDE_SV.md).
 
 Följ **hela Del 3** i [SETUP_GUIDE_SV.md](SETUP_GUIDE_SV.md), men med en skillnad. Under 3.3 → **URL Configuration** sätter du *Site URL* till webbsidans adress, till exempel `https://cutline.se`.
 
-Delarna om pushnotiser, 3.4 `send-push` och 3.5, kan du hoppa över tills vidare. Det skadar inte att göra dem.
+Gör `send-email` och dess webhook, 3.4 och 3.5. Det är de som skickar e-postnotiserna. Delarna om `send-push` kan du hoppa över tills vidare, men det skadar inte att göra dem.
 
 ## Steg 3 – Adminpanelen
 
@@ -91,7 +91,8 @@ Gör testerna på en telefon i Safari och i Chrome:
 - [ ] Tillåt platsen. Avstånden till frisörerna stämmer.
 - [ ] Skapa ett frisörkonto i ett annat webbläsarfönster eller på en annan telefon. Lägg till tjänster, arbetstider och bilder.
 - [ ] Godkänn frisören i adminpanelen. Frisören syns nu i sökningen.
-- [ ] Boka som kund. Frisören ser förfrågan under klockan och accepterar. Kunden ser bekräftelsen.
+- [ ] Boka som kund. Frisören får ett mejl med en knapp till förfrågan och accepterar. Kunden får ett mejl om bekräftelsen.
+- [ ] Stäng av e-postnotiser under Profil och boka igen. Nu ska inget mejl komma.
 - [ ] Recensera efter ett genomfört besök, svara som frisör och anmäl en recension. Anmälan syns i adminpanelen.
 - [ ] Länkarna till villkoren öppnas.
 - [ ] Lägg till sidan på hemskärmen. Ikonen och namnet ser rätt ut.
@@ -109,5 +110,4 @@ Fortsätt med Del 1, 6 och 7 i [SETUP_GUIDE_SV.md](SETUP_GUIDE_SV.md). Databasen
 
 ## Nästa steg jag kan bygga
 
-- **E-postnotiser** till frisören vid ny bokningsförfrågan och till kunden när tiden bekräftas. Det ersätter pushnotiser under webbperioden.
 - **Sökbara frisörsidor**, så att varje frisörprofil kan hittas direkt på Google, till exempel vid sökningen "frisör Södermalm".

@@ -14,8 +14,8 @@ Legend: 🔑 needs a credential or account · ⚖️ legal/business decision · 
 - [ ] 🔑 Custom SMTP (Resend, Postmark, SES …). The built-in mailer is rate-limited and not for production.
 - [ ] Storage buckets and policies exist (created by the migrations); check the upload size limits in the dashboard match the migration.
 - [ ] Enable `pg_cron` and schedule `run_scheduled_jobs()` every 15 minutes, `purge_bankid_sessions()` hourly and `purge_expired_data()` nightly ([Data retention](../supabase/README.md#data-retention)) ([Notifications and push](../supabase/README.md#notifications-and-push-phase-8)).
-- [ ] Deploy Edge Functions: `delete-account`, `send-push` (`--no-verify-jwt`), and the Stripe/BankID functions when those are switched on.
-- [ ] Database webhook on `notifications` INSERT → `send-push` with the shared `PUSH_WEBHOOK_SECRET`.
+- [ ] Deploy Edge Functions: `delete-account`, `send-push` and `send-email` (both `--no-verify-jwt`), and the Stripe/BankID functions when those are switched on.
+- [ ] Database webhooks on `notifications` INSERT → `send-push` (`PUSH_WEBHOOK_SECRET`) and → `send-email` (`EMAIL_WEBHOOK_SECRET`, plus `RESEND_API_KEY`, `EMAIL_FROM`, `SITE_URL`; [Email notifications](../supabase/README.md#email-notifications)).
 - [ ] Turn on Point-in-Time Recovery or daily backups; note how to restore.
 - [ ] Run the Supabase security and performance advisors; expect no RLS warnings (CI checks this too: `supabase/tests/95_security_audit.sql`).
 

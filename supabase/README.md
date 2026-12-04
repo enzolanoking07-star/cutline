@@ -124,6 +124,24 @@ Then Dashboard → Database → Webhooks → *Create*: table `notifications`, ev
 
 **3. App side.** Push tokens are only issued to builds with an EAS project ID (`eas init` adds `extra.eas.projectId` to `app.json`) running on a real device. Without it the app shows that push is unavailable and keeps in-app notifications.
 
+## Email notifications
+
+`send-email` emails booking updates through Resend: new requests to the barber; confirmations, declines,
+expiries, cancellations, reminders and review requests to the customer; and approval or suspension of a barber
+profile. Reviews and replies stay in the app. Users switch booking emails off under Profile
+(`profiles.email_notifications`); account notices are always sent. Texts come from the notification row; the
+email links to `SITE_URL/notifications`.
+
+```bash
+supabase secrets set EMAIL_WEBHOOK_SECRET=$(openssl rand -hex 32)   # note the value
+supabase secrets set RESEND_API_KEY=<re_…> EMAIL_FROM="Cutline <notiser@your-domain.se>" SITE_URL=https://your-domain.se
+supabase functions deploy send-email --no-verify-jwt
+```
+
+Then a second Database Webhook, like the push one: table `notifications`, event **Insert**, Edge Function
+`send-email`, header `x-webhook-secret: <EMAIL_WEBHOOK_SECRET>`. The sender domain must be verified in Resend.
+Without `RESEND_API_KEY` the function answers `503 email_not_configured` and nothing is sent.
+
 ## Payments and BankID (Phase 11, prepared)
 
 Both are **off** until you add real provider credentials. Without them the functions answer `503 …_not_configured`, and the app (flags `EXPO_PUBLIC_PAYMENTS_ENABLED` / `EXPO_PUBLIC_BANKID_ENABLED`, default `false`) shows "Coming soon". Nothing is simulated.

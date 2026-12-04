@@ -24,6 +24,8 @@ export interface Profile {
   createdAt: ISODateString;
   /** Set server-side after BankID verification (Phase 11). */
   identityVerifiedAt?: ISODateString;
+  /** Booking updates by email (default on). */
+  emailNotifications?: boolean;
 }
 
 export interface BarberService {

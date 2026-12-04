@@ -41,6 +41,7 @@ Cutline är en marknadsplats. När du bokar en frisör får frisören de uppgift
 
 **Notiser**
 - En pushtoken för din enhet om du slår på pushnotiser, och de notiser vi skickar till dig i appen.
+- Om du vill ha e-postnotiser om dina bokningar. Det är på från början och du stänger av det under Profil.
 
 **Statistik för frisörer**
 - När du är inloggad och öppnar en frisörs profil räknar vi visningen, högst en gång per dag och frisör.
@@ -65,6 +66,7 @@ Vi använder inte reklam, säljer inga uppgifter och spårar dig inte mellan and
 | Visa frisörprofiler, recensioner och svar | Avtal; för recensioner även vårt berättigade intresse av pålitliga omdömen |
 | Visa frisörer nära dig | Ditt samtycke, som du ger via telefonens platsbehörighet och kan återkalla där |
 | Pushnotiser | Ditt samtycke, som du kan stänga av i appen eller i telefonen |
+| E-post om bokningar och om ditt konto | Avtal. Du kan stänga av e-post om bokningar under Profil |
 | Granska nya frisörprofiler, hantera anmälningar och stoppa missbruk och bedrägerier | Berättigat intresse av en säker och pålitlig tjänst |
 | Felsökning, säkerhet och enkel statistik för att förbättra tjänsten | Berättigat intresse |
 | Bokföring av betalningar, när kortbetalning är aktiverad | Rättslig förpliktelse (bokföringslagen) |
@@ -104,7 +106,7 @@ Leverantörerna behandlar uppgifterna bara för vår räkning och enligt avtal m
 
 - **Supabase:** databas, inloggning och lagring av bilder. Servrar inom EU ([REGION, t.ex. Stockholm]).
 - **Expo (650 Industries):** skickar pushnotiser vidare till Apple och Google.
-- **[E-POSTLEVERANTÖR]:** inloggningskoder och e-post om kontot.
+- **[E-POSTLEVERANTÖR, t.ex. Resend]:** inloggningskoder, e-post om kontot och e-postnotiser om bokningar.
 - **[VÄRD FÖR ADMINPANELEN, t.ex. Vercel]:** vår interna adminpanel.
 - **Stripe** (när kortbetalning är aktiverad) och **[BANKID-LEVERANTÖR, t.ex. Criipto]** (när BankID är aktiverat).
 

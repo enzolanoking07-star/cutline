@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { EmailToggle } from '@/components/notifications/EmailToggle';
 import { PushToggle } from '@/components/notifications/PushToggle';
 import { IdentityRow, PayoutsRow } from '@/components/account/AccountRows';
 import { router } from 'expo-router';
@@ -190,6 +191,7 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
       <Section title="Notiser">
         <Card>
           <PushToggle />
+          <EmailToggle />
         </Card>
         <ListGroup>
           <ListRow icon="notifications-outline" label="Alla notiser" onPress={() => router.push('/notifications')} />

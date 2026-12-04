@@ -219,6 +219,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       if (patch.fullName !== undefined) row.full_name = patch.fullName;
       if (patch.phone !== undefined) row.phone = patch.phone || null;
       if (patch.city !== undefined) row.city = patch.city || null;
+      if (patch.emailNotifications !== undefined) row.email_notifications = patch.emailNotifications;
       const res = await db.from('profiles').update(row).eq('id', user.id).select('*').maybeSingle();
       if (res.error) throw toDataSourceError(res.error);
       if (!res.data) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');

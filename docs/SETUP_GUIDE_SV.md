@@ -162,18 +162,31 @@ npx supabase functions deploy send-push --no-verify-jwt
 openssl rand -hex 32          # kopiera resultatet: STÄDHEMLIGHETEN
 npx supabase secrets set CLEANUP_CRON_SECRET=<STÄDHEMLIGHETEN>
 npx supabase functions deploy storage-cleanup --no-verify-jwt
+
+openssl rand -hex 32          # kopiera resultatet: E-POSTHEMLIGHETEN
+npx supabase secrets set EMAIL_WEBHOOK_SECRET=<E-POSTHEMLIGHETEN>
+npx supabase secrets set RESEND_API_KEY=<API-nyckeln från Resend> SITE_URL=https://dindomän.se
+npx supabase secrets set EMAIL_FROM="Cutline <notiser@dindomän.se>"
+npx supabase functions deploy send-email --no-verify-jwt
 ```
+`send-email` skickar e-post om bokningar:
+- nya förfrågningar till frisören
+- bekräftelser, avbokningar och påminnelser till kunden
+- besked när en frisörprofil godkänns.
+
+Användarna kan stänga av e-posten under Profil. Du kan använda samma Resend-nyckel som för SMTP i 3.3.
 På Windows utan `openssl` fungerar en lösenordshanterares generator lika bra. Använd 64 tecken, bara bokstäver och siffror.
 
 Stripe- och BankID-funktionerna väntar till Del 9.
 
-### 3.5 Pushnotiser från databasen
+### 3.5 Push- och e-postnotiser från databasen
 1. Gå till **Database → Webhooks → Create a new hook**:
    - Tabell `notifications`
    - Händelse **Insert**
    - Typ *Supabase Edge Functions*, funktion `send-push`, metod POST
    - Lägg till en HTTP-header: `x-webhook-secret` = PUSH-HEMLIGHETEN
 2. Spara.
+3. Skapa en **andra webhook** på samma sätt, men välj funktionen `send-email` och använd E-POSTHEMLIGHETEN i headern `x-webhook-secret`.
 
 ### 3.6 Schemalagda jobb
 1. Gå till **Database → Extensions** och slå på **pg_cron** och **pg_net**.
@@ -212,7 +225,7 @@ Under **Project Settings → API** finns *Project URL* och *anon/publishable key
 
 **Kontrollpunkt:**
 - **Table Editor** visar tabellerna, till exempel `barbers`, `bookings` och `reviews`, men inga demofrisörer.
-- **Edge Functions** visar `delete-account`, `send-push` och `storage-cleanup`.
+- **Edge Functions** visar `delete-account`, `send-push`, `send-email` och `storage-cleanup`.
 - SQL-frågan `select jobname from cron.job;` visar tre jobb.
 
 ---
@@ -317,7 +330,7 @@ eas build --platform all --profile production
 - [ ] Platsfrågan visas på svenska. Närmaste frisörer och avstånd stämmer.
 - [ ] Skapa ett frisörkonto, lägg till tjänster och arbetstider, och ladda upp profil- och portfoliobilder. Kamera- och bildfrågorna ska vara på svenska.
 - [ ] Godkänn frisören i adminpanelen. Frisören syns nu i sökningen.
-- [ ] Boka som kund. Frisören får en **pushnotis** och accepterar. Kunden får en pushnotis.
+- [ ] Boka som kund. Frisören får en **pushnotis** och ett **mejl** och accepterar. Kunden får en pushnotis och ett mejl.
 - [ ] Avboka och boka igen. Markera besöket som genomfört. Recensera, svara på recensionen och anmäl en recension. Anmälan syns i adminpanelen.
 - [ ] Länkarna till villkor och integritetspolicy öppnas, både i Profil och vid registrering.
 - [ ] Hjälp och support öppnar ett mejl.
@@ -411,6 +424,7 @@ Båda är byggda men avstängda. Slå på dem en i taget när grunden fungerar.
 | Appen visar fortfarande demofrisörer | `EXPO_PUBLIC_DATA_SOURCE` är inte `supabase` i bygget. Kontrollera variablerna på expo.dev och bygg igen |
 | Appen startar inte och säger att nyckeln är fel | Du har lagt in service_role-nyckeln. Använd anon/publishable-nyckeln |
 | Ingen kod kommer via e-post | Kontrollera att domänen är *Verified* i Resend, SMTP-uppgifterna i Supabase och skräpposten. Mallen måste innehålla `{{ .Token }}` |
+| Mejl om bokningar kommer inte | Kontrollera den andra webhooken (3.5), hemligheterna `RESEND_API_KEY`, `EMAIL_FROM` och `EMAIL_WEBHOOK_SECRET`, och att avsändardomänen är verifierad i Resend. Se också **Edge Functions → send-email → Logs** och att användaren inte stängt av e-postnotiser under Profil |
 | Pushnotiser kommer inte | Pushnotiser fungerar bara på riktig telefon med ett bygge från EAS. Kontrollera webhooken från 3.5 och att headern är exakt `x-webhook-secret`. På Android: kontrollera Firebase-stegen i 6.4. Under **Edge Functions → send-push → Logs** ser du fel |
 | Påminnelser skickas inte | Kör `select * from cron.job_run_details order by start_time desc limit 10;` i SQL Editor för att se om jobben körs |
 | Adminpanelen släpper inte in dig | Kontot måste ha rollen `admin` (3.8) och du måste ha gått igenom tvåstegsverifieringen. Tappad autentiseringsapp: Authentication → Users → ta bort kontots faktor och logga in igen |

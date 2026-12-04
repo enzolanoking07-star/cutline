@@ -40,7 +40,7 @@ export interface DataSource {
   /** Role and barber profile of the signed-in user, or null when signed out. */
   getMyContext(): Promise<SessionContext | null>;
   getMyProfile(): Promise<Profile>;
-  updateMyProfile(patch: Partial<Pick<Profile, 'fullName' | 'phone' | 'city'>>): Promise<Profile>;
+  updateMyProfile(patch: Partial<Pick<Profile, 'fullName' | 'phone' | 'city' | 'emailNotifications'>>): Promise<Profile>;
   /** Barber onboarding: creates the user's barber profile in `pending_review`. */
   createBarberProfile(input: NewBarberProfile): Promise<Barber>;
 

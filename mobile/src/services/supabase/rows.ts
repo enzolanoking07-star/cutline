@@ -92,6 +92,7 @@ export interface ProfileRow {
   city: string | null;
   created_at: string;
   identity_verified_at?: string | null;
+  email_notifications?: boolean;
 }
 export interface SearchRow {
   barber_id: string;
@@ -210,6 +211,7 @@ export const mapProfile = (r: ProfileRow, email: string): Profile => ({
   city: r.city ?? undefined,
   createdAt: r.created_at,
   identityVerifiedAt: r.identity_verified_at ?? undefined,
+  emailNotifications: r.email_notifications ?? true,
 });
 
 /** Local calendar day as YYYY-MM-DD (not UTC). */
