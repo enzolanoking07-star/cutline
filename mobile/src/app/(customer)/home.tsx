@@ -1,0 +1,152 @@
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useMemo } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { BarberCard } from '@/components/barber/BarberCard';
+import { BarberRow } from '@/components/barber/BarberRow';
+import { AppText, Avatar, Card, PressableScale, Screen, SearchBar, SectionHeader } from '@/components/ui';
+import { demoCustomer } from '@/data/mockData';
+import { isUpcoming } from '@/lib/bookingRules';
+import { formatPrice, formatTime, relativeDay } from '@/lib/format';
+import { bayesianRating } from '@/lib/ranking';
+import { useAsync } from '@/lib/useAsync';
+import { api } from '@/services';
+import { useAppState } from '@/state/AppState';
+import { colors, radius, screenPadding, spacing } from '@/theme';
+import type { BarberListItem } from '@/types/models';
+
+const AFFORDABLE_MAX_MINOR = 250_00;
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 10 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+function Carousel({ data }: { data: BarberListItem[] }) {
+  return (
+    <FlatList
+      horizontal
+      data={data}
+      keyExtractor={(b) => b.id}
+      renderItem={({ item }) => <BarberCard barber={item} />}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ paddingHorizontal: screenPadding, gap: spacing.md }}
+      snapToInterval={260 + spacing.md}
+      decelerationRate="fast"
+    />
+  );
+}
+
+export default function CustomerHome() {
+  const { customerId, recentlyViewed, dataVersion } = useAppState();
+  const { data: barbers, loading, reload } = useAsync(() => api.searchBarbers({ sort: 'recommended' }), [dataVersion]);
+  const { data: bookings } = useAsync(() => api.getCustomerBookings(customerId), [customerId, dataVersion]);
+
+  const sections = useMemo(() => {
+    const list = barbers ?? [];
+    return {
+      nearby: [...list].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 6),
+      popular: [...list]
+        .filter((b) => b.ratingCount >= 20)
+        .sort((a, b) => bayesianRating(b.ratingAverage, b.ratingCount) - bayesianRating(a.ratingAverage, a.ratingCount))
+        .slice(0, 6),
+      affordable: list.filter((b) => b.fromPriceMinor <= AFFORDABLE_MAX_MINOR).sort((a, b) => a.fromPriceMinor - b.fromPriceMinor),
+      recent: recentlyViewed.map((id) => list.find((b) => b.id === id)).filter((b): b is BarberListItem => !!b).slice(0, 3),
+    };
+  }, [barbers, recentlyViewed]);
+
+  const next = bookings?.filter((b) => isUpcoming(b)).sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+  const nextBarber = next && barbers?.find((b) => b.id === next.barberId);
+
+  return (
+    <Screen padded={false} refreshing={loading && !!barbers} onRefresh={reload}>
+      <View style={styles.header}>
+        <View style={{ flex: 1 }}>
+          <AppText color="textSecondary">{greeting()},</AppText>
+          <AppText variant="title">{demoCustomer.fullName.split(' ')[0]}</AppText>
+        </View>
+        <PressableScale onPress={() => router.push('/profile')} accessibilityLabel="Profile">
+          <Avatar uri={demoCustomer.avatarUrl} name={demoCustomer.fullName} size={44} />
+        </PressableScale>
+      </View>
+
+      <View style={{ paddingHorizontal: screenPadding, gap: spacing.md }}>
+        <SearchBar onPress={() => router.push('/explore')} />
+        <View style={styles.location}>
+          <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
+          <AppText variant="caption" color="textSecondary">
+            Near Stockholm Central
+          </AppText>
+        </View>
+      </View>
+
+      {next && (
+        <Animated.View entering={FadeInDown.duration(400)} style={{ paddingHorizontal: screenPadding, marginTop: spacing.xl }}>
+          <PressableScale onPress={() => router.push('/bookings')}>
+            <Card style={styles.nextCard}>
+              <View style={styles.nextIcon}>
+                <Ionicons name="calendar" size={18} color={colors.textInverse} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <AppText variant="label" color="textSecondary">
+                  Next appointment
+                </AppText>
+                <AppText variant="bodyStrong">
+                  {relativeDay(next.startsAt)} · {formatTime(next.startsAt)}
+                </AppText>
+                <AppText variant="caption" color="textSecondary">
+                  {next.serviceName} with {nextBarber?.displayName ?? 'your barber'}
+                </AppText>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Card>
+          </PressableScale>
+        </Animated.View>
+      )}
+
+      {loading && !barbers ? (
+        <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
+      ) : (
+        <View style={{ gap: spacing.xxxl, marginTop: spacing.xxl }}>
+          <View>
+            <SectionHeader title="Nearby" subtitle="Closest to you right now" actionLabel="See all" onAction={() => router.push('/explore')} />
+            <Carousel data={sections.nearby} />
+          </View>
+
+          <View>
+            <SectionHeader title="Affordable cuts" subtitle={`Haircuts from ${formatPrice(AFFORDABLE_MAX_MINOR)} or less`} />
+            <View style={{ paddingHorizontal: screenPadding, gap: spacing.md }}>
+              {sections.affordable.slice(0, 3).map((b) => (
+                <BarberRow key={b.id} barber={b} />
+              ))}
+            </View>
+          </View>
+
+          <View>
+            <SectionHeader title="Popular" subtitle="Consistently top rated by verified customers" />
+            <Carousel data={sections.popular} />
+          </View>
+
+          {sections.recent.length > 0 && (
+            <View>
+              <SectionHeader title="Recently viewed" />
+              <View style={{ paddingHorizontal: screenPadding, gap: spacing.md }}>
+                {sections.recent.map((b) => (
+                  <BarberRow key={b.id} barber={b} />
+                ))}
+              </View>
+            </View>
+          )}
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: screenPadding, paddingTop: spacing.md, paddingBottom: spacing.xl },
+  location: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: spacing.xs },
+  nextCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  nextIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
+});

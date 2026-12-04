@@ -1,0 +1,135 @@
+/**
+ * Domain models. These mirror the planned Supabase tables (see docs/ARCHITECTURE.md),
+ * using camelCase on the client; the data layer maps snake_case columns to these shapes.
+ */
+
+export type UserRole = 'customer' | 'barber' | 'admin';
+
+export type ID = string;
+export type ISODateString = string; // e.g. 2026-12-04T10:30:00.000Z
+
+export interface GeoPoint {
+  latitude: number;
+  longitude: number;
+}
+
+export interface Profile {
+  id: ID;
+  role: UserRole;
+  fullName: string;
+  email: string;
+  phone?: string;
+  avatarUrl?: string;
+  city?: string;
+  createdAt: ISODateString;
+}
+
+export interface BarberService {
+  id: ID;
+  barberId: ID;
+  name: string;
+  description?: string;
+  durationMinutes: number;
+  /** Price in minor units (öre) to avoid floating point errors. */
+  priceMinor: number;
+  isActive: boolean;
+}
+
+export interface PortfolioItem {
+  id: ID;
+  barberId: ID;
+  imageUrl: string;
+  caption?: string;
+}
+
+/** Weekly working hours. weekday: 0 = Sunday ... 6 = Saturday. Times are "HH:mm" local. */
+export interface WorkingHours {
+  weekday: number;
+  start: string;
+  end: string;
+}
+
+export interface Review {
+  id: ID;
+  bookingId: ID;
+  barberId: ID;
+  customerId: ID;
+  customerName: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  comment: string;
+  createdAt: ISODateString;
+}
+
+export interface Barber {
+  id: ID;
+  profileId: ID;
+  displayName: string;
+  avatarUrl: string;
+  coverUrl: string;
+  bio: string;
+  yearsExperience: number;
+  specialties: string[];
+  address: string;
+  area: string;
+  city: string;
+  location: GeoPoint;
+  ratingAverage: number;
+  ratingCount: number;
+  profileViews: number;
+  isVerified: boolean;
+  createdAt: ISODateString;
+  services: BarberService[];
+  portfolio: PortfolioItem[];
+  workingHours: WorkingHours[];
+}
+
+export type BookingStatus =
+  | 'pending' // requested by customer, awaiting barber
+  | 'confirmed'
+  | 'rejected'
+  | 'cancelled_by_customer'
+  | 'cancelled_by_barber'
+  | 'completed'
+  | 'no_show';
+
+export interface Booking {
+  id: ID;
+  barberId: ID;
+  customerId: ID;
+  customerName: string;
+  serviceId: ID;
+  /** Snapshot of the service name and price at booking time. */
+  serviceName: string;
+  priceMinor: number;
+  durationMinutes: number;
+  startsAt: ISODateString;
+  endsAt: ISODateString;
+  status: BookingStatus;
+  note?: string;
+  createdAt: ISODateString;
+}
+
+export interface TimeSlot {
+  startsAt: ISODateString;
+  endsAt: ISODateString;
+  available: boolean;
+}
+
+export type SortOption = 'recommended' | 'distance' | 'price_low' | 'rating';
+
+export interface BarberSearchFilters {
+  query?: string;
+  maxPriceMinor?: number;
+  minRating?: number;
+  maxDistanceKm?: number;
+  availableToday?: boolean;
+  sort?: SortOption;
+}
+
+/** Barber enriched with client-side computed fields for listing screens. */
+export interface BarberListItem extends Barber {
+  distanceKm: number;
+  fromPriceMinor: number;
+  nextAvailable?: ISODateString;
+  isNew: boolean;
+}

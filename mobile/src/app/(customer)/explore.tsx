@@ -1,0 +1,119 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { BarberRow } from '@/components/barber/BarberRow';
+import { AppText, Chip, EmptyState, SearchBar } from '@/components/ui';
+import { formatPrice } from '@/lib/format';
+import { useAsync } from '@/lib/useAsync';
+import { api } from '@/services';
+import { useAppState } from '@/state/AppState';
+import { colors, screenPadding, spacing } from '@/theme';
+import type { BarberSearchFilters, SortOption } from '@/types/models';
+
+const SORTS: { key: SortOption; label: string }[] = [
+  { key: 'recommended', label: 'Recommended' },
+  { key: 'distance', label: 'Nearest' },
+  { key: 'price_low', label: 'Lowest price' },
+  { key: 'rating', label: 'Top rated' },
+];
+const PRICE_STEPS = [undefined, 200_00, 300_00, 400_00];
+const DISTANCE_STEPS = [undefined, 2, 5, 10];
+
+/** Cycle through a list of option values on each tap. */
+const cycle = <T,>(steps: T[], current: T) => steps[(steps.indexOf(current) + 1) % steps.length];
+
+function useDebounced<T>(value: T, ms = 250) {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return v;
+}
+
+export default function Explore() {
+  const params = useLocalSearchParams<{ q?: string }>();
+  const { dataVersion } = useAppState();
+  const [query, setQuery] = useState(params.q ?? '');
+  const [filters, setFilters] = useState<BarberSearchFilters>({ sort: 'recommended' });
+  const q = useDebounced(query);
+
+  const { data, loading } = useAsync(() => api.searchBarbers({ ...filters, query: q }), [filters, q, dataVersion]);
+  const set = (patch: Partial<BarberSearchFilters>) => setFilters((f) => ({ ...f, ...patch }));
+  const activeCount = [filters.maxPriceMinor, filters.minRating, filters.maxDistanceKm, filters.availableToday].filter(Boolean).length;
+
+  return (
+    <SafeAreaView style={styles.root} edges={['top']}>
+      <View style={{ paddingHorizontal: screenPadding, gap: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm }}>
+        <AppText variant="title">Explore</AppText>
+        <SearchBar value={query} onChangeText={setQuery} placeholder="Area, barber or style (e.g. Södermalm, fade)" />
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
+        <Chip
+          icon="cash-outline"
+          label={filters.maxPriceMinor ? `≤ ${formatPrice(filters.maxPriceMinor)}` : 'Any price'}
+          selected={!!filters.maxPriceMinor}
+          onPress={() => set({ maxPriceMinor: cycle(PRICE_STEPS, filters.maxPriceMinor) })}
+        />
+        <Chip icon="star-outline" label="4.5+" selected={!!filters.minRating} onPress={() => set({ minRating: filters.minRating ? undefined : 4.5 })} />
+        <Chip
+          icon="navigate-outline"
+          label={filters.maxDistanceKm ? `≤ ${filters.maxDistanceKm} km` : 'Any distance'}
+          selected={!!filters.maxDistanceKm}
+          onPress={() => set({ maxDistanceKm: cycle(DISTANCE_STEPS, filters.maxDistanceKm) })}
+        />
+        <Chip icon="time-outline" label="Available today" selected={!!filters.availableToday} onPress={() => set({ availableToday: !filters.availableToday || undefined })} />
+      </ScrollView>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
+        {SORTS.map((s) => (
+          <Chip key={s.key} label={s.label} selected={filters.sort === s.key} onPress={() => set({ sort: s.key })} />
+        ))}
+      </ScrollView>
+
+      <View style={styles.countRow}>
+        <AppText variant="caption" color="textSecondary">
+          {data ? `${data.length} barber${data.length === 1 ? '' : 's'}` : ' '}
+          {activeCount > 0 ? ` · ${activeCount} filter${activeCount > 1 ? 's' : ''}` : ''}
+        </AppText>
+        {loading && <ActivityIndicator size="small" color={colors.textSecondary} />}
+      </View>
+
+      <FlatList
+        data={data ?? []}
+        keyExtractor={(b) => b.id}
+        contentContainerStyle={{ paddingHorizontal: screenPadding, paddingBottom: spacing.huge, gap: spacing.md }}
+        keyboardShouldPersistTaps="handled"
+        renderItem={({ item, index }) => (
+          <Animated.View entering={FadeInDown.delay(Math.min(index, 6) * 50).duration(300)}>
+            <BarberRow barber={item} />
+          </Animated.View>
+        )}
+        ListEmptyComponent={
+          !loading ? (
+            <EmptyState
+              icon="search-outline"
+              title="No barbers match"
+              message="Try widening the price or distance, or search a nearby area."
+              actionLabel="Clear filters"
+              onAction={() => {
+                setFilters({ sort: 'recommended' });
+                setQuery('');
+              }}
+            />
+          ) : undefined
+        }
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+  chipScroll: { flexGrow: 0, flexShrink: 0, height: 34 + spacing.md },
+  chips: { gap: spacing.sm, paddingHorizontal: screenPadding, alignItems: 'center' },
+  countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: screenPadding, paddingBottom: spacing.md, minHeight: 28 },
+});

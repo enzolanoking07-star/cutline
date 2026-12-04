@@ -1,0 +1,111 @@
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { BookingCard, BookingAction } from '@/components/booking/BookingCard';
+import { AppText, EmptyState, Screen, Segmented } from '@/components/ui';
+import { barbers as allBarbers } from '@/data/mockData';
+import { canCancel, FREE_CANCELLATION_HOURS, isUpcoming } from '@/lib/bookingRules';
+import { confirm, notify } from '@/lib/confirm';
+import { useAsync } from '@/lib/useAsync';
+import { api } from '@/services';
+import { useAppState } from '@/state/AppState';
+import { colors, spacing } from '@/theme';
+import type { Booking } from '@/types/models';
+
+type Tab = 'upcoming' | 'past';
+
+export default function CustomerBookings() {
+  const { customerId, dataVersion, invalidate } = useAppState();
+  const [tab, setTab] = useState<Tab>('upcoming');
+  const [busyId, setBusyId] = useState<string>();
+  const { data, loading, reload } = useAsync(() => api.getCustomerBookings(customerId), [customerId, dataVersion]);
+
+  const { upcoming, past } = useMemo(() => {
+    const list = data ?? [];
+    return {
+      upcoming: list.filter((b) => isUpcoming(b)).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+      past: list.filter((b) => !isUpcoming(b)).sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
+    };
+  }, [data]);
+
+  // Demo lookup; in Phase 4 bookings are fetched with a join on barbers.
+  const barberOf = (b: Booking) => allBarbers.find((x) => x.id === b.barberId);
+
+  async function cancel(b: Booking) {
+    const check = canCancel(b, 'customer');
+    if (!check.allowed) return notify('Cannot cancel', check.reason);
+    const ok = await confirm(
+      'Cancel booking?',
+      check.late
+        ? `This appointment is within ${FREE_CANCELLATION_HOURS} hours. Late cancellations may incur a fee once card payments are enabled.`
+        : 'Free cancellation. The barber will be notified.',
+      'Cancel booking',
+      true,
+    );
+    if (!ok) return;
+    setBusyId(b.id);
+    try {
+      await api.cancelBooking(b.id, 'customer');
+      invalidate();
+    } catch (e) {
+      notify('Something went wrong', (e as Error).message);
+    } finally {
+      setBusyId(undefined);
+    }
+  }
+
+  const actionsFor = (b: Booking): BookingAction[] => {
+    if (tab === 'upcoming') {
+      return [
+        { label: 'View barber', onPress: () => router.push(`/barber/${b.barberId}`) },
+        { label: 'Cancel', variant: 'danger', loading: busyId === b.id, onPress: () => cancel(b) },
+      ];
+    }
+    if (b.status === 'completed') {
+      return [
+        { label: 'Book again', onPress: () => router.push({ pathname: '/book/[barberId]', params: { barberId: b.barberId, serviceId: b.serviceId } }) },
+        { label: 'Leave review', variant: 'ghost', onPress: () => notify('Reviews', 'Verified reviews are added in Phase 9. Only completed bookings can be reviewed.') },
+      ];
+    }
+    return [{ label: 'Book again', onPress: () => router.push(`/barber/${b.barberId}`) }];
+  };
+
+  const list = tab === 'upcoming' ? upcoming : past;
+
+  return (
+    <Screen refreshing={loading && !!data} onRefresh={reload}>
+      <View style={{ gap: spacing.lg, paddingTop: spacing.md }}>
+        <AppText variant="title">Bookings</AppText>
+        <Segmented<Tab>
+          value={tab}
+          onChange={setTab}
+          options={[
+            { key: 'upcoming', label: 'Upcoming', count: upcoming.length },
+            { key: 'past', label: 'History' },
+          ]}
+        />
+        {loading && !data ? (
+          <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
+        ) : list.length === 0 ? (
+          <EmptyState
+            icon="calendar-outline"
+            title={tab === 'upcoming' ? 'No upcoming appointments' : 'No past bookings yet'}
+            message="Find a barber and book your next cut in a few taps."
+            actionLabel="Explore barbers"
+            onAction={() => router.push('/explore')}
+          />
+        ) : (
+          list.map((b) => {
+            const barber = barberOf(b);
+            return <BookingCard key={b.id} booking={b} counterpartName={barber?.displayName ?? 'Barber'} counterpartAvatar={barber?.avatarUrl} actions={actionsFor(b)} />;
+          })
+        )}
+        {tab === 'upcoming' && list.length > 0 && (
+          <AppText variant="caption" color="textMuted" align="center">
+            Free cancellation up to {FREE_CANCELLATION_HOURS} hours before your appointment.
+          </AppText>
+        )}
+      </View>
+    </Screen>
+  );
+}

@@ -1,0 +1,64 @@
+# Architecture
+
+## Overview
+
+```
+ ┌──────────────┐     anon key + user JWT      ┌──────────────────────────────┐
+ │ Mobile app   │ ───────────────────────────▶ │ Supabase                     │
+ │ Expo / RN    │   (RLS decides access)       │  • Postgres + RLS            │
+ └──────────────┘                              │  • Auth                      │
+                                               │  • Storage (portfolio, avatars)
+ ┌──────────────┐   server-side session +      │  • Edge Functions:           │
+ │ Admin web    │   admin role check           │    bookings, Stripe, BankID  │
+ │ Next.js      │ ───────────────────────────▶ │                              │
+ └──────────────┘                              └──────────────────────────────┘
+                                                   │            │
+                                              Stripe Connect   BankID provider
+                                              (Phase 11)       (Phase 11)
+```
+
+## Mobile app (`mobile/`)
+
+| Folder | Purpose |
+|---|---|
+| `src/app/` | **Routes only** (Expo Router file-based routing). `(customer)` and `(barber)` are route groups with their own tab bars. `barber/[id]` and `book/[barberId]` are shared stack screens. |
+| `src/components/ui/` | Design-system primitives: `AppText`, `Button`, `Card`, `Chip`, `SearchBar`, `TextField`, `Avatar`, `RemoteImage`, `RatingBadge`, `StatCard`, `Segmented`, `ListRow`, … |
+| `src/components/barber`, `booking`, `navigation` | Domain components built from the primitives. |
+| `src/theme/` | Design tokens: colours, spacing, radius, typography. Screens never hard-code colours. |
+| `src/types/models.ts` | Domain types that mirror the planned database tables. |
+| `src/services/` | **Data access layer.** `DataSource` interface + `mockDataSource`. Screens call `api.*` only. |
+| `src/lib/` | Pure business logic: availability/slots, booking rules, fair ranking, earnings, validation, formatting. |
+| `src/state/` | Session-level client state (role, recently viewed). Server data is *not* cached here. |
+| `src/data/` | Demo data (removed when Supabase is live). |
+| `tests/` | Unit tests for `src/lib` (Node test runner). |
+
+### Key decisions
+
+1. **Expo + Expo Router.** One codebase for iOS and Android, OTA updates via EAS, and file-based routing that maps cleanly onto role-based areas (route groups + layout guards).
+2. **A swappable `DataSource`.** All I/O goes through one interface. Phase 4 adds `supabaseDataSource` with the same methods, so screens don't change. The mock already enforces the same rules the server will (slot conflicts, lead time, status transitions), so the UI is built against realistic behaviour, errors included.
+3. **Business rules are pure functions in `src/lib`.** They are unit-tested and written to be ported as-is to Edge Functions / Postgres. **The client copy is only for display.** The server is always the authority, especially for bookings.
+4. **Money is stored in minor units (öre)** as integers. Bookings **snapshot** service name, duration and price, so a later price change never alters an agreed booking.
+5. **Fair ranking.** A Bayesian average (8 virtual reviews at the platform mean of 4.5) stops a single 5★ review from dominating, and stops new barbers being buried at 0★. "Recommended" blends rating (45%), proximity (30%) and availability (20%), plus a small time-limited boost for new barbers. Barbers with no reviews show a neutral **New** badge, never "0.0".
+6. **Role guards in layouts handle navigation only.** Real authorisation is enforced by RLS and server functions (Phase 4–5).
+7. **Dark-first design system.** Near-black surfaces, white type, grey hierarchy, and one restrained champagne accent. Motion uses Reanimated (spring press feedback, staggered fade-ins).
+
+## Planned database (Phase 4)
+
+All tables use `uuid` primary keys (`gen_random_uuid()`), `created_at` / `updated_at` (`timestamptz`, maintained by trigger), foreign keys with explicit `on delete` behaviour, and RLS enabled.
+
+| Table | Notes |
+|---|---|
+| `profiles` | 1:1 with `auth.users`; `role` (`customer` \| `barber` \| `admin`), name, phone, avatar. Users cannot change their own role. |
+| `barbers` | `profile_id` FK, display name, bio, experience, address, `location geography(Point)`, rating aggregates (maintained by trigger), verification status. |
+| `barber_services` | name, duration, `price_minor int check (> 0)`, `is_active` (soft delete). |
+| `barber_portfolio` | Storage object path + caption + sort order. |
+| `availability` | Weekly working hours plus date-specific exceptions (time off). |
+| `bookings` | customer, barber, service, snapshot price/duration, `tstzrange` slot, status. **An `EXCLUDE USING gist` constraint on (barber_id, slot) for active statuses makes double booking impossible at the database level.** Created only through an RPC that validates working hours and lead time. |
+| `reviews` | `booking_id unique` FK. Insert allowed only if the booking is `completed` and belongs to the reviewer. |
+| `conversations`, `messages` | Customer ↔ barber messaging tied to a booking. |
+| `reports` | Reported users / reviews / profiles for admin moderation. |
+| *(Phase 11)* `payments`, `payouts` | Stripe PaymentIntent / transfer IDs and status only. No card data is ever stored. |
+
+## Admin dashboard (`admin/`, Phase 10)
+
+Next.js (App Router), hosted separately. Admin checks run server-side (`profiles.role = 'admin'` read with the user's session, plus a server-only service key used exclusively inside server actions). The admin dashboard is never bundled into the mobile app.

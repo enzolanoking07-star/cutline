@@ -1,0 +1,199 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
+import { ActivityIndicator, ScrollView, Share, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PortfolioGrid } from '@/components/barber/PortfolioGrid';
+import { ReviewItem } from '@/components/barber/ReviewItem';
+import { ServiceRow } from '@/components/barber/ServiceRow';
+import { AppText, Avatar, Button, Card, Chip, Divider, EmptyState, IconButton, RatingBadge, RemoteImage } from '@/components/ui';
+import { DEMO_USER_LOCATION } from '@/data/mockData';
+import { findNextAvailable, getSlotsForDay } from '@/lib/availability';
+import { distanceKm } from '@/lib/geo';
+import { formatDistance, formatPrice, formatTime, relativeDay } from '@/lib/format';
+import { useAsync } from '@/lib/useAsync';
+import { api } from '@/services';
+import { useAppState } from '@/state/AppState';
+import { colors, radius, screenPadding, spacing } from '@/theme';
+
+const HERO = 300;
+
+export default function BarberProfile() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const { markViewed, dataVersion } = useAppState();
+  const { data: barber, loading } = useAsync(() => api.getBarber(id), [id]);
+  const { data: reviews } = useAsync(() => api.getReviews(id), [id]);
+  const { data: bookings } = useAsync(() => api.getBarberBookings(id), [id, dataVersion]);
+
+  useEffect(() => {
+    if (barber) markViewed(barber.id);
+  }, [barber, markViewed]);
+
+  if (loading || !barber) {
+    return (
+      <SafeAreaView style={[styles.root, { justifyContent: 'center' }]}>
+        {loading ? (
+          <ActivityIndicator color={colors.text} />
+        ) : (
+          <EmptyState icon="person-outline" title="Barber not found" actionLabel="Go back" onAction={() => router.back()} />
+        )}
+      </SafeAreaView>
+    );
+  }
+
+  const services = barber.services.filter((s) => s.isActive);
+  const fromPrice = Math.min(...services.map((s) => s.priceMinor));
+  const shortest = Math.min(...services.map((s) => s.durationMinutes));
+  const todaysSlots = bookings
+    ? getSlotsForDay({ date: new Date(), durationMinutes: shortest, workingHours: barber.workingHours, bookings }).filter((s) => s.available).slice(0, 4)
+    : [];
+  const nextAvailable = bookings ? findNextAvailable({ durationMinutes: shortest, workingHours: barber.workingHours, bookings }) : undefined;
+  const book = (serviceId?: string) => router.push({ pathname: '/book/[barberId]', params: { barberId: barber.id, ...(serviceId ? { serviceId } : {}) } });
+
+  return (
+    <View style={styles.root}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+        <View style={{ height: HERO }}>
+          <RemoteImage uri={barber.coverUrl} style={StyleSheet.absoluteFill} fallbackIcon={null} />
+          <LinearGradient colors={['rgba(10,10,11,0.5)', 'transparent', colors.background]} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
+        </View>
+
+        <View style={styles.body}>
+          <Animated.View entering={FadeInDown.duration(400)} style={styles.identity}>
+            <Avatar uri={barber.avatarUrl} name={barber.displayName} size={76} ring />
+            <View style={{ flex: 1, gap: 2 }}>
+              <View style={styles.row}>
+                <AppText variant="title" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {barber.displayName}
+                </AppText>
+                {barber.isVerified && <Ionicons name="checkmark-circle" size={20} color={colors.info} accessibilityLabel="Verified barber" />}
+              </View>
+              <View style={styles.row}>
+                <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
+                <AppText variant="caption" color="textSecondary">
+                  {barber.address}, {barber.area} · {formatDistance(distanceKm(DEMO_USER_LOCATION, barber.location))}
+                </AppText>
+              </View>
+              <RatingBadge average={barber.ratingAverage} count={barber.ratingCount} />
+            </View>
+          </Animated.View>
+
+          <View style={styles.stats}>
+            <Stat value={`${barber.yearsExperience} yrs`} label="Experience" />
+            <Stat value={barber.ratingCount ? barber.ratingAverage.toFixed(1) : 'New'} label={`${barber.ratingCount} reviews`} />
+            <Stat value={formatPrice(fromPrice)} label="From" />
+          </View>
+
+          <Section title="About">
+            <AppText color="textSecondary">{barber.bio}</AppText>
+            <View style={styles.chips}>
+              {barber.specialties.map((s) => (
+                <Chip key={s} label={s} />
+              ))}
+            </View>
+          </Section>
+
+          <Section title="Services & prices">
+            <View style={{ gap: spacing.sm }}>
+              {services.map((s) => (
+                <ServiceRow key={s.id} service={s} trailing="book" onPress={() => book(s.id)} />
+              ))}
+            </View>
+          </Section>
+
+          <Section title="Availability">
+            <Card style={{ gap: spacing.md }}>
+              {todaysSlots.length > 0 ? (
+                <>
+                  <AppText variant="caption" color="textSecondary">
+                    Free today
+                  </AppText>
+                  <View style={styles.chips}>
+                    {todaysSlots.map((s) => (
+                      <Chip key={s.startsAt} label={formatTime(s.startsAt)} onPress={() => book()} />
+                    ))}
+                  </View>
+                </>
+              ) : (
+                <AppText color="textSecondary">
+                  {nextAvailable ? `Next available: ${relativeDay(nextAvailable)} at ${formatTime(nextAvailable)}` : 'No availability in the next two weeks.'}
+                </AppText>
+              )}
+            </Card>
+          </Section>
+
+          {barber.portfolio.length > 0 && (
+            <Section title="Portfolio">
+              <PortfolioGrid items={barber.portfolio} />
+            </Section>
+          )}
+
+          <Section title={`Reviews${barber.ratingCount ? ` · ${barber.ratingCount}` : ''}`}>
+            {reviews && reviews.length > 0 ? (
+              reviews.map((r, i) => (
+                <View key={r.id}>
+                  {i > 0 && <Divider spacing={0} />}
+                  <ReviewItem review={r} />
+                </View>
+              ))
+            ) : (
+              <AppText color="textSecondary">No reviews yet. {barber.displayName.split(' ')[0]} is new on Cutline, and reviews only come from completed bookings.</AppText>
+            )}
+          </Section>
+        </View>
+      </ScrollView>
+
+      <View style={[styles.topBar, { top: insets.top + spacing.sm }]}>
+        <IconButton name="chevron-back" label="Back" translucent onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        <IconButton name="share-outline" label="Share" translucent onPress={() => Share.share({ message: `${barber.displayName} on Cutline` })} />
+      </View>
+
+      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+        <View style={{ flex: 1 }}>
+          <AppText variant="caption" color="textSecondary">
+            From
+          </AppText>
+          <AppText variant="heading">{formatPrice(fromPrice)}</AppText>
+        </View>
+        <Button title="Book appointment" onPress={() => book()} style={{ flex: 1.6 }} />
+      </View>
+    </View>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+      <AppText variant="heading">{value}</AppText>
+      <AppText variant="caption" color="textMuted">
+        {label}
+      </AppText>
+    </View>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: spacing.md, marginTop: spacing.xxxl }}>
+      <AppText variant="heading">{title}</AppText>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+  body: { paddingHorizontal: screenPadding, marginTop: -56 },
+  identity: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  stats: { flexDirection: 'row', marginTop: spacing.xxl, paddingVertical: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  topBar: { position: 'absolute', left: screenPadding, right: screenPadding, flexDirection: 'row', justifyContent: 'space-between' },
+  footer: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.lg,
+    paddingHorizontal: screenPadding, paddingTop: spacing.md, backgroundColor: colors.background, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border,
+  },
+});

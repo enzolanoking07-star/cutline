@@ -1,0 +1,89 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { AppText, Button, RemoteImage } from '@/components/ui';
+import { welcomeHero } from '@/data/images';
+import { useAppState } from '@/state/AppState';
+import { colors, screenPadding, spacing } from '@/theme';
+
+const POINTS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
+  { icon: 'pricetag-outline', text: 'Transparent prices set by barbers' },
+  { icon: 'shield-checkmark-outline', text: 'Reviews only from real bookings' },
+  { icon: 'calendar-outline', text: 'Book in seconds, cancel free up to 24 h' },
+];
+
+/**
+ * Welcome. In Phase 5 the two buttons lead to sign-up / sign-in (with the chosen role);
+ * for now they enter the demo directly.
+ */
+export default function Welcome() {
+  const { signInAs } = useAppState();
+
+  return (
+    <View style={styles.root}>
+      <RemoteImage uri={welcomeHero} style={StyleSheet.absoluteFill} fallbackIcon={null} />
+      <LinearGradient colors={['rgba(10,10,11,0.2)', 'rgba(10,10,11,0.75)', colors.background]} locations={[0, 0.45, 0.8]} style={StyleSheet.absoluteFill} />
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <Animated.View entering={FadeInDown.duration(600)} style={styles.brand}>
+          <Ionicons name="cut" size={20} color={colors.text} />
+          <AppText variant="label" style={{ letterSpacing: 3 }}>
+            Cutline
+          </AppText>
+        </Animated.View>
+
+        <View style={{ gap: spacing.xxl }}>
+          <Animated.View entering={FadeInDown.delay(150).duration(600)} style={{ gap: spacing.md }}>
+            <AppText variant="display">Great haircuts.{'\n'}Fair prices.</AppText>
+            <AppText color="textSecondary" style={{ fontSize: 16 }}>
+              Discover independent barbers near you, compare prices and book your next cut.
+            </AppText>
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(300).duration(600)} style={{ gap: spacing.md }}>
+            {POINTS.map((p) => (
+              <View key={p.text} style={styles.point}>
+                <Ionicons name={p.icon} size={18} color={colors.accent} />
+                <AppText color="textSecondary">{p.text}</AppText>
+              </View>
+            ))}
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(450).duration(600)} style={{ gap: spacing.md }}>
+            <Button
+              title="Find a barber"
+              size="lg"
+              icon="search"
+              onPress={() => {
+                signInAs('customer');
+                router.replace('/home');
+              }}
+            />
+            <Button
+              title="I'm a barber"
+              size="lg"
+              variant="ghost"
+              icon="cut-outline"
+              onPress={() => {
+                signInAs('barber');
+                router.replace('/dashboard');
+              }}
+            />
+            <AppText variant="caption" color="textMuted" align="center">
+              Demo mode · sample data, no account needed
+            </AppText>
+          </Animated.View>
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, justifyContent: 'space-between', paddingHorizontal: screenPadding, paddingBottom: spacing.lg },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingTop: spacing.md },
+  point: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+});
