@@ -16,9 +16,9 @@ The texts are written in Swedish from what the app and database actually do (che
 2. Decide the values in brackets, which are suggestions: minimum age (16), free cancellation window (24 h;
    the app uses `FREE_CANCELLATION_HOURS`), review window (60 days; enforced in `submit_review`), commission
    (15 %), and the retention periods.
-3. Enforce the retention periods. Account deletion is built, but there is no automatic clean-up yet of old
-   bookings, notifications, reports, profile views or the audit log. Either build a scheduled job for it
-   (for example in `run_scheduled_jobs()`) or change the periods in the policy to what you actually do.
+3. Retention is enforced by `purge_expired_data()`, run nightly by pg_cron
+   ([supabase/README.md](../../supabase/README.md#data-retention)). Its periods live in
+   `retention_settings` and match section 4 of the privacy policy: change both together.
 4. Sign data processing agreements with each processor named in section 5 of the privacy policy.
 5. Update the texts whenever something changes, especially when card payments or BankID are switched on.
 

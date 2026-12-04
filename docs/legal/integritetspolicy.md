@@ -74,16 +74,18 @@ Vi använder inte reklam, säljer inga uppgifter och spårar dig inte mellan and
 | Uppgift | Hur länge |
 | --- | --- |
 | Konto och profil | Tills du raderar kontot |
-| Bokningar | [3 år] efter besöket, för frågor, reklamationer och statistik. Raderar du kontot finns bokningen kvar hos frisören utan ditt namn |
-| Recensioner | Så länge frisörprofilen finns. Raderar du kontot visas recensionen utan ditt namn |
+| Bokningar | [3 år] efter besöket, för frågor, reklamationer och statistik. Därefter tas kopplingen till dig och ditt meddelande bort, och bokningen finns bara kvar som anonym statistik. Raderar du kontot tas kopplingen bort direkt |
+| Recensioner | Tills du raderar kontot eller frisörprofilen tas bort. Raderar du kontot tas dina recensioner bort |
 | Anmälningar | [12 månader] efter att ärendet avslutats |
 | Notiser i appen | [12 månader] |
-| Pushtoken | Tills du loggar ut, stänger av notiser eller token slutar gälla |
-| Profilvisningar | [90 dagar] |
+| Pushtoken | Tills du loggar ut, stänger av notiser eller token slutar gälla, dock högst [12 månader] utan att appen används |
+| Profilvisningar | [2 dagar]. Därefter finns bara frisörens totala antal visningar kvar |
 | Administratörslogg | [24 månader] |
 | Betalningsunderlag (när kortbetalning är aktiverad) | 7 år, enligt bokföringslagen |
 | Position | Sparas inte |
 | Säkerhetskopior | Upp till [30 dagar] |
+
+Gallringen sker automatiskt varje natt.
 
 ## 5. Vem som får ta del av uppgifterna
 

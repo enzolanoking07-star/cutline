@@ -13,7 +13,7 @@ Legend: 🔑 needs a credential or account · ⚖️ legal/business decision · 
 - [ ] Auth settings: email confirmation on, 6-digit OTP email templates, site URL and `cutline://` redirect, leaked-password protection, minimum password length 8 ([Authentication settings](../supabase/README.md#authentication-settings-phase-5)).
 - [ ] 🔑 Custom SMTP (Resend, Postmark, SES …). The built-in mailer is rate-limited and not for production.
 - [ ] Storage buckets and policies exist (created by the migrations); check the upload size limits in the dashboard match the migration.
-- [ ] Enable `pg_cron` and schedule `run_scheduled_jobs()` every 15 minutes and `purge_bankid_sessions()` hourly ([Notifications and push](../supabase/README.md#notifications-and-push-phase-8)).
+- [ ] Enable `pg_cron` and schedule `run_scheduled_jobs()` every 15 minutes, `purge_bankid_sessions()` hourly and `purge_expired_data()` nightly ([Data retention](../supabase/README.md#data-retention)) ([Notifications and push](../supabase/README.md#notifications-and-push-phase-8)).
 - [ ] Deploy Edge Functions: `delete-account`, `send-push` (`--no-verify-jwt`), and the Stripe/BankID functions when those are switched on.
 - [ ] Database webhook on `notifications` INSERT → `send-push` with the shared `PUSH_WEBHOOK_SECRET`.
 - [ ] Turn on Point-in-Time Recovery or daily backups; note how to restore.
@@ -54,7 +54,7 @@ The server side is built (Phase 11) and switched off. Before turning on:
 
 - [x] Drafts of the privacy policy, customer terms and barber terms in Swedish ([docs/legal](legal/README.md)), linked from the app (Profile, sign-up) through `EXPO_PUBLIC_*_URL`.
 - [ ] Fill in the placeholders, have a lawyer review the drafts, publish them on public https pages and enter the URLs in EAS and both store consoles.
-- [ ] Enforce the retention periods the privacy policy promises (no automatic clean-up of old bookings, notifications, reports or profile views is built yet).
+- [x] Retention periods enforced by `purge_expired_data()` ([Data retention](../supabase/README.md#data-retention)).
 - [ ] Data processing agreements with Supabase, Expo, Stripe, the BankID provider and the email provider.
 - [ ] Record of processing; retention periods (bookings, messages, reports, audit log).
 - [ ] Account deletion works in-app (built, Phase 5); document how a data export request is handled.

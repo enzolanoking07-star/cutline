@@ -197,6 +197,38 @@ select cron.schedule('cutline-storage-cleanup', '23 3 * * *', $$
 $$);
 ```
 
+## Data retention
+
+`purge_expired_data()` (service role / `postgres` only) enforces the retention periods in the privacy policy
+(`docs/legal/integritetspolicy.md`, section 4). Schedule it nightly:
+
+```sql
+select cron.schedule('cutline-retention', '41 2 * * *', 'select public.purge_expired_data()');
+```
+
+Each run handles at most 5,000 rows per table (the result says `"more": true` when rows are left; they go on
+the next night) and writes a `retention_purge` entry with the counts to `audit_log`.
+
+| Data | Rule (default) | Setting in `retention_settings` |
+| --- | --- | --- |
+| Bookings | 36 months after the appointment: customer link and note removed; the booking stays as anonymous history for statistics, payments and reviews | `booking_months` |
+| Notifications | deleted after 12 months | `notification_months` |
+| Reports | resolved or dismissed: deleted 12 months after closing; open reports are never deleted | `report_months` |
+| Audit log | deleted after 24 months | `audit_log_months` |
+| Push tokens | deleted after 12 months without use | `push_token_inactive_months` |
+| Profile view events | deleted after 2 days (the totals stay in `barbers.profile_views`) | `profile_view_days` |
+| Stripe event ids | deleted after 90 days (only used to ignore repeated webhooks) | `stripe_event_days` |
+
+Not covered here: deleted accounts (removed at once by `delete-account`), unreferenced uploads (`storage-cleanup`),
+BankID login states (`purge_bankid_sessions`), backups (the Supabase plan's retention), and payment records,
+which hold no personal data once the booking is anonymised and are kept for bookkeeping (7 years).
+
+To change a period, update the row and the privacy policy together, for example:
+
+```sql
+update public.retention_settings set booking_months = 24, updated_at = now();
+```
+
 ## Profile views
 
 `increment_profile_view()` counts a view once per signed-in viewer, barber and day; guests and barbers viewing their own profile are not counted, so the counter cannot be inflated by repeated calls.
