@@ -92,6 +92,19 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
     return data.user;
   }
 
+  /** Calls an Edge Function that answers { url } (Stripe onboarding, BankID). */
+  async function invokeForUrl(fn: string): Promise<string> {
+    await requireUser();
+    const { data, error } = await db.functions.invoke<{ url?: string }>(fn, { method: 'POST', body: {} });
+    if (error) {
+      const ctx = (error as { context?: { json?: () => Promise<{ error?: string }> } }).context;
+      const body = await ctx?.json?.().catch(() => undefined);
+      throw toDataSourceError({ message: body?.error ?? 'unknown' });
+    }
+    if (!data?.url || !/^https:\/\//.test(data.url)) throw new DataSourceError('unknown', 'Something went wrong. Please try again.');
+    return data.url;
+  }
+
   /** Uploads to "<bucket>/<user id>/…" (the only folder Storage policies let the user write). */
   async function upload(kind: MediaKind, image: LocalImage, bucket: string = MEDIA_RULES[kind].bucket) {
     const user = await requireUser();
@@ -362,6 +375,21 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
     async reportContent({ targetType, targetId, reason, details }) {
       const res = await db.rpc('report_content', { p_target_type: targetType, p_target_id: targetId, p_reason: reason, p_details: details ?? null });
       if (res.error) throw toDataSourceError(res.error);
+    },
+
+    async getPayoutStatus(barberId) {
+      const res = await db.from('barber_payment_accounts').select('charges_enabled, payouts_enabled, details_submitted').eq('barber_id', barberId).maybeSingle();
+      if (res.error) throw toDataSourceError(res.error);
+      if (!res.data) return null;
+      return { connected: true, chargesEnabled: res.data.charges_enabled, payoutsEnabled: res.data.payouts_enabled, detailsSubmitted: res.data.details_submitted };
+    },
+
+    async startPayoutOnboarding() {
+      return invokeForUrl('stripe-connect-onboarding');
+    },
+
+    async startIdentityVerification() {
+      return invokeForUrl('bankid-start');
     },
 
     async setBookingOutcome(bookingId, outcome) {

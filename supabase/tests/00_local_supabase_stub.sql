@@ -21,6 +21,12 @@ create schema if not exists extensions;
 create schema if not exists auth;
 create schema if not exists storage;
 grant usage on schema auth, storage, extensions to anon, authenticated, service_role;
+-- As on Supabase: service_role (used only by Edge Functions / server code) gets full
+-- access to objects created in public; anon/authenticated are restricted by the migrations.
+grant usage on schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+alter default privileges in schema public grant execute on functions to service_role;
 
 create table auth.users (
   id                  uuid primary key default gen_random_uuid(),

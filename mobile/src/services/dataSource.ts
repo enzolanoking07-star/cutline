@@ -1,5 +1,6 @@
 import type {
   AppNotification,
+  PayoutStatus,
   ReportReason,
   ReportTarget,
   Barber,
@@ -75,6 +76,14 @@ export interface DataSource {
   // Moderation
   reportContent(input: { targetType: ReportTarget; targetId: string; reason: ReportReason; details?: string }): Promise<void>;
 
+  // Phase 11 (prepared; available only when the server has provider secrets)
+  /** Barber: Stripe Connect status, or null if onboarding was never started. */
+  getPayoutStatus(barberId: string): Promise<PayoutStatus | null>;
+  /** Barber: one-time Stripe-hosted onboarding URL. */
+  startPayoutOnboarding(): Promise<string>;
+  /** Any user: identity provider URL for BankID verification. */
+  startIdentityVerification(): Promise<string>;
+
   // Booking outcome (barber, after the appointment started)
   setBookingOutcome(bookingId: string, outcome: 'completed' | 'no_show'): Promise<Booking>;
 
@@ -94,6 +103,7 @@ export type DataSourceErrorCode =
   | 'invalid_input'
   | 'not_authenticated'
   | 'network'
+  | 'not_configured'
   | 'unknown';
 
 /** Errors thrown by any DataSource. `message` is safe to show to users. */

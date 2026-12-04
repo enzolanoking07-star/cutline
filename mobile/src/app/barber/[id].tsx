@@ -74,6 +74,7 @@ export default function BarberProfile() {
                   {barber.displayName}
                 </AppText>
                 {barber.isVerified && <Ionicons name="checkmark-circle" size={20} color={colors.info} accessibilityLabel="Verified barber" />}
+                {barber.identityVerified && <Ionicons name="shield-checkmark" size={18} color={colors.success} accessibilityLabel="Identity verified with BankID" />}
               </View>
               <View style={styles.row}>
                 <Ionicons name="location-outline" size={14} color={colors.textSecondary} />

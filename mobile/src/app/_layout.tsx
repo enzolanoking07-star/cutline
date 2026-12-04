@@ -42,6 +42,7 @@ export default function RootLayout() {
             <Stack.Screen name="review/[bookingId]" options={{ headerShown: true, title: 'Leave a review', headerBackTitle: 'Back' }} />
             <Stack.Screen name="my-reviews" options={{ headerShown: true, title: 'Reviews', headerBackTitle: 'Back' }} />
             <Stack.Screen name="report" options={{ headerShown: true, title: 'Report', presentation: 'modal', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="verify" options={{ animation: 'fade' }} />
             <Stack.Screen name="barber/[id]" />
             <Stack.Screen name="book/[barberId]" options={{ headerShown: true, title: 'Book appointment', headerBackTitle: 'Back' }} />
           </Stack>

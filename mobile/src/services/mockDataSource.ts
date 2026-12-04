@@ -430,6 +430,21 @@ export const mockDataSource: DataSource = {
     reports.push({ reporterId: me.id, targetType, targetId, createdAt: Date.now() });
   },
 
+  async getPayoutStatus(barberId) {
+    requireOwnBarber(barberId);
+    return null;
+  },
+
+  async startPayoutOnboarding() {
+    mockSession.requireUser();
+    throw new DataSourceError('not_configured', 'Payouts need a live Cutline backend with Stripe connected. Not available in the demo.');
+  },
+
+  async startIdentityVerification() {
+    mockSession.requireUser();
+    throw new DataSourceError('not_configured', 'BankID needs a live Cutline backend. Not available in the demo.');
+  },
+
   async setBookingOutcome(bookingId, outcome) {
     await delay(250);
     if (outcome !== 'completed' && outcome !== 'no_show') throw new DataSourceError('invalid_input', 'Please choose completed or no-show.');

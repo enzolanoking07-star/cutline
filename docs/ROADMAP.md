@@ -12,8 +12,8 @@
 | 8 | Booking lifecycle & notifications | ✅ Done (completed / no-show, in-app notifications, push via Expo, reminders and request expiry via a scheduled job) |
 | 9 | Verified reviews & reports | ✅ Done (review completed bookings, barber replies, reporting reviews/profiles with rate limiting) |
 | 10 | Admin dashboard (Next.js) | ✅ Done (`admin/`: barbers approval/verification/suspension, reports queue, review hiding, portfolio removal, bookings, users, audit log) |
-| 11 | BankID + Stripe Connect preparation | ⏳ Next: earnings preview shows the 15% commission |
-| 12 | End-to-end testing | ⏳ Unit tests exist for core rules |
+| 11 | BankID + Stripe Connect preparation | ✅ Prepared (Edge Functions, tables and app entries; off until provider credentials are added) |
+| 12 | End-to-end testing & launch readiness | ⏳ Next |
 
 ## What works now (demo)
 
@@ -28,6 +28,8 @@
 **Reviews & reports (Phase 9):** after a completed appointment the customer gets "How was your cut?" and can leave 1 to 5 stars and an optional comment (from the notification or Bookings → History). Each booking can be reviewed once, within 60 days; the review shows as a verified booking with the customer's first name and last initial, and the booking then shows "Reviewed · 4★". Barbers see all their reviews under Dashboard → Average rating (or My profile → Reviews and replies) and can publish, edit or remove one public reply per review; the customer is notified of the first reply. Signed-in users can report a review or a barber profile (reason + optional details); barbers can report reviews on their own profile. Reports go to the admin queue (Phase 10).
 
 **Admin dashboard (Phase 10):** a separate Next.js web app in `admin/` (see `admin/README.md`). Admins sign in with email and password; non-admin accounts are refused. Overview (customers, barbers by status, bookings, no-show rate, booked value and the 15% commission it would generate, reviews, open reports), barbers (approve pending profiles, verify, suspend or reactivate with a reason, remove portfolio photos, hide reviews), reports queue (context, number of reports on the same target, hide review, resolve or dismiss), bookings and users (read-only, with no-show and report counts) and the audit log.
+
+**BankID & Stripe Connect (Phase 11, prepared):** server functions for BankID verification (OIDC with PKCE through a provider such as Criipto) and Stripe Connect Express (barber onboarding, PaymentIntents with a 15% application fee, signed webhooks). They stay switched off until real credentials are added; the app then shows "Verify with BankID" (profile settings) and "Payouts" (barber profile). Verified barbers get a green shield on their public profile. In the demo these rows say "Coming soon". Customers still pay at the appointment.
 
 Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@example.com` (barber), `admin@example.com` (admin). The demo verification/reset code is `123456`.
 
@@ -47,4 +49,5 @@ Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@
 - Admin removal of a portfolio photo deletes the database row; the file stays in Storage until a cleanup job is added (it is no longer referenced anywhere).
 - Push notifications need a development or store build with an EAS project ID (not Expo Go on iOS, not the web preview). In-app notifications work everywhere.
 - Reminders and request expiry run only in Supabase (scheduled job); demo mode has no background jobs.
+- Card payment in the app (Stripe PaymentSheet) is the remaining step before charging cards; the server side is ready.
 - No payments. Customers "pay at appointment"; no fake payment flow exists.

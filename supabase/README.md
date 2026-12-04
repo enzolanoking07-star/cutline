@@ -14,11 +14,17 @@ supabase/
 │   ├── …07_search.sql           PostGIS location + index, accent-insensitive search, paging
 │   ├── …08_notifications.sql    notifications + push tokens, booking/review triggers, scheduled jobs
 │   ├── …09_reviews.sql          barber replies to reviews, report_content() with checks and rate limit
-│   └── …10_admin.sql            audit_log + admin_* functions (is_admin() checked server-side)
+│   ├── …10_admin.sql            audit_log + admin_* functions (is_admin() checked server-side)
+│   └── …11_payments_identity.sql  BankID verification flag, Stripe Connect accounts, payments, webhook idempotency
 ├── functions/
 │   ├── _shared/                 helpers shared by functions (+ Deno unit tests)
 │   ├── delete-account/          Edge Function: verified user deletes their own account
-│   └── send-push/               Edge Function: database webhook → Expo push service
+│   ├── send-push/               Edge Function: database webhook → Expo push service
+│   ├── stripe-connect-onboarding/     barber → Stripe Express onboarding link
+│   ├── stripe-create-payment-intent/  customer → PaymentIntent with 15% application fee
+│   ├── stripe-webhook/          signed Stripe events → payment / payout status
+│   ├── bankid-start/            starts BankID verification (OIDC + PKCE)
+│   └── bankid-callback/         verifies the ID token, stores only "verified"
 ├── seed.sql                     demo data (local/staging only, never production)
 ├── tests/
 │   ├── 00_local_supabase_stub.sql   stand-in for Supabase auth/storage on plain Postgres
@@ -29,7 +35,8 @@ supabase/
 │   ├── 50_search.sql                distances, accents/typos, multi-word, paging, input checks
 │   ├── 60_notifications.sql         who gets notified, privacy, push tokens, reminders, expiry
 │   ├── 70_reviews.sql               one review per completed booking, replies, reports
-│   └── 80_admin.sql                 admin-only functions, required reasons, audit trail
+│   ├── 80_admin.sql                 admin-only functions, required reasons, audit trail
+│   └── 90_payments_identity.sql     server-only writes, who can read payments / payout status
 └── run-local-tests.sh           migrations + seed + tests on a throwaway database
 ```
 
@@ -111,6 +118,47 @@ supabase functions deploy send-push --no-verify-jwt
 Then Dashboard → Database → Webhooks → *Create*: table `notifications`, event **Insert**, type *Supabase Edge Function* → `send-push`, method POST, add HTTP header `x-webhook-secret: <the same value>`. The function checks the secret in constant time, looks up the recipient's Expo push tokens with the service role, sends title/body only (no extra personal data), and deletes tokens Expo reports as `DeviceNotRegistered`.
 
 **3. App side.** Push tokens are only issued to builds with an EAS project ID (`eas init` adds `extra.eas.projectId` to `app.json`) running on a real device. Without it the app shows that push is unavailable and keeps in-app notifications.
+
+## Payments and BankID (Phase 11, prepared)
+
+Both are **off** until you add real provider credentials. Without them the functions answer `503 …_not_configured`, and the app (flags `EXPO_PUBLIC_PAYMENTS_ENABLED` / `EXPO_PUBLIC_BANKID_ENABLED`, default `false`) shows "Coming soon". Nothing is simulated.
+
+### Stripe Connect (Express, destination charges, 15% commission)
+
+1. Stripe Dashboard → Connect → enable **Express** accounts for Sweden. Start in **test mode**.
+2. Secrets (never in the app or git):
+   ```bash
+   supabase secrets set STRIPE_SECRET_KEY=sk_test_...
+   supabase secrets set STRIPE_CONNECT_RETURN_URL=https://cutline.se/payouts/done      # https page that tells the barber to return to the app
+   supabase secrets set STRIPE_CONNECT_REFRESH_URL=https://cutline.se/payouts/retry
+   supabase functions deploy stripe-connect-onboarding
+   supabase functions deploy stripe-create-payment-intent
+   supabase functions deploy stripe-webhook --no-verify-jwt
+   ```
+3. Stripe → Developers → Webhooks → add endpoint `https://<project>.supabase.co/functions/v1/stripe-webhook`, listening to **your account and connected accounts**, events `account.updated`, `payment_intent.succeeded`, `payment_intent.processing`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`. Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...`.
+4. How money flows: the customer pays the booking price (read from the database, never from the app) to Cutline's platform account; Stripe transfers it to the barber's Express account minus `application_fee_amount` = 15% (`_shared/fees.ts`, integer öre, rounded half up). Card data goes only to Stripe. `payments.status` changes only through verified webhooks, each processed once (`stripe_events`).
+5. Remaining app work before charging cards: add Stripe's PaymentSheet (`@stripe/stripe-react-native`, publishable key as `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`) on confirmed bookings, using the `clientSecret` from `stripe-create-payment-intent`; decide the refund/late-cancellation policy. Barber payout onboarding already works from **My profile → Payouts**.
+
+### BankID (through an OIDC identity provider)
+
+Use an authorised provider such as Criipto, Signicat or ZignSec; Cutline never handles BankID certificates.
+
+```bash
+supabase secrets set BANKID_ISSUER=https://<tenant>.criipto.id
+supabase secrets set BANKID_CLIENT_ID=<client id>  BANKID_CLIENT_SECRET=<client secret>
+supabase secrets set BANKID_REDIRECT_URI=https://<project>.supabase.co/functions/v1/bankid-callback
+supabase secrets set BANKID_APP_REDIRECT=cutline://verify
+supabase secrets set BANKID_SUBJECT_PEPPER=$(openssl rand -hex 32)
+supabase secrets set BANKID_ACR_VALUES=urn:grn:authn:se:bankid:same-device   # provider-specific, optional
+supabase functions deploy bankid-start
+supabase functions deploy bankid-callback --no-verify-jwt
+```
+
+Register the redirect URI with the provider. The flow: app → `bankid-start` (stores state, nonce and PKCE verifier server-side) → provider → BankID app → `bankid-callback` (single-use state, code exchange with client secret + PKCE, ID token signature/issuer/audience/nonce/expiry checked against the provider's JWKS) → `record_identity_verification` stores **only** the provider, time and a keyed hash of the subject → redirect to `cutline://verify`. The personal identity number and name are never stored. Add an hourly clean-up of unused login states:
+
+```sql
+select cron.schedule('cutline-bankid-purge', '7 * * * *', 'select public.purge_bankid_sessions()');
+```
 
 ## Run the database tests
 

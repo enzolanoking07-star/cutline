@@ -22,6 +22,8 @@ export interface Profile {
   avatarUrl?: string;
   city?: string;
   createdAt: ISODateString;
+  /** Set server-side after BankID verification (Phase 11). */
+  identityVerifiedAt?: ISODateString;
 }
 
 export interface BarberService {
@@ -87,6 +89,10 @@ export interface Barber {
   ratingCount: number;
   profileViews: number;
   isVerified: boolean;
+  /** BankID-verified identity (set server-side). */
+  identityVerified?: boolean;
+  /** Accepts card payments through Stripe Connect (set by the Stripe webhook). */
+  cardPaymentsEnabled?: boolean;
   createdAt: ISODateString;
   services: BarberService[];
   portfolio: PortfolioItem[];
@@ -215,4 +221,12 @@ export interface AppNotification {
   barberId?: ID;
   readAt?: ISODateString;
   createdAt: ISODateString;
+}
+
+/** Barber's Stripe Connect status (no account ids or bank details reach the app). */
+export interface PayoutStatus {
+  connected: boolean;
+  detailsSubmitted: boolean;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
 }

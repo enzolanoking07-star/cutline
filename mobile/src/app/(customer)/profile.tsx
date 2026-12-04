@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { FormMessage, SignInPrompt } from '@/components/auth';
 import { AvatarEditor } from '@/components/media/PhotoEditors';
 import { PushToggle } from '@/components/notifications/PushToggle';
+import { IdentityRow } from '@/components/account/AccountRows';
 import { AppText, Button, Card, EmptyState, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
 import { isUpcoming } from '@/lib/bookingRules';
 import { confirm, notify } from '@/lib/confirm';
@@ -112,7 +113,8 @@ function CustomerProfile() {
 
         <ListGroup title="Settings">
           <ListRow icon="notifications-outline" label="Notifications" onPress={() => router.push('/notifications')} />
-          <ListRow icon="card-outline" label="Payment methods" value="Not available yet" onPress={soon('Payments', 'Phase 11 (Stripe)')} />
+          <IdentityRow verified={!!me.identityVerifiedAt} />
+          <ListRow icon="card-outline" label="Payments" value="Pay at appointment" onPress={() => notify('Payments', 'For now you pay the barber at the appointment. Card payment in the app is coming soon.')} />
           <ListRow icon="help-circle-outline" label="Help & support" last onPress={soon('Support', 'a later phase')} />
         </ListGroup>
 

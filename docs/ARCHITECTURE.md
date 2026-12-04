@@ -64,7 +64,10 @@ All tables use `uuid` primary keys (`gen_random_uuid()`), `created_at` / `update
 | `notifications` | Per-user inbox (type, title, body, booking/barber link, `read_at`). Inserted only by triggers on bookings, reviews and barber status; a database webhook forwards new rows to the `send-push` Edge Function. |
 | `audit_log` | Admin actions: actor, action, target, reason, details. Readable by admins only; written only by admin functions. |
 | `push_tokens` | Expo push tokens per device. No client read access; registered/removed through RPCs. |
-| *(Phase 11)* `payments`, `payouts` | Stripe PaymentIntent / transfer IDs and status only. No card data is ever stored. |
+| `payments` | One per booking: Stripe PaymentIntent id, amount, 15% application fee, status (webhook-driven). No card data. |
+| `barber_payment_accounts` | Barber's Stripe Express account and its charges/payouts flags (account id not client-readable). |
+| `identity_verifications` | BankID result only: provider, time, keyed hash of the subject. `profiles/barbers.identity_verified_at` carry the badge. |
+| `bankid_sessions`, `stripe_events` | Server-only: OIDC state/nonce/PKCE (10 min, single use) and processed webhook ids. |
 
 ## Admin dashboard (`admin/`, Phase 10)
 

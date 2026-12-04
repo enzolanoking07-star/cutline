@@ -42,6 +42,8 @@ export interface BarberRow {
   avatar_url: string | null;
   cover_url: string | null;
   is_verified: boolean;
+  identity_verified_at?: string | null;
+  card_payments_enabled?: boolean;
   status?: Barber['status'];
   rating_average: number | string;
   rating_count: number;
@@ -88,6 +90,7 @@ export interface ProfileRow {
   avatar_url: string | null;
   city: string | null;
   created_at: string;
+  identity_verified_at?: string | null;
 }
 export interface SearchRow {
   barber_id: string;
@@ -153,6 +156,8 @@ export function mapBarber(r: BarberRow): Barber {
     ratingCount: r.rating_count,
     profileViews: r.profile_views,
     isVerified: r.is_verified,
+    identityVerified: !!r.identity_verified_at,
+    cardPaymentsEnabled: !!r.card_payments_enabled,
     createdAt: r.created_at,
     services: [...(r.barber_services ?? [])].sort(bySort).map(mapService),
     portfolio: [...(r.barber_portfolio ?? [])].sort(bySort).map(mapPortfolio),
@@ -201,6 +206,7 @@ export const mapProfile = (r: ProfileRow, email: string): Profile => ({
   avatarUrl: media(r.avatar_url) || undefined,
   city: r.city ?? undefined,
   createdAt: r.created_at,
+  identityVerifiedAt: r.identity_verified_at ?? undefined,
 });
 
 /** Local calendar day as YYYY-MM-DD (not UTC). */

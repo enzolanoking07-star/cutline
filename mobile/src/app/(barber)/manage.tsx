@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { PushToggle } from '@/components/notifications/PushToggle';
+import { IdentityRow, PayoutsRow } from '@/components/account/AccountRows';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Switch, TextInput, View } from 'react-native';
@@ -197,7 +198,8 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
 
       <Section title="Account">
         <ListGroup>
-          <ListRow icon="card-outline" label="Payouts" value="Coming soon" onPress={() => notify('Payouts', 'Stripe Connect onboarding is prepared in Phase 11.')} />
+          <PayoutsRow barberId={barber.id} />
+          <IdentityRow verified={!!barber.identityVerified} />
           <ListRow
             icon="log-out-outline"
             label="Sign out"
