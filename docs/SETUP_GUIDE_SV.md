@@ -102,7 +102,7 @@ npx supabase init                        # om den frågar om VS Code/Deno: svara
 npx supabase link --project-ref <ref>    # <ref> är koden i projektets adress, till exempel abcdxyz
 npx supabase db push                     # lägger in alla migreringar
 ```
-`db push` listar 14 migreringar och frågar om den ska fortsätta. Svara **Y**.
+`db push` listar 15 migreringar och frågar om den ska fortsätta. Svara **Y**.
 
 Om `supabase init` säger att `config.toml` redan finns, hoppa över det steget.
 
