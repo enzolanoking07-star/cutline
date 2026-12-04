@@ -24,9 +24,11 @@ Legend: 🔑 needs a credential or account · ⚖️ legal/business decision · 
 - [ ] 🔑 `eas init` to get an EAS `projectId` (needed for push) and set `owner`, `ios.bundleIdentifier` and `android.package` in `mobile/app.json`.
 - [ ] Production environment in EAS (`eas env:create` / `eas.json`): `EXPO_PUBLIC_DATA_SOURCE=supabase`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (the anon/publishable key, **never** service_role), `EXPO_PUBLIC_SUPPORT_EMAIL`.
 - [ ] 🔑 Apple Developer and Google Play accounts; APNs key and FCM credentials uploaded to Expo for push.
-- [ ] App icon, splash screen, store screenshots and descriptions (sv + en).
+- [x] App icon, adaptive Android icon, splash screen and store texts in Swedish and English ([docs/store](store/README.md)), including the Play feature graphic and the privacy answers.
+- [ ] Store screenshots from a production build with real barbers ([docs/store](store/README.md#screenshots-still-to-do)).
+- [ ] Privacy policy, terms and support URLs entered in both consoles; reviewer accounts created in production.
 - [ ] `eas build` for both platforms, test on real devices (push, camera/library permissions, location permission texts, deep links `cutline://verify`).
-- [ ] Location and photo permission strings reviewed in Swedish and English.
+- [x] Location, camera and photo permission texts in Swedish and English (`mobile/locales/`).
 - [ ] 🔑 Crash reporting: create a Sentry project and add `@sentry/react-native` (needs a DSN; not added yet).
 - [ ] First EAS build: confirm the iOS build links Stripe with CocoaPods (`disableSPM` in `app.json`); if Stripe drops CocoaPods support, switch to Swift Package Manager with `expo-build-properties` (`useFrameworks: "dynamic"`).
 

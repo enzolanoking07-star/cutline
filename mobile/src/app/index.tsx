@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -29,7 +30,7 @@ export default function Welcome() {
       <LinearGradient colors={['rgba(10,10,11,0.2)', 'rgba(10,10,11,0.75)', colors.background]} locations={[0, 0.45, 0.8]} style={StyleSheet.absoluteFill} />
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <Animated.View entering={FadeInDown.duration(600)} style={styles.brand}>
-          <Ionicons name="cut" size={20} color={colors.text} />
+          <Image source={require('../../assets/brand-mark.png')} style={{ width: 24, height: 24 }} accessibilityIgnoresInvertColors />
           <AppText variant="label" style={{ letterSpacing: 3 }}>
             Cutline
           </AppText>
@@ -37,7 +38,7 @@ export default function Welcome() {
 
         <View style={{ gap: spacing.xxl }}>
           <Animated.View entering={FadeInDown.delay(150).duration(600)} style={{ gap: spacing.md }}>
-            <AppText variant="display">Great haircuts.{'\n'}Fair prices.</AppText>
+            <AppText variant="display">Snygga klippningar.{'\n'}Schyssta priser.</AppText>
             <AppText color="textSecondary" style={{ fontSize: 16 }}>
               Upptäck fristående frisörer nära dig, jämför priser och boka nästa klippning.
             </AppText>

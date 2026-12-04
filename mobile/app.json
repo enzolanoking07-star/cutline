@@ -8,7 +8,10 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.cutline.app"
+      "bundleIdentifier": "com.cutline.app",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "sv"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -55,9 +58,22 @@
           "enableGooglePay": false,
           "disableSPM": true
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A0A0B"
+        }
       ]
     ],
     "scheme": "cutline",
-    "backgroundColor": "#0A0A0B"
+    "backgroundColor": "#0A0A0B",
+    "locales": {
+      "sv": "./locales/sv.json",
+      "en": "./locales/en.json"
+    }
   }
 }

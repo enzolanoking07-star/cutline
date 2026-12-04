@@ -1,0 +1,8 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Cutline",
+    "NSCameraUsageDescription": "Cutline uses the camera so you can take a profile picture or photos of your work.",
+    "NSPhotoLibraryUsageDescription": "Cutline uses your photos so you can add a profile picture and portfolio images.",
+    "NSLocationWhenInUseUsageDescription": "Cutline uses your location to show barbers near you and how far away they are."
+  }
+}

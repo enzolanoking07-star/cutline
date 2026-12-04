@@ -1,11 +1,29 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppStateProvider } from '@/state/AppState';
 import { LocationProvider } from '@/state/Location';
 import { NotificationsProvider } from '@/state/Notifications';
-import { SessionProvider } from '@/state/Session';
+import { SessionProvider, useSession } from '@/state/Session';
 import { colors } from '@/theme';
+
+// Keep the native splash up until we know whether someone is signed in, so the first screen does not flash.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+function HideSplashWhenReady() {
+  const { status } = useSession();
+  useEffect(() => {
+    if (status !== 'loading') SplashScreen.hideAsync().catch(() => {});
+  }, [status]);
+  // Never keep the splash longer than a few seconds, even if the session check hangs.
+  useEffect(() => {
+    const t = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 4000);
+    return () => clearTimeout(t);
+  }, []);
+  return null;
+}
 
 const navTheme = {
   ...DarkTheme,
@@ -16,6 +34,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SessionProvider>
+      <HideSplashWhenReady />
       <AppStateProvider>
       <NotificationsProvider>
       <LocationProvider>
