@@ -14,31 +14,31 @@ export function notificationCopy(
 ): { title: string; body: string } {
   const b = ctx.booking;
   const at = b ? formatDateTime(b.startsAt) : '';
-  const barber = ctx.barberName ?? 'Your barber';
-  const who = ctx.customerName ? shortName(ctx.customerName) : 'A customer';
+  const barber = ctx.barberName ?? 'Din frisör';
+  const who = ctx.customerName ? shortName(ctx.customerName) : 'En kund';
   switch (type) {
     case 'booking_requested':
-      return { title: 'New booking request', body: `${who} · ${b?.serviceName ?? ''} · ${at}` };
+      return { title: 'Ny bokningsförfrågan', body: `${who} · ${b?.serviceName ?? ''} · ${at}` };
     case 'booking_confirmed':
-      return { title: 'Booking confirmed', body: `${barber} confirmed ${b?.serviceName ?? 'your booking'} · ${at}` };
+      return { title: 'Bokningen är bekräftad', body: `${barber} bekräftade ${b?.serviceName ?? 'din bokning'} · ${at}` };
     case 'booking_declined':
-      return { title: 'Request declined', body: `${barber} can't take ${at}. Try another time.` };
+      return { title: 'Förfrågan avböjd', body: `${barber} kan inte ta ${at}. Prova en annan tid.` };
     case 'booking_expired':
-      return { title: 'Request expired', body: `${barber} didn't reply in time. Your ${at} request was released.` };
+      return { title: 'Förfrågan har gått ut', body: `${barber} svarade inte i tid. Din förfrågan för ${at} har släppts.` };
     case 'booking_cancelled':
-      return { title: 'Booking cancelled', body: `${b?.serviceName ?? 'Appointment'} · ${at} was cancelled.` };
+      return { title: 'Bokning avbokad', body: `${b?.serviceName ?? 'Tiden'} · ${at} har avbokats.` };
     case 'booking_reminder':
-      return { title: 'Reminder: appointment soon', body: `${barber} · ${at}` };
+      return { title: 'Påminnelse: snart dags', body: `${barber} · ${at}` };
     case 'review_request':
-      return { title: 'How was your cut?', body: `Rate ${barber} to help others find great barbers.` };
+      return { title: 'Hur blev klippningen?', body: `Betygsätt ${barber} och hjälp andra att hitta bra frisörer.` };
     case 'review_received':
-      return { title: 'New review', body: 'A customer reviewed your work.' };
+      return { title: 'Ny recension', body: 'En kund har recenserat ditt arbete.' };
     case 'review_reply':
-      return { title: `${barber} replied to your review`, body: 'Tap to read the reply.' };
+      return { title: `${barber} svarade på din recension`, body: 'Tryck för att läsa svaret.' };
     case 'barber_approved':
-      return { title: 'Your profile is live', body: 'Customers can now find and book you on Cutline.' };
+      return { title: 'Din profil är publicerad', body: 'Kunder kan nu hitta och boka dig på Cutline.' };
     case 'barber_suspended':
-      return { title: 'Your profile is paused', body: 'Your profile is hidden from customers. Contact support for details.' };
+      return { title: 'Din profil är pausad', body: 'Din profil är dold för kunder. Kontakta supporten för mer information.' };
   }
 }
 
@@ -100,11 +100,11 @@ export function notificationIcon(type: NotificationType): string {
 /** Compact relative time: "now", "5m", "3h", "2d", then a date. */
 export function timeAgo(iso: string, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-  if (s < 60) return 'now';
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86_400) return `${Math.floor(s / 3600)}h`;
-  if (s < 7 * 86_400) return `${Math.floor(s / 86_400)}d`;
-  return new Date(iso).toLocaleDateString('en', { day: 'numeric', month: 'short' });
+  if (s < 60) return 'nu';
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  if (s < 86_400) return `${Math.floor(s / 3600)} h`;
+  if (s < 7 * 86_400) return `${Math.floor(s / 86_400)} d`;
+  return new Date(iso).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' });
 }
 
 /** True when a confirmed booking has started and the barber can record the outcome. */

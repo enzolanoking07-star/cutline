@@ -46,7 +46,7 @@ export default function BarberOnboarding() {
       await session.refresh();
       router.replace('/dashboard');
     } catch (e) {
-      setError(e instanceof DataSourceError ? e.message : 'Something went wrong. Please try again.');
+      setError(e instanceof DataSourceError ? e.message : 'Något gick fel. Försök igen.');
     } finally {
       setBusy(false);
     }
@@ -54,16 +54,16 @@ export default function BarberOnboarding() {
 
   return (
     <AuthForm
-      title="Set up your barber profile"
-      subtitle="Tell customers who you are and where to find you. Our team reviews new profiles before they appear in search."
+      title="Skapa din frisörprofil"
+      subtitle="Berätta för kunderna vem du är och var de hittar dig. Vi granskar nya profiler innan de syns i sökningen."
       footer={
         <Pressable onPress={() => session.signOut()} accessibilityRole="button">
-          <AppText color="textMuted">Sign out</AppText>
+          <AppText color="textMuted">Logga ut</AppText>
         </Pressable>
       }
     >
       {error && <FormMessage>{error}</FormMessage>}
-      <TextField label="Name shown to customers" value={displayName} onChangeText={setDisplayName} error={errors.displayName} maxLength={LIMITS.nameMax} />
+      <TextField label="Namn som kunderna ser" value={displayName} onChangeText={setDisplayName} error={errors.displayName} maxLength={LIMITS.nameMax} />
       <View style={{ gap: spacing.sm }}>
         <AppText variant="label" color="textSecondary">
           Area
@@ -75,14 +75,14 @@ export default function BarberOnboarding() {
         </View>
         {errors.area && (
           <AppText variant="caption" color="danger">
-            Choose your area
+            Välj ditt område
           </AppText>
         )}
       </View>
-      <TextField label="Street address" value={address} onChangeText={setAddress} error={errors.address} maxLength={LIMITS.addressMax} placeholder="e.g. Drottninggatan 52" autoComplete="street-address" />
-      <TextField label="Years of experience" value={years} onChangeText={(t) => setYears(t.replace(/\D/g, '').slice(0, 2))} error={errors.years} keyboardType="number-pad" placeholder="0" />
-      <TextField label="About you (optional)" value={bio} onChangeText={setBio} error={errors.bio} multiline maxLength={LIMITS.bioMax} placeholder="Your style, specialities and what customers can expect." />
-      <Button title="Create profile" onPress={submit} loading={busy} size="lg" />
+      <TextField label="Gatuadress" value={address} onChangeText={setAddress} error={errors.address} maxLength={LIMITS.addressMax} placeholder="t.ex. Drottninggatan 52" autoComplete="street-address" />
+      <TextField label="Års erfarenhet" value={years} onChangeText={(t) => setYears(t.replace(/\D/g, '').slice(0, 2))} error={errors.years} keyboardType="number-pad" placeholder="0" />
+      <TextField label="Om dig (valfritt)" value={bio} onChangeText={setBio} error={errors.bio} multiline maxLength={LIMITS.bioMax} placeholder="Din stil, dina specialiteter och vad kunderna kan förvänta sig." />
+      <Button title="Skapa profil" onPress={submit} loading={busy} size="lg" />
     </AuthForm>
   );
 }

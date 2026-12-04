@@ -21,7 +21,7 @@ export function TimeSlotGrid({ slots, selected, onSelect }: Props) {
             key={s.startsAt}
             disabled={!s.available}
             onPress={() => onSelect(s)}
-            accessibilityLabel={`${formatTime(s.startsAt)} ${s.available ? 'available' : 'unavailable'}`}
+            accessibilityLabel={`${formatTime(s.startsAt)} ${s.available ? 'ledig' : 'upptagen'}`}
             accessibilityState={{ selected: active, disabled: !s.available }}
             style={[styles.slot, active && styles.active]}
           >

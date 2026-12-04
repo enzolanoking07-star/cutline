@@ -17,9 +17,9 @@ export function easProjectId(): string | undefined {
 }
 
 export function pushSupported(): { ok: true } | { ok: false; reason: string } {
-  if (Platform.OS === 'web') return { ok: false, reason: 'Push notifications are available in the iOS and Android apps.' };
-  if (!Device.isDevice) return { ok: false, reason: 'Push notifications need a physical device.' };
-  if (!easProjectId()) return { ok: false, reason: 'Push is not configured for this build yet (missing EAS project).' };
+  if (Platform.OS === 'web') return { ok: false, reason: 'Pushnotiser finns i appen för iOS och Android.' };
+  if (!Device.isDevice) return { ok: false, reason: 'Pushnotiser kräver en riktig telefon.' };
+  if (!easProjectId()) return { ok: false, reason: 'Push är inte inställt i den här versionen än (EAS-projekt saknas).' };
   return { ok: true };
 }
 
@@ -39,7 +39,7 @@ export async function registerForPush(askPermission: boolean): Promise<PushRegis
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Bookings',
+      name: 'Bokningar',
       importance: AndroidImportance.HIGH,
     });
   }
@@ -48,7 +48,7 @@ export async function registerForPush(askPermission: boolean): Promise<PushRegis
   if (status !== 'granted' && askPermission) {
     status = (await Notifications.requestPermissionsAsync()).status;
   }
-  if (status !== 'granted') return { unavailable: 'Notifications are turned off for Cutline in your device settings.' };
+  if (status !== 'granted') return { unavailable: 'Notiser är avstängda för Cutline i telefonens inställningar.' };
 
   const { data } = await Notifications.getExpoPushTokenAsync({ projectId: easProjectId() });
   return { token: data, platform: Platform.OS === 'ios' ? 'ios' : 'android' };

@@ -44,12 +44,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!force && inflight.current?.id === user.id) return inflight.current.p;
     const p = api.getMyContext().then(
       (context) => {
-        setState({ status: 'signedIn', user, context, error: context ? null : 'Your account could not be found.' });
+        setState({ status: 'signedIn', user, context, error: context ? null : 'Ditt konto kunde inte hittas.' });
         return context;
       },
       () => {
         inflight.current = null;
-        setState({ status: 'signedIn', user, context: null, error: 'Could not load your account. Check your connection.' });
+        setState({ status: 'signedIn', user, context: null, error: 'Kunde inte läsa in ditt konto. Kontrollera anslutningen.' });
         return null;
       },
     );

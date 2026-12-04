@@ -19,22 +19,22 @@ export function ShopLocation({ location, onChange }: { location: GeoPoint; onCha
   const near = nearestArea(location);
 
   const useHere = async () => {
-    const ok = await confirm('Use your current location?', 'Stand in your shop when you do this. Customers will see distances to this point.', 'Use location');
+    const ok = await confirm('Använda din nuvarande position?', 'Stå i din salong när du gör det här. Kunderna ser avståndet till den här punkten.', 'Använd position');
     if (!ok) return;
     setBusy(true);
     try {
       const perm = await ExpoLocation.requestForegroundPermissionsAsync();
-      if (!perm.granted) return notify('Location access is off', 'Turn it on in Settings to set your shop position.');
+      if (!perm.granted) return notify('Platsåtkomst är avstängd', 'Slå på den i Inställningar för att ange salongens position.');
       const pos = await ExpoLocation.getCurrentPositionAsync({ accuracy: ExpoLocation.Accuracy.High });
       const p = { latitude: Math.round(pos.coords.latitude * 1e5) / 1e5, longitude: Math.round(pos.coords.longitude * 1e5) / 1e5 };
       if (distanceKm(p, DEFAULT_PLACE.location) > 60) {
-        const go = await confirm('Outside Stockholm', 'Cutline currently launches in the Stockholm area. Save this position anyway?', 'Save');
+        const go = await confirm('Utanför Stockholm', 'Cutline lanseras först i Stockholmsområdet. Spara positionen ändå?', 'Spara');
         if (!go) return;
       }
       await onChange(p);
-      notify('Shop position updated');
+      notify('Salongens position är uppdaterad');
     } catch {
-      notify('Could not get your location', 'Please try again outdoors or near a window.');
+      notify('Kunde inte hämta din position', 'Försök igen utomhus eller nära ett fönster.');
     } finally {
       setBusy(false);
     }
@@ -43,9 +43,9 @@ export function ShopLocation({ location, onChange }: { location: GeoPoint; onCha
   return (
     <View style={{ gap: spacing.sm }}>
       <AppText variant="caption" color="textMuted">
-        Map position: {near.km < 2.5 ? `in ${near.area.name}` : 'custom'} ({location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}). Distances in search are measured to this point.
+        Kartposition: {near.km < 2.5 ? `i ${near.area.name}` : 'egen'} ({location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}). Avstånd i sökningen mäts till den här punkten.
       </AppText>
-      <Button title="Set to my current location" icon="navigate-outline" variant="secondary" size="sm" onPress={useHere} loading={busy} />
+      <Button title="Använd min nuvarande position" icon="navigate-outline" variant="secondary" size="sm" onPress={useHere} loading={busy} />
     </View>
   );
 }

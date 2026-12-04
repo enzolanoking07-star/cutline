@@ -5,37 +5,37 @@ import { DataSourceError, DataSourceErrorCode } from './dataSource';
  * (see supabase/migrations/*_functions.sql) to app error codes and user-facing text.
  */
 const SERVER_ERRORS: Record<string, [DataSourceErrorCode, string]> = {
-  not_authenticated: ['not_authenticated', 'Please sign in to continue.'],
-  slot_unavailable: ['slot_unavailable', 'Sorry, this time was just taken. Please pick another.'],
-  too_soon: ['slot_unavailable', 'This time is too soon to book. Please pick a later time.'],
-  too_far_ahead: ['invalid_input', 'You can book up to 90 days ahead.'],
-  outside_working_hours: ['slot_unavailable', 'This time is outside the barber’s working hours.'],
-  invalid_time: ['invalid_input', 'Please pick one of the listed times.'],
-  service_unavailable: ['not_found', 'This service is no longer offered.'],
-  cannot_book_self: ['forbidden', 'You cannot book yourself.'],
-  too_many_pending: ['forbidden', 'You have too many open requests. Wait for a reply or cancel one first.'],
-  note_too_long: ['invalid_input', 'The note can be at most 200 characters.'],
-  booking_not_actionable: ['forbidden', 'This booking can no longer be changed.'],
-  review_not_allowed: ['forbidden', 'You can only review your own completed bookings.'],
-  review_window_closed: ['forbidden', 'Reviews must be written within 60 days.'],
-  already_reviewed: ['forbidden', 'You have already reviewed this booking.'],
-  review_hidden: ['forbidden', 'This review has been hidden by moderators.'],
-  invalid_target: ['not_found', 'This content can no longer be reported.'],
-  rate_limited: ['forbidden', 'You have sent many reports today. Please try again tomorrow.'],
-  payments_not_configured: ['not_configured', 'Card payments and payouts are not available yet.'],
-  bankid_not_configured: ['not_configured', 'BankID verification is not available yet.'],
-  booking_not_payable: ['forbidden', 'This booking cannot be paid by card.'],
-  barber_cannot_accept_cards: ['forbidden', 'This barber does not take card payments yet. Pay at the appointment.'],
-  already_paid: ['forbidden', 'This booking is already paid.'],
-  payments_unavailable: ['network', 'Stripe could not be reached. Please try again in a moment.'],
-  bankid_unavailable: ['network', 'BankID could not be reached. Please try again in a moment.'],
-  invalid_rating: ['invalid_input', 'Rating must be between 1 and 5.'],
-  invalid_hours: ['invalid_input', 'Please check your working hours.'],
-  forbidden: ['forbidden', 'You are not allowed to do that.'],
-  invalid_input: ['invalid_input', 'Please check your input.'],
-  invalid_outcome: ['invalid_input', 'Please choose completed or no-show.'],
-  invalid_image: ['invalid_input', 'That image could not be used. Please try another photo.'],
-  portfolio_full: ['invalid_input', 'Your portfolio is full (24 photos). Remove one to add another.'],
+  not_authenticated: ['not_authenticated', 'Logga in för att fortsätta.'],
+  slot_unavailable: ['slot_unavailable', 'Tyvärr, tiden blev precis bokad. Välj en annan.'],
+  too_soon: ['slot_unavailable', 'Tiden ligger för nära i tid. Välj en senare tid.'],
+  too_far_ahead: ['invalid_input', 'Du kan boka upp till 90 dagar framåt.'],
+  outside_working_hours: ['slot_unavailable', 'Tiden ligger utanför frisörens arbetstider.'],
+  invalid_time: ['invalid_input', 'Välj en av de listade tiderna.'],
+  service_unavailable: ['not_found', 'Tjänsten erbjuds inte längre.'],
+  cannot_book_self: ['forbidden', 'Du kan inte boka dig själv.'],
+  too_many_pending: ['forbidden', 'Du har för många obesvarade förfrågningar. Vänta på svar eller avboka en först.'],
+  note_too_long: ['invalid_input', 'Meddelandet får vara högst 200 tecken.'],
+  booking_not_actionable: ['forbidden', 'Bokningen kan inte längre ändras.'],
+  review_not_allowed: ['forbidden', 'Du kan bara recensera dina egna genomförda bokningar.'],
+  review_window_closed: ['forbidden', 'Recensioner måste skrivas inom 60 dagar.'],
+  already_reviewed: ['forbidden', 'Du har redan recenserat den här bokningen.'],
+  review_hidden: ['forbidden', 'Recensionen har dolts av moderatorer.'],
+  invalid_target: ['not_found', 'Innehållet kan inte längre anmälas.'],
+  rate_limited: ['forbidden', 'Du har skickat många anmälningar idag. Försök igen imorgon.'],
+  payments_not_configured: ['not_configured', 'Kortbetalningar och utbetalningar är inte tillgängliga än.'],
+  bankid_not_configured: ['not_configured', 'BankID-verifiering är inte tillgänglig än.'],
+  booking_not_payable: ['forbidden', 'Bokningen kan inte betalas med kort.'],
+  barber_cannot_accept_cards: ['forbidden', 'Frisören tar inte emot kortbetalning än. Betala på plats.'],
+  already_paid: ['forbidden', 'Bokningen är redan betald.'],
+  payments_unavailable: ['network', 'Det gick inte att nå Stripe. Försök igen om en stund.'],
+  bankid_unavailable: ['network', 'Det gick inte att nå BankID. Försök igen om en stund.'],
+  invalid_rating: ['invalid_input', 'Betyget måste vara mellan 1 och 5.'],
+  invalid_hours: ['invalid_input', 'Kontrollera dina arbetstider.'],
+  forbidden: ['forbidden', 'Du har inte behörighet att göra det.'],
+  invalid_input: ['invalid_input', 'Kontrollera dina uppgifter.'],
+  invalid_outcome: ['invalid_input', 'Välj genomförd eller uteblivet.'],
+  invalid_image: ['invalid_input', 'Bilden kunde inte användas. Prova en annan bild.'],
+  portfolio_full: ['invalid_input', 'Din portfolio är full (24 bilder). Ta bort en för att lägga till en ny.'],
 };
 
 interface PgLikeError {
@@ -48,12 +48,12 @@ export function toDataSourceError(err: unknown): DataSourceError {
   const e = (err ?? {}) as PgLikeError;
   const known = e.message ? SERVER_ERRORS[e.message] : undefined;
   if (known) return new DataSourceError(known[0], known[1]);
-  if (e.code === '42501') return new DataSourceError('forbidden', 'You are not allowed to do that.');
-  if (e.code === '23505') return new DataSourceError('invalid_input', 'This already exists.');
-  if (e.code === 'PGRST116') return new DataSourceError('not_found', 'Not found.');
-  if (e.code === '23514' || e.code === '22P02') return new DataSourceError('invalid_input', 'Some of the information is not valid.');
+  if (e.code === '42501') return new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
+  if (e.code === '23505') return new DataSourceError('invalid_input', 'Det finns redan.');
+  if (e.code === 'PGRST116') return new DataSourceError('not_found', 'Hittades inte.');
+  if (e.code === '23514' || e.code === '22P02') return new DataSourceError('invalid_input', 'Några av uppgifterna är inte giltiga.');
   if (e.message?.includes('Failed to fetch') || e.message?.includes('Network request failed')) {
-    return new DataSourceError('network', 'No connection. Check your internet and try again.');
+    return new DataSourceError('network', 'Ingen anslutning. Kontrollera internet och försök igen.');
   }
-  return new DataSourceError('unknown', 'Something went wrong. Please try again.');
+  return new DataSourceError('unknown', 'Något gick fel. Försök igen.');
 }

@@ -14,9 +14,9 @@ export default function BarberTabs() {
   if (!session.barberId) return <Redirect href="/barber-onboarding" />;
   return (
     <Tabs screenOptions={tabScreenOptions}>
-      <Tabs.Screen name="dashboard" options={{ title: 'Dashboard', tabBarIcon: tabIcon('grid-outline') }} />
-      <Tabs.Screen name="schedule" options={{ title: 'Bookings', tabBarIcon: tabIcon('calendar-outline') }} />
-      <Tabs.Screen name="manage" options={{ title: 'My profile', tabBarIcon: tabIcon('person-circle-outline') }} />
+      <Tabs.Screen name="dashboard" options={{ title: 'Översikt', tabBarIcon: tabIcon('grid-outline') }} />
+      <Tabs.Screen name="schedule" options={{ title: 'Bokningar', tabBarIcon: tabIcon('calendar-outline') }} />
+      <Tabs.Screen name="manage" options={{ title: 'Min profil', tabBarIcon: tabIcon('person-circle-outline') }} />
     </Tabs>
   );
 }

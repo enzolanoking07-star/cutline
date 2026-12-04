@@ -12,10 +12,10 @@ type Source = 'camera' | 'library';
 function chooseSource(): Promise<Source | null> {
   if (Platform.OS === 'web') return Promise.resolve('library');
   return new Promise((resolve) =>
-    Alert.alert('Add photo', undefined, [
-      { text: 'Take photo', onPress: () => resolve('camera') },
-      { text: 'Choose from library', onPress: () => resolve('library') },
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
+    Alert.alert('Lägg till bild', undefined, [
+      { text: 'Ta bild', onPress: () => resolve('camera') },
+      { text: 'Välj från biblioteket', onPress: () => resolve('library') },
+      { text: 'Avbryt', style: 'cancel', onPress: () => resolve(null) },
     ], { cancelable: true, onDismiss: () => resolve(null) }),
   );
 }
@@ -25,9 +25,9 @@ async function ensurePermission(source: Source): Promise<boolean> {
   const res = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (res.granted) return true;
   Alert.alert(
-    source === 'camera' ? 'Camera access needed' : 'Photo access needed',
-    'Allow access in Settings to add photos to Cutline.',
-    [{ text: 'Not now', style: 'cancel' }, { text: 'Open Settings', onPress: () => Linking.openSettings() }],
+    source === 'camera' ? 'Kameraåtkomst behövs' : 'Åtkomst till bilder behövs',
+    'Tillåt åtkomst i Inställningar för att lägga till bilder i Cutline.',
+    [{ text: 'Inte nu', style: 'cancel' }, { text: 'Öppna Inställningar', onPress: () => Linking.openSettings() }],
   );
   return false;
 }
@@ -64,9 +64,9 @@ export async function pickImage(kind: MediaKind): Promise<LocalImage | null> {
         return { uri: saved.uri, base64: saved.base64, mimeType: 'image/jpeg', width: saved.width, height: saved.height, sizeBytes: bytes };
       }
     }
-    notify('Photo too large', 'Please choose a smaller photo.');
+    notify('Bilden är för stor', 'Välj en mindre bild.');
   } catch {
-    notify('Could not use this photo', 'Please try another one.');
+    notify('Bilden kunde inte användas', 'Prova en annan bild.');
   }
   return null;
 }

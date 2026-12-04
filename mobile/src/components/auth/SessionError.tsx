@@ -8,10 +8,10 @@ export function SessionError() {
   const { error, refresh, signOut } = useSession();
   return (
     <Screen scroll={false} contentStyle={styles.center}>
-      <EmptyState icon="cloud-offline-outline" title="Something went wrong" message={error ?? undefined} />
+      <EmptyState icon="cloud-offline-outline" title="Något gick fel" message={error ?? undefined} />
       <View style={{ gap: spacing.md }}>
-        <Button title="Try again" onPress={() => refresh()} />
-        <Button title="Sign out" variant="ghost" onPress={() => signOut()} />
+        <Button title="Försök igen" onPress={() => refresh()} />
+        <Button title="Logga ut" variant="ghost" onPress={() => signOut()} />
       </View>
     </Screen>
   );

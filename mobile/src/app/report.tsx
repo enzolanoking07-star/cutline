@@ -10,12 +10,12 @@ import { spacing } from '@/theme';
 import type { ReportReason, ReportTarget } from '@/types/models';
 
 const REASONS: { key: ReportReason; label: string }[] = [
-  { key: 'fake', label: 'Fake or misleading' },
-  { key: 'offensive', label: 'Offensive or harassment' },
-  { key: 'spam', label: 'Spam or advertising' },
-  { key: 'inappropriate_photo', label: 'Inappropriate photo' },
-  { key: 'scam', label: 'Scam or fraud' },
-  { key: 'other', label: 'Something else' },
+  { key: 'fake', label: 'Falskt eller vilseledande' },
+  { key: 'offensive', label: 'Kränkande eller trakasserier' },
+  { key: 'spam', label: 'Spam eller reklam' },
+  { key: 'inappropriate_photo', label: 'Olämplig bild' },
+  { key: 'scam', label: 'Bedrägeri' },
+  { key: 'other', label: 'Något annat' },
 ];
 const TARGETS: ReportTarget[] = ['review', 'barber', 'profile', 'message'];
 
@@ -24,12 +24,12 @@ export default function ReportScreen() {
   const { status } = useSession();
   const targetType = TARGETS.find((t) => t === params.targetType);
   if (status !== 'signedIn') {
-    return <SignInPrompt title="Report content" message="Sign in so our team can follow up on your report." redirect="/home" />;
+    return <SignInPrompt title="Anmäl innehåll" message="Logga in så att vi kan följa upp din anmälan." redirect="/home" />;
   }
   if (!targetType || !params.targetId) {
     return (
       <Screen edges={[]} scroll={false} contentStyle={{ justifyContent: 'center' }}>
-        <EmptyState icon="flag-outline" title="Nothing to report" actionLabel="Go back" onAction={() => router.back()} />
+        <EmptyState icon="flag-outline" title="Inget att anmäla" actionLabel="Gå tillbaka" onAction={() => router.back()} />
       </Screen>
     );
   }
@@ -48,9 +48,9 @@ function ReportForm({ targetType, targetId, subject }: { targetType: ReportTarge
       <Screen edges={[]} scroll={false} contentStyle={{ justifyContent: 'center' }}>
         <EmptyState
           icon="checkmark-circle-outline"
-          title="Thanks, we got your report"
-          message="Our team reviews reports and takes action when something breaks the rules. The person you reported is not told who reported them."
-          actionLabel="Done"
+          title="Tack, vi har tagit emot din anmälan"
+          message="Vårt team granskar anmälningar och agerar när något bryter mot reglerna. Den du anmält får inte veta vem som anmälde."
+          actionLabel="Klart"
           onAction={() => router.back()}
         />
       </Screen>
@@ -58,7 +58,7 @@ function ReportForm({ targetType, targetId, subject }: { targetType: ReportTarge
   }
 
   async function submit() {
-    if (!reason) return setError('Choose a reason.');
+    if (!reason) return setError('Välj en anledning.');
     setBusy(true);
     setError(undefined);
     try {
@@ -71,12 +71,12 @@ function ReportForm({ targetType, targetId, subject }: { targetType: ReportTarge
     }
   }
 
-  const what = targetType === 'review' ? 'this review' : targetType === 'barber' ? 'this barber profile' : targetType === 'message' ? 'this message' : 'this person';
+  const what = targetType === 'review' ? 'den här recensionen' : targetType === 'barber' ? 'den här frisörprofilen' : targetType === 'message' ? 'det här meddelandet' : 'den här personen';
   return (
     <Screen edges={[]}>
       <View style={{ gap: spacing.xl, paddingTop: spacing.md }}>
         <View style={{ gap: spacing.xs }}>
-          <AppText variant="heading">Why are you reporting {what}?</AppText>
+          <AppText variant="heading">Varför anmäler du {what}?</AppText>
           {subject ? (
             <AppText variant="caption" color="textSecondary">
               {subject}
@@ -89,18 +89,18 @@ function ReportForm({ targetType, targetId, subject }: { targetType: ReportTarge
           ))}
         </View>
         <TextField
-          label="Details (optional)"
+          label="Detaljer (valfritt)"
           value={details}
           onChangeText={setDetails}
           multiline
           maxLength={REPORT_DETAILS_MAX}
-          placeholder="Anything that helps us understand what happened."
+          placeholder="Allt som hjälper oss att förstå vad som hänt."
           hint={`${details.length}/${REPORT_DETAILS_MAX}`}
         />
         {error && <AppText color="danger">{error}</AppText>}
-        <Button title="Send report" onPress={submit} loading={busy} fullWidth size="lg" />
+        <Button title="Skicka anmälan" onPress={submit} loading={busy} fullWidth size="lg" />
         <AppText variant="caption" color="textMuted">
-          In an emergency, contact the police (112). Reports are handled by the Cutline team, usually within 24 hours.
+          Vid nödsituation, ring 112. Anmälningar hanteras av Cutline-teamet, oftast inom 24 timmar.
         </AppText>
       </View>
     </Screen>

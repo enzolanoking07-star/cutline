@@ -15,10 +15,10 @@ export default function CustomerTabs() {
   if (session.role && session.role !== 'customer') return <Redirect href={homeForRole(session.role, session.context)} />;
   return (
     <Tabs screenOptions={tabScreenOptions}>
-      <Tabs.Screen name="home" options={{ title: 'Home', tabBarIcon: tabIcon('home-outline') }} />
-      <Tabs.Screen name="explore" options={{ title: 'Explore', tabBarIcon: tabIcon('compass-outline') }} />
-      <Tabs.Screen name="bookings" options={{ title: 'Bookings', tabBarIcon: tabIcon('calendar-outline') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('person-outline') }} />
+      <Tabs.Screen name="home" options={{ title: 'Hem', tabBarIcon: tabIcon('home-outline') }} />
+      <Tabs.Screen name="explore" options={{ title: 'Utforska', tabBarIcon: tabIcon('compass-outline') }} />
+      <Tabs.Screen name="bookings" options={{ title: 'Bokningar', tabBarIcon: tabIcon('calendar-outline') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profil', tabBarIcon: tabIcon('person-outline') }} />
     </Tabs>
   );
 }

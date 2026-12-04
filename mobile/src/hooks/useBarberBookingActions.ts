@@ -18,7 +18,7 @@ export function useBarberBookingActions() {
       await fn();
       invalidate();
     } catch (e) {
-      notify('Something went wrong', (e as Error).message);
+      notify('Något gick fel', (e as Error).message);
     } finally {
       setBusy(undefined);
     }
@@ -28,45 +28,45 @@ export function useBarberBookingActions() {
     if (b.status === 'pending') {
       return [
         {
-          label: 'Decline',
+          label: 'Avböj',
           variant: 'ghost',
           loading: busy === `${b.id}:reject`,
           onPress: async () => {
-            if (await confirm('Decline request?', `${b.customerName} will be notified and the time released.`, 'Decline', true)) {
+            if (await confirm('Avböja förfrågan?', `${b.customerName} meddelas och tiden släpps.`, 'Avböj', true)) {
               run(`${b.id}:reject`, () => api.respondToBooking(b.id, false));
             }
           },
         },
-        { label: 'Accept', variant: 'primary', loading: busy === `${b.id}:accept`, onPress: () => run(`${b.id}:accept`, () => api.respondToBooking(b.id, true)) },
+        { label: 'Acceptera', variant: 'primary', loading: busy === `${b.id}:accept`, onPress: () => run(`${b.id}:accept`, () => api.respondToBooking(b.id, true)) },
       ];
     }
     if (canRecordOutcome(b)) {
       return [
         {
-          label: 'No-show',
+          label: 'Uteblev',
           variant: 'ghost',
           loading: busy === `${b.id}:no_show`,
           onPress: async () => {
-            if (await confirm('Mark as no-show?', `Only do this if ${b.customerName} did not come. This cannot be undone.`, 'Mark no-show', true)) {
+            if (await confirm('Markera som uteblivet besök?', `Gör bara det här om ${b.customerName} inte kom. Det går inte att ångra.`, 'Markera som uteblivet', true)) {
               run(`${b.id}:no_show`, () => api.setBookingOutcome(b.id, 'no_show'));
             }
           },
         },
-        { label: 'Completed', variant: 'primary', loading: busy === `${b.id}:completed`, onPress: () => run(`${b.id}:completed`, () => api.setBookingOutcome(b.id, 'completed')) },
+        { label: 'Genomförd', variant: 'primary', loading: busy === `${b.id}:completed`, onPress: () => run(`${b.id}:completed`, () => api.setBookingOutcome(b.id, 'completed')) },
       ];
     }
     if (b.status === 'confirmed' && canCancel(b, 'barber').allowed) {
       return [
         {
-          label: 'Cancel appointment',
+          label: 'Avboka tiden',
           variant: 'danger',
           loading: busy === `${b.id}:cancel`,
           onPress: async () => {
             const late = canCancel(b, 'barber').late;
             const msg = late
-              ? 'This is a late cancellation. Repeated late cancellations affect your standing on the platform.'
-              : `${b.customerName} will be notified.`;
-            if (await confirm('Cancel appointment?', msg, 'Cancel appointment', true)) run(`${b.id}:cancel`, () => api.cancelBooking(b.id, 'barber'));
+              ? 'Det här är en sen avbokning. Upprepade sena avbokningar påverkar din ställning på plattformen.'
+              : `${b.customerName} meddelas.`;
+            if (await confirm('Avboka tiden?', msg, 'Avboka tiden', true)) run(`${b.id}:cancel`, () => api.cancelBooking(b.id, 'barber'));
           },
         },
       ];

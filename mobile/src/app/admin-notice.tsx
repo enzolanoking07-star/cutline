@@ -15,11 +15,11 @@ export default function AdminNotice() {
     <Screen scroll={false} contentStyle={styles.center} edges={['top', 'bottom']}>
       <EmptyState
         icon="shield-checkmark-outline"
-        title="Admin account"
-        message="Administration is done in the Cutline admin dashboard on the web. Admin tools are not available in the mobile app."
+        title="Administratörskonto"
+        message="Administration sköts i Cutlines adminpanel på webben. Adminverktyg finns inte i mobilappen."
       />
       <View style={{ gap: spacing.md }}>
-        <Button title="Sign out" variant="ghost" onPress={() => session.signOut()} />
+        <Button title="Logga ut" variant="ghost" onPress={() => session.signOut()} />
       </View>
     </Screen>
   );

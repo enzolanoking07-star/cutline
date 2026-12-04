@@ -14,10 +14,10 @@ test('shortName mirrors short_display_name', () => {
 
 test('timeAgo buckets', () => {
   const now = Date.parse('2026-12-04T12:00:00Z');
-  assert.equal(timeAgo('2026-12-04T11:59:30Z', now), 'now');
-  assert.equal(timeAgo('2026-12-04T11:55:00Z', now), '5m');
-  assert.equal(timeAgo('2026-12-04T09:00:00Z', now), '3h');
-  assert.equal(timeAgo('2026-12-02T12:00:00Z', now), '2d');
+  assert.equal(timeAgo('2026-12-04T11:59:30Z', now), 'nu');
+  assert.equal(timeAgo('2026-12-04T11:55:00Z', now), '5 min');
+  assert.equal(timeAgo('2026-12-04T09:00:00Z', now), '3 h');
+  assert.equal(timeAgo('2026-12-02T12:00:00Z', now), '2 d');
 });
 
 test('canRecordOutcome only for started confirmed bookings', () => {

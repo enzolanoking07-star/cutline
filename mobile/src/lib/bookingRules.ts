@@ -20,21 +20,21 @@ export interface CancellationCheck {
 }
 
 export function canCancel(b: Booking, role: UserRole, now = new Date()): CancellationCheck {
-  if (!isUpcoming(b, now)) return { allowed: false, late: false, reason: 'This booking can no longer be cancelled.' };
+  if (!isUpcoming(b, now)) return { allowed: false, late: false, reason: 'Bokningen kan inte längre avbokas.' };
   const hoursLeft = (new Date(b.startsAt).getTime() - now.getTime()) / 3_600_000;
   const late = hoursLeft < FREE_CANCELLATION_HOURS;
   if (role === 'barber' && b.status === 'pending') {
-    return { allowed: false, late, reason: 'Reject the request instead of cancelling it.' };
+    return { allowed: false, late, reason: 'Avböj förfrågan i stället för att avboka den.' };
   }
   return { allowed: true, late };
 }
 
 export const STATUS_LABEL: Record<BookingStatus, string> = {
-  pending: 'Awaiting barber',
-  confirmed: 'Confirmed',
-  rejected: 'Declined',
-  cancelled_by_customer: 'Cancelled',
-  cancelled_by_barber: 'Cancelled by barber',
-  completed: 'Completed',
-  no_show: 'No-show',
+  pending: 'Väntar på frisören',
+  confirmed: 'Bekräftad',
+  rejected: 'Avböjd',
+  cancelled_by_customer: 'Avbokad',
+  cancelled_by_barber: 'Avbokad av frisören',
+  completed: 'Genomförd',
+  no_show: 'Uteblev',
 };

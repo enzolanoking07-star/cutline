@@ -32,7 +32,7 @@ test('final payment states are shown even with the feature off', () => {
 });
 
 test('cancel text mentions the refund only when money was taken', () => {
-  assert.match(cancelRefundNote(booking({ payment: { status: 'succeeded' } })) ?? '', /refunded in full/);
+  assert.match(cancelRefundNote(booking({ payment: { status: 'succeeded' } })) ?? '', /återbetalas/);
   assert.equal(cancelRefundNote(booking()), null);
   assert.equal(cancelRefundNote(booking({ payment: { status: 'canceled' } })), null);
 });

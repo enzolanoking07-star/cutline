@@ -14,10 +14,10 @@ import { colors, screenPadding, spacing } from '@/theme';
 import type { BarberSearchFilters, SortOption } from '@/types/models';
 
 const SORTS: { key: SortOption; label: string }[] = [
-  { key: 'recommended', label: 'Recommended' },
-  { key: 'distance', label: 'Nearest' },
-  { key: 'price_low', label: 'Lowest price' },
-  { key: 'rating', label: 'Top rated' },
+  { key: 'recommended', label: 'Rekommenderade' },
+  { key: 'distance', label: 'Närmast' },
+  { key: 'price_low', label: 'Lägst pris' },
+  { key: 'rating', label: 'Högst betyg' },
 ];
 const PRICE_STEPS = [undefined, 200_00, 300_00, 400_00];
 const DISTANCE_STEPS = [undefined, 2, 5, 10];
@@ -50,26 +50,26 @@ export default function Explore() {
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={{ paddingHorizontal: screenPadding, gap: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm }}>
-        <AppText variant="title">Explore</AppText>
-        <SearchBar value={query} onChangeText={setQuery} placeholder="Area, barber or style (e.g. Södermalm, fade)" />
+        <AppText variant="title">Utforska</AppText>
+        <SearchBar value={query} onChangeText={setQuery} placeholder="Område, frisör eller stil (t.ex. Södermalm, fade)" />
         <LocationButton />
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
         <Chip
           icon="cash-outline"
-          label={filters.maxPriceMinor ? `≤ ${formatPrice(filters.maxPriceMinor)}` : 'Any price'}
+          label={filters.maxPriceMinor ? `≤ ${formatPrice(filters.maxPriceMinor)}` : 'Alla priser'}
           selected={!!filters.maxPriceMinor}
           onPress={() => set({ maxPriceMinor: cycle(PRICE_STEPS, filters.maxPriceMinor) })}
         />
         <Chip icon="star-outline" label="4.5+" selected={!!filters.minRating} onPress={() => set({ minRating: filters.minRating ? undefined : 4.5 })} />
         <Chip
           icon="navigate-outline"
-          label={filters.maxDistanceKm ? `≤ ${filters.maxDistanceKm} km` : 'Any distance'}
+          label={filters.maxDistanceKm ? `≤ ${filters.maxDistanceKm} km` : 'Alla avstånd'}
           selected={!!filters.maxDistanceKm}
           onPress={() => set({ maxDistanceKm: cycle(DISTANCE_STEPS, filters.maxDistanceKm) })}
         />
-        <Chip icon="time-outline" label="Available today" selected={!!filters.availableToday} onPress={() => set({ availableToday: !filters.availableToday || undefined })} />
+        <Chip icon="time-outline" label="Ledig idag" selected={!!filters.availableToday} onPress={() => set({ availableToday: !filters.availableToday || undefined })} />
       </ScrollView>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
@@ -80,8 +80,8 @@ export default function Explore() {
 
       <View style={styles.countRow}>
         <AppText variant="caption" color="textSecondary">
-          {total != null && !loading ? `${total} barber${total === 1 ? '' : 's'}` : ' '}
-          {activeCount > 0 ? ` · ${activeCount} filter${activeCount > 1 ? 's' : ''}` : ''}
+          {total != null && !loading ? `${total} ${total === 1 ? 'frisör' : 'frisörer'}` : ' '}
+          {activeCount > 0 ? ` · ${activeCount} filter` : ''}
         </AppText>
         {loading && <ActivityIndicator size="small" color={colors.textSecondary} />}
       </View>
@@ -101,13 +101,13 @@ export default function Explore() {
         )}
         ListEmptyComponent={
           error && !items.length ? (
-            <EmptyState icon="cloud-offline-outline" title="Couldn't load barbers" message={error.message} actionLabel="Try again" onAction={reload} />
+            <EmptyState icon="cloud-offline-outline" title="Kunde inte hämta frisörer" message={error.message} actionLabel="Försök igen" onAction={reload} />
           ) : !loading ? (
             <EmptyState
               icon="search-outline"
-              title="No barbers match"
-              message="Try widening the price or distance, or search a nearby area."
-              actionLabel="Clear filters"
+              title="Inga frisörer matchar"
+              message="Prova ett högre pris eller längre avstånd, eller sök i ett område i närheten."
+              actionLabel="Rensa filter"
               onAction={() => {
                 setFilters({ sort: 'recommended' });
                 setQuery('');

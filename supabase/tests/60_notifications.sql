@@ -32,6 +32,7 @@ begin
   reset role;
   select count(*), max(title) into n, t from public.notifications where user_id = adam and booking_id = b.id and type = 'booking_requested';
   if n <> 1 then raise exception 'barber not notified of request'; end if;
+  if t <> 'Ny bokningsförfrågan' then raise exception 'title should be Swedish: %', t; end if;
   if (select body from public.notifications where user_id = adam and booking_id = b.id) not like 'Oskar H. · Haircut · %' then
     raise exception 'unexpected body: %', (select body from public.notifications where user_id = adam and booking_id = b.id);
   end if;

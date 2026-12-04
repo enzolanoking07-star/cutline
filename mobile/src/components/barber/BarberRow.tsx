@@ -16,7 +16,7 @@ export function BarberRow({ barber }: { barber: BarberListItem }) {
           <AppText variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
             {barber.displayName}
           </AppText>
-          {barber.isVerified && <Ionicons name="checkmark-circle" size={15} color={colors.info} accessibilityLabel="Verified" />}
+          {barber.isVerified && <Ionicons name="checkmark-circle" size={15} color={colors.info} accessibilityLabel="Verifierad" />}
         </View>
         <AppText variant="caption" color="textSecondary" numberOfLines={1}>
           {barber.specialties.slice(0, 2).join(' · ')}

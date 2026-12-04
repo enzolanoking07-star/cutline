@@ -23,6 +23,6 @@ export function paymentState(b: Booking, cardPayments: boolean, now: Date = new 
 /** Text for the cancel confirmation when money is involved. */
 export function cancelRefundNote(b: Booking): string | null {
   const status = b.payment?.status;
-  if (status === 'succeeded' || status === 'processing') return 'Your card payment will be refunded in full to the same card (usually within 5–10 days).';
+  if (status === 'succeeded' || status === 'processing') return 'Hela kortbetalningen återbetalas till samma kort (oftast inom 5–10 dagar).';
   return null;
 }

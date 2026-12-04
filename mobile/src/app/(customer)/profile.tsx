@@ -22,16 +22,16 @@ import type { Profile } from '@/types/models';
 function openSupport() {
   const url = supportMailto();
   if (!url) {
-    notify('Help & support', 'Support contact is not configured for this build yet.');
+    notify('Hjälp och support', 'Supportkontakt är inte inställd i den här versionen än.');
     return;
   }
-  Linking.openURL(url).catch(() => notify('Help & support', `Email us at ${supportEmail}.`));
+  Linking.openURL(url).catch(() => notify('Hjälp och support', `Mejla oss på ${supportEmail}.`));
 }
 
 export default function CustomerProfileScreen() {
   const { status } = useSession();
   if (status !== 'signedIn') {
-    return <SignInPrompt title="Your profile" message="Sign in to manage your account and bookings." redirect="/profile" />;
+    return <SignInPrompt title="Din profil" message="Logga in för att hantera ditt konto och dina bokningar." redirect="/profile" />;
   }
   return <CustomerProfile />;
 }
@@ -50,7 +50,7 @@ function CustomerProfile() {
     return (
       <Screen scroll={false} contentStyle={{ justifyContent: 'center' }}>
         {profile.error ? (
-          <EmptyState icon="cloud-offline-outline" title="Couldn't load your profile" message={profile.error.message} actionLabel="Try again" onAction={profile.reload} />
+          <EmptyState icon="cloud-offline-outline" title="Kunde inte hämta din profil" message={profile.error.message} actionLabel="Försök igen" onAction={profile.reload} />
         ) : null}
       </Screen>
     );
@@ -86,7 +86,7 @@ function CustomerProfile() {
         <View style={{ alignItems: 'center', gap: 2 }}>
           <AppText variant="title">{me.fullName}</AppText>
           <AppText variant="caption" color="textSecondary">
-            Member since {formatMonthYear(me.createdAt)}
+            Medlem sedan {formatMonthYear(me.createdAt)}
           </AppText>
         </View>
       </View>
@@ -95,51 +95,51 @@ function CustomerProfile() {
         <Card style={styles.stat}>
           <AppText variant="title">{upcoming}</AppText>
           <AppText variant="caption" color="textSecondary">
-            Upcoming
+            Kommande
           </AppText>
         </Card>
         <Card style={styles.stat}>
           <AppText variant="title">{completed}</AppText>
           <AppText variant="caption" color="textSecondary">
-            Completed cuts
+            Genomförda klippningar
           </AppText>
         </Card>
       </View>
 
       <View style={{ gap: spacing.xxl }}>
-        <ListGroup title="Personal information">
-          <ListRow icon="person-outline" label="Name" value={me.fullName} onPress={() => setMode('edit')} />
-          <ListRow icon="mail-outline" label="Email" value={me.email} />
-          <ListRow icon="call-outline" label="Phone" value={me.phone ?? 'Add'} onPress={() => setMode('edit')} />
-          <ListRow icon="location-outline" label="City" value={me.city ?? 'Add'} onPress={() => setMode('edit')} last />
+        <ListGroup title="Personuppgifter">
+          <ListRow icon="person-outline" label="Namn" value={me.fullName} onPress={() => setMode('edit')} />
+          <ListRow icon="mail-outline" label="E-post" value={me.email} />
+          <ListRow icon="call-outline" label="Telefon" value={me.phone ?? 'Lägg till'} onPress={() => setMode('edit')} />
+          <ListRow icon="location-outline" label="Ort" value={me.city ?? 'Lägg till'} onPress={() => setMode('edit')} last />
         </ListGroup>
 
-        <ListGroup title="Bookings">
-          <ListRow icon="calendar-outline" label="Upcoming appointments" value={String(upcoming)} onPress={() => router.push('/bookings')} />
-          <ListRow icon="time-outline" label="Booking history" onPress={() => router.push('/bookings')} last />
+        <ListGroup title="Bokningar">
+          <ListRow icon="calendar-outline" label="Kommande tider" value={String(upcoming)} onPress={() => router.push('/bookings')} />
+          <ListRow icon="time-outline" label="Bokningshistorik" onPress={() => router.push('/bookings')} last />
         </ListGroup>
 
-        <ListGroup title="Settings">
-          <ListRow icon="notifications-outline" label="Notifications" onPress={() => router.push('/notifications')} />
+        <ListGroup title="Inställningar">
+          <ListRow icon="notifications-outline" label="Notiser" onPress={() => router.push('/notifications')} />
           <IdentityRow verified={!!me.identityVerifiedAt} />
-          <ListRow icon="card-outline" label="Payments" value="Pay at appointment" onPress={() => notify('Payments', 'For now you pay the barber at the appointment. Card payment in the app is coming soon.')} />
-          <ListRow icon="help-circle-outline" label="Help & support" last onPress={openSupport} />
+          <ListRow icon="card-outline" label="Betalningar" value="Betala på plats" onPress={() => notify('Betalningar', 'Just nu betalar du frisören på plats. Kortbetalning i appen kommer snart.')} />
+          <ListRow icon="help-circle-outline" label="Hjälp och support" last onPress={openSupport} />
         </ListGroup>
 
         <Card>
           <PushToggle />
         </Card>
 
-        <ListGroup title="Account">
+        <ListGroup title="Konto">
           <ListRow
             icon="log-out-outline"
-            label="Sign out"
+            label="Logga ut"
             onPress={async () => {
               await session.signOut();
               router.replace('/');
             }}
           />
-          <ListRow icon="trash-outline" label="Delete account" tone="danger" last onPress={() => setMode('delete')} />
+          <ListRow icon="trash-outline" label="Radera konto" tone="danger" last onPress={() => setMode('delete')} />
         </ListGroup>
       </View>
     </Screen>
@@ -155,7 +155,7 @@ function EditProfile({ me, onDone }: { me: Profile; onDone: (changed: boolean) =
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
-    const next = { fullName: validateFullName(fullName), phone: validatePhone(phone), city: city.trim().length > 60 ? 'Max 60 characters' : undefined };
+    const next = { fullName: validateFullName(fullName), phone: validatePhone(phone), city: city.trim().length > 60 ? 'Högst 60 tecken' : undefined };
     setErrors(next);
     if (next.fullName || next.phone || next.city) return;
     setBusy(true);
@@ -164,7 +164,7 @@ function EditProfile({ me, onDone }: { me: Profile; onDone: (changed: boolean) =
       await api.updateMyProfile({ fullName: fullName.trim(), phone: phone.trim(), city: city.trim() });
       onDone(true);
     } catch (e) {
-      setError(e instanceof DataSourceError ? e.message : 'Could not save. Please try again.');
+      setError(e instanceof DataSourceError ? e.message : 'Kunde inte spara. Försök igen.');
       setBusy(false);
     }
   };
@@ -172,13 +172,13 @@ function EditProfile({ me, onDone }: { me: Profile; onDone: (changed: boolean) =
   return (
     <Screen>
       <View style={{ gap: spacing.lg, paddingTop: spacing.md }}>
-        <AppText variant="title">Edit profile</AppText>
+        <AppText variant="title">Redigera profil</AppText>
         {error && <FormMessage>{error}</FormMessage>}
-        <TextField label="Full name" value={fullName} onChangeText={setFullName} error={errors.fullName} autoComplete="name" />
-        <TextField label="Phone (optional)" value={phone} onChangeText={setPhone} error={errors.phone} keyboardType="phone-pad" autoComplete="tel" placeholder="+46 70 123 45 67" />
-        <TextField label="City (optional)" value={city} onChangeText={setCity} error={errors.city} placeholder="Stockholm" />
-        <Button title="Save" onPress={save} loading={busy} />
-        <Button title="Cancel" variant="ghost" onPress={() => onDone(false)} disabled={busy} />
+        <TextField label="För- och efternamn" value={fullName} onChangeText={setFullName} error={errors.fullName} autoComplete="name" />
+        <TextField label="Telefon (valfritt)" value={phone} onChangeText={setPhone} error={errors.phone} keyboardType="phone-pad" autoComplete="tel" placeholder="+46 70 123 45 67" />
+        <TextField label="Ort (valfritt)" value={city} onChangeText={setCity} error={errors.city} placeholder="Stockholm" />
+        <Button title="Spara" onPress={save} loading={busy} />
+        <Button title="Avbryt" variant="ghost" onPress={() => onDone(false)} disabled={busy} />
       </View>
     </Screen>
   );
@@ -189,10 +189,10 @@ function DeleteAccount({ email, onCancel }: { email: string; onCancel: () => voi
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const matches = typed.trim().toLowerCase() === 'delete';
+  const matches = typed.trim().toLowerCase() === 'radera';
 
   const submit = async () => {
-    const ok = await confirm('Delete account permanently?', 'This cannot be undone.', 'Delete', true);
+    const ok = await confirm('Radera kontot permanent?', 'Det går inte att ångra.', 'Radera', true);
     if (!ok) return;
     setBusy(true);
     setError(undefined);
@@ -200,9 +200,9 @@ function DeleteAccount({ email, onCancel }: { email: string; onCancel: () => voi
       await auth.deleteAccount();
       await session.signOut().catch(() => undefined);
       router.replace('/');
-      notify('Account deleted', 'Your account and personal data have been removed.');
+      notify('Kontot är raderat', 'Ditt konto och dina personuppgifter har tagits bort.');
     } catch (e) {
-      setError(e instanceof AuthError ? e.message : 'Your account could not be deleted. Please try again.');
+      setError(e instanceof AuthError ? e.message : 'Kontot kunde inte raderas. Försök igen.');
       setBusy(false);
     }
   };
@@ -210,16 +210,16 @@ function DeleteAccount({ email, onCancel }: { email: string; onCancel: () => voi
   return (
     <Screen>
       <View style={{ gap: spacing.lg, paddingTop: spacing.md }}>
-        <AppText variant="title">Delete account</AppText>
+        <AppText variant="title">Radera konto</AppText>
         <AppText color="textSecondary">
-          This permanently deletes the account {email}. Your upcoming bookings are cancelled and the barbers are notified. Past bookings stay in the barbers&apos; records without your name.
+          Detta raderar kontot {email} permanent. Dina kommande bokningar avbokas och frisörerna meddelas. Tidigare bokningar finns kvar hos frisörerna, utan ditt namn.
         </AppText>
         {error && <FormMessage>{error}</FormMessage>}
-        <TextField label='Type "DELETE" to confirm' value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} />
-        <Button title="Delete my account" variant="danger" onPress={submit} disabled={!matches} loading={busy} />
-        <Button title="Cancel" variant="ghost" onPress={onCancel} disabled={busy} />
+        <TextField label='Skriv "RADERA" för att bekräfta' value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} />
+        <Button title="Radera mitt konto" variant="danger" onPress={submit} disabled={!matches} loading={busy} />
+        <Button title="Avbryt" variant="ghost" onPress={onCancel} disabled={busy} />
         <AppText variant="caption" style={{ color: colors.textMuted }}>
-          Required by GDPR and the App Store: you can delete your account at any time.
+          Enligt GDPR och App Store kan du radera ditt konto när som helst.
         </AppText>
       </View>
     </Screen>

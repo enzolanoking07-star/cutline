@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet } from 'react-native';
 import { AppText, PressableScale } from '@/components/ui';
-import { formatWeekday } from '@/lib/format';
+import { formatShortDate, formatWeekday } from '@/lib/format';
 import { colors, radius, screenPadding, spacing } from '@/theme';
 
 interface Props {
@@ -22,7 +22,7 @@ export function DateStrip({ days, selected, onSelect, isClosed }: Props) {
           <PressableScale
             key={d.toISOString()}
             onPress={() => onSelect(d)}
-            accessibilityLabel={d.toDateString()}
+            accessibilityLabel={formatShortDate(d)}
             accessibilityState={{ selected: active }}
             style={[styles.day, active && styles.active, closed && !active && { opacity: 0.4 }]}
           >

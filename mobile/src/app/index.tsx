@@ -12,9 +12,9 @@ import { useSession } from '@/state/Session';
 import { colors, screenPadding, spacing } from '@/theme';
 
 const POINTS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
-  { icon: 'pricetag-outline', text: 'Transparent prices set by barbers' },
-  { icon: 'shield-checkmark-outline', text: 'Reviews only from real bookings' },
-  { icon: 'calendar-outline', text: 'Book in seconds, cancel free up to 24 h' },
+  { icon: 'pricetag-outline', text: 'Tydliga priser som frisörerna själva sätter' },
+  { icon: 'shield-checkmark-outline', text: 'Recensioner bara från riktiga bokningar' },
+  { icon: 'calendar-outline', text: 'Boka på sekunder, avboka gratis upp till 24 h före' },
 ];
 
 /** Welcome. Guests can browse barbers; an account is needed to book. */
@@ -39,7 +39,7 @@ export default function Welcome() {
           <Animated.View entering={FadeInDown.delay(150).duration(600)} style={{ gap: spacing.md }}>
             <AppText variant="display">Great haircuts.{'\n'}Fair prices.</AppText>
             <AppText color="textSecondary" style={{ fontSize: 16 }}>
-              Discover independent barbers near you, compare prices and book your next cut.
+              Upptäck fristående frisörer nära dig, jämför priser och boka nästa klippning.
             </AppText>
           </Animated.View>
 
@@ -53,11 +53,11 @@ export default function Welcome() {
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(450).duration(600)} style={{ gap: spacing.md }}>
-            <Button title="Find a barber" size="lg" icon="search" onPress={() => router.push('/home')} />
-            <Button title="Sign in" size="lg" variant="ghost" onPress={() => router.push('/sign-in')} />
+            <Button title="Hitta en frisör" size="lg" icon="search" onPress={() => router.push('/home')} />
+            <Button title="Logga in" size="lg" variant="ghost" onPress={() => router.push('/sign-in')} />
             <Pressable onPress={() => router.push({ pathname: '/sign-up', params: { role: 'barber' } })} accessibilityRole="link" style={{ paddingVertical: spacing.sm }}>
               <AppText color="textSecondary" align="center">
-                Are you a barber? <AppText style={{ fontWeight: '600' }}>Join Cutline</AppText>
+                Är du frisör? <AppText style={{ fontWeight: '600' }}>Gå med i Cutline</AppText>
               </AppText>
             </Pressable>
           </Animated.View>

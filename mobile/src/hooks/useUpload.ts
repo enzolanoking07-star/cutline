@@ -11,7 +11,7 @@ export function useUpload() {
       await task();
       return true;
     } catch (e) {
-      notify('Upload failed', e instanceof DataSourceError ? e.message : 'Please try again.');
+      notify('Uppladdningen misslyckades', e instanceof DataSourceError ? e.message : 'Försök igen.');
       return false;
     } finally {
       setBusy(null);

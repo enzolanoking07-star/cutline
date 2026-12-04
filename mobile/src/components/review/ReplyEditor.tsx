@@ -32,15 +32,15 @@ export function ReplyEditor({ review, onSaved }: { review: Review; onSaved: (r: 
   if (!open) {
     return (
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <Button size="sm" variant="secondary" title={review.reply ? 'Edit reply' : 'Reply'} onPress={() => setOpen(true)} />
+        <Button size="sm" variant="secondary" title={review.reply ? 'Redigera svar' : 'Svara'} onPress={() => setOpen(true)} />
         {review.reply && (
           <Button
             size="sm"
             variant="ghost"
-            title="Remove reply"
+            title="Ta bort svar"
             loading={busy}
             onPress={async () => {
-              if (await confirm('Remove reply?', 'Your public reply will be deleted.', 'Remove', true)) save('');
+              if (await confirm('Ta bort svaret?', 'Ditt publika svar raderas.', 'Ta bort', true)) save('');
             }}
           />
         )}
@@ -56,18 +56,18 @@ export function ReplyEditor({ review, onSaved }: { review: Review; onSaved: (r: 
   return (
     <View style={{ gap: spacing.sm }}>
       <TextField
-        label={`Reply to ${review.customerName}`}
+        label={`Svar till ${review.customerName}`}
         value={text}
         onChangeText={setText}
         multiline
         maxLength={REVIEW_REPLY_MAX}
-        placeholder="Thank them, or respond calmly to feedback."
+        placeholder="Tacka kunden, eller bemöt kritiken lugnt."
         error={error}
-        hint={`${text.length}/${REVIEW_REPLY_MAX} · Shown publicly under the review.`}
+        hint={`${text.length}/${REVIEW_REPLY_MAX} · Visas publikt under recensionen.`}
       />
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <Button size="sm" variant="ghost" title="Cancel" onPress={() => { setOpen(false); setText(review.reply ?? ''); setError(undefined); }} />
-        <Button size="sm" title="Publish reply" loading={busy} disabled={!text.trim()} onPress={() => save(text)} />
+        <Button size="sm" variant="ghost" title="Avbryt" onPress={() => { setOpen(false); setText(review.reply ?? ''); setError(undefined); }} />
+        <Button size="sm" title="Publicera svar" loading={busy} disabled={!text.trim()} onPress={() => save(text)} />
       </View>
     </View>
   );

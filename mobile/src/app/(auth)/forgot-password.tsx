@@ -20,17 +20,17 @@ export default function ForgotPassword() {
       await auth.requestPasswordReset(email);
       router.push({ pathname: '/reset-password', params: { email: email.trim() } });
     } catch (e) {
-      setError(e instanceof AuthError ? e.message : 'Something went wrong. Please try again.');
+      setError(e instanceof AuthError ? e.message : 'Något gick fel. Försök igen.');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <AuthForm title="Reset password" subtitle="Enter your email and we'll send you a 6-digit code.">
+    <AuthForm title="Återställ lösenord" subtitle="Ange din e-post så skickar vi en sexsiffrig kod.">
       {error && <FormMessage>{error}</FormMessage>}
-      <TextField label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="you@example.com" onSubmitEditing={submit} />
-      <Button title="Send code" onPress={submit} loading={busy} size="lg" />
+      <TextField label="E-post" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="you@example.com" onSubmitEditing={submit} />
+      <Button title="Skicka kod" onPress={submit} loading={busy} size="lg" />
     </AuthForm>
   );
 }

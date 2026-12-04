@@ -42,7 +42,7 @@ export default function BarberProfile() {
         {loading ? (
           <ActivityIndicator color={colors.text} />
         ) : (
-          <EmptyState icon="person-outline" title="Barber not found" actionLabel="Go back" onAction={() => router.back()} />
+          <EmptyState icon="person-outline" title="Frisören hittades inte" actionLabel="Gå tillbaka" onAction={() => router.back()} />
         )}
       </SafeAreaView>
     );
@@ -73,8 +73,8 @@ export default function BarberProfile() {
                 <AppText variant="title" numberOfLines={1} style={{ flexShrink: 1 }}>
                   {barber.displayName}
                 </AppText>
-                {barber.isVerified && <Ionicons name="checkmark-circle" size={20} color={colors.info} accessibilityLabel="Verified barber" />}
-                {barber.identityVerified && <Ionicons name="shield-checkmark" size={18} color={colors.success} accessibilityLabel="Identity verified with BankID" />}
+                {barber.isVerified && <Ionicons name="checkmark-circle" size={20} color={colors.info} accessibilityLabel="Verifierad frisör" />}
+                {barber.identityVerified && <Ionicons name="shield-checkmark" size={18} color={colors.success} accessibilityLabel="Identitet verifierad med BankID" />}
               </View>
               <View style={styles.row}>
                 <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
@@ -87,12 +87,12 @@ export default function BarberProfile() {
           </Animated.View>
 
           <View style={styles.stats}>
-            <Stat value={`${barber.yearsExperience} yrs`} label="Experience" />
-            <Stat value={barber.ratingCount ? barber.ratingAverage.toFixed(1) : 'New'} label={`${barber.ratingCount} reviews`} />
-            <Stat value={formatPrice(fromPrice)} label="From" />
+            <Stat value={`${barber.yearsExperience} år`} label="Erfarenhet" />
+            <Stat value={barber.ratingCount ? barber.ratingAverage.toFixed(1) : 'Ny'} label={`${barber.ratingCount} recensioner`} />
+            <Stat value={formatPrice(fromPrice)} label="Från" />
           </View>
 
-          <Section title="About">
+          <Section title="Om">
             <AppText color="textSecondary">{barber.bio}</AppText>
             <View style={styles.chips}>
               {barber.specialties.map((s) => (
@@ -101,7 +101,7 @@ export default function BarberProfile() {
             </View>
           </Section>
 
-          <Section title="Services & prices">
+          <Section title="Tjänster och priser">
             <View style={{ gap: spacing.sm }}>
               {services.map((s) => (
                 <ServiceRow key={s.id} service={s} trailing="book" onPress={() => book(s.id)} />
@@ -109,12 +109,12 @@ export default function BarberProfile() {
             </View>
           </Section>
 
-          <Section title="Availability">
+          <Section title="Lediga tider">
             <Card style={{ gap: spacing.md }}>
               {todaysSlots.length > 0 ? (
                 <>
                   <AppText variant="caption" color="textSecondary">
-                    Free today
+                    Ledig idag
                   </AppText>
                   <View style={styles.chips}>
                     {todaysSlots.map((s) => (
@@ -124,7 +124,7 @@ export default function BarberProfile() {
                 </>
               ) : (
                 <AppText color="textSecondary">
-                  {nextAvailable ? `Next available: ${relativeDay(nextAvailable)} at ${formatTime(nextAvailable)}` : 'No availability in the next two weeks.'}
+                  {nextAvailable ? `Nästa lediga tid: ${relativeDay(nextAvailable)} kl. ${formatTime(nextAvailable)}` : 'Inga lediga tider de närmaste två veckorna.'}
                 </AppText>
               )}
             </Card>
@@ -136,7 +136,7 @@ export default function BarberProfile() {
             </Section>
           )}
 
-          <Section title={`Reviews${barber.ratingCount ? ` · ${barber.ratingCount}` : ''}`}>
+          <Section title={`Recensioner${barber.ratingCount ? ` · ${barber.ratingCount}` : ''}`}>
             {reviews && reviews.length > 0 ? (
               reviews.map((r, i) => (
                 <View key={r.id}>
@@ -146,7 +146,7 @@ export default function BarberProfile() {
                     barberName={barber.displayName}
                     onReport={
                       signedIn && r.customerId !== session.user?.id && session.barberId !== barber.id
-                        ? () => router.push({ pathname: '/report', params: { targetType: 'review', targetId: r.id, subject: `Review by ${r.customerName}` } })
+                        ? () => router.push({ pathname: '/report', params: { targetType: 'review', targetId: r.id, subject: `Recension av ${r.customerName}` } })
                         : undefined
                     }
                   />
@@ -160,12 +160,12 @@ export default function BarberProfile() {
           {signedIn && session.barberId !== barber.id && (
             <PressableScale
               onPress={() => router.push({ pathname: '/report', params: { targetType: 'barber', targetId: barber.id, subject: barber.displayName } })}
-              accessibilityLabel="Report this profile"
+              accessibilityLabel="Anmäl profilen"
               style={styles.reportLink}
             >
               <Ionicons name="flag-outline" size={14} color={colors.textMuted} />
               <AppText variant="caption" color="textMuted">
-                Report this profile
+                Anmäl profilen
               </AppText>
             </PressableScale>
           )}
@@ -173,18 +173,18 @@ export default function BarberProfile() {
       </ScrollView>
 
       <View style={[styles.topBar, { top: insets.top + spacing.sm }]}>
-        <IconButton name="chevron-back" label="Back" translucent onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
-        <IconButton name="share-outline" label="Share" translucent onPress={() => Share.share({ message: `${barber.displayName} on Cutline` })} />
+        <IconButton name="chevron-back" label="Tillbaka" translucent onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        <IconButton name="share-outline" label="Dela" translucent onPress={() => Share.share({ message: `${barber.displayName} på Cutline` })} />
       </View>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
         <View style={{ flex: 1 }}>
           <AppText variant="caption" color="textSecondary">
-            From
+            Från
           </AppText>
           <AppText variant="heading">{formatPrice(fromPrice)}</AppText>
         </View>
-        <Button title="Book appointment" onPress={() => book()} style={{ flex: 1.6 }} />
+        <Button title="Boka tid" onPress={() => book()} style={{ flex: 1.6 }} />
       </View>
     </View>
   );

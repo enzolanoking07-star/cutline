@@ -19,7 +19,7 @@ import { colors, radius, spacing, typography } from '@/theme';
 import type { Barber, BarberService, WorkingHours } from '@/types/models';
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const DAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_NAME = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'];
 
 type DayRow = { open: boolean; start: string; end: string };
 
@@ -66,7 +66,7 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
       if (err) hourErrors[`h${d}`] = err;
     });
     setErrors({ ...p.errors, ...hourErrors });
-    if (!p.valid || Object.keys(hourErrors).length) return notify('Please check the highlighted fields');
+    if (!p.valid || Object.keys(hourErrors).length) return notify('Kontrollera de markerade fälten');
 
     setSaving(true);
     try {
@@ -82,9 +82,9 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
       });
       await api.setWorkingHours(barber.id, workingHours);
       onSaved();
-      notify('Profile saved');
+      notify('Profilen är sparad');
     } catch (e) {
-      notify('Could not save', (e as Error).message);
+      notify('Kunde inte spara', (e as Error).message);
     } finally {
       setSaving(false);
     }
@@ -94,24 +94,24 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
     <Screen
       footer={
         <View style={styles.footer}>
-          <Button title="Save changes" onPress={save} loading={saving} fullWidth />
+          <Button title="Spara ändringar" onPress={save} loading={saving} fullWidth />
         </View>
       }
     >
       <View style={styles.titleRow}>
-        <AppText variant="title">My profile</AppText>
-        <Button title="Preview" variant="secondary" size="sm" icon="eye-outline" onPress={() => router.push(`/barber/${barber.id}`)} />
+        <AppText variant="title">Min profil</AppText>
+        <Button title="Förhandsvisa" variant="secondary" size="sm" icon="eye-outline" onPress={() => router.push(`/barber/${barber.id}`)} />
       </View>
 
       <View style={styles.photo}>
         <AvatarEditor uri={barber.avatarUrl || undefined} name={barber.displayName} onChange={(img) => api.setBarberImage(barber.id, 'avatar', img).then(onSaved)} />
       </View>
 
-      <Section title="Cover photo" subtitle="Shown at the top of your profile and in search results. Landscape (16:9).">
+      <Section title="Omslagsbild" subtitle="Visas överst på din profil och i sökresultaten. Liggande format (16:9).">
         <CoverEditor uri={barber.coverUrl || undefined} onChange={(img) => api.setBarberImage(barber.id, 'cover', img).then(onSaved)} />
       </Section>
 
-      <Section title="Portfolio" subtitle="Show your best work. Photos are cropped square and resized before upload.">
+      <Section title="Portfolio" subtitle="Visa upp ditt bästa arbete. Bilderna beskärs kvadratiskt och förminskas före uppladdning.">
         <PortfolioEditor
           items={barber.portfolio}
           onAdd={(img) => api.addPortfolioPhoto(barber.id, img).then(onSaved)}
@@ -119,20 +119,20 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
         />
       </Section>
 
-      <Section title="About you">
-        <TextField label="Display name" value={form.displayName} onChangeText={set('displayName')} error={errors.displayName} maxLength={LIMITS.nameMax} />
-        <TextField label="Biography" value={form.bio} onChangeText={set('bio')} multiline error={errors.bio} hint={`${form.bio.length}/${LIMITS.bioMax}`} maxLength={LIMITS.bioMax} />
-        <TextField label="Years of experience" value={form.years} onChangeText={set('years')} keyboardType="number-pad" error={errors.years} maxLength={2} />
-        <TextField label="Specialties" value={form.specialties} onChangeText={set('specialties')} hint={`Comma separated, up to ${LIMITS.specialtiesMax}`} />
+      <Section title="Om dig">
+        <TextField label="Visningsnamn" value={form.displayName} onChangeText={set('displayName')} error={errors.displayName} maxLength={LIMITS.nameMax} />
+        <TextField label="Om mig" value={form.bio} onChangeText={set('bio')} multiline error={errors.bio} hint={`${form.bio.length}/${LIMITS.bioMax}`} maxLength={LIMITS.bioMax} />
+        <TextField label="Års erfarenhet" value={form.years} onChangeText={set('years')} keyboardType="number-pad" error={errors.years} maxLength={2} />
+        <TextField label="Specialiteter" value={form.specialties} onChangeText={set('specialties')} hint={`Separera med kommatecken, högst ${LIMITS.specialtiesMax}`} />
       </Section>
 
-      <Section title="Location">
-        <TextField label="Street address" value={form.address} onChangeText={set('address')} error={errors.address} maxLength={LIMITS.addressMax} />
-        <TextField label="Area / neighbourhood" value={form.area} onChangeText={set('area')} error={errors.area} maxLength={60} />
+      <Section title="Plats">
+        <TextField label="Gatuadress" value={form.address} onChangeText={set('address')} error={errors.address} maxLength={LIMITS.addressMax} />
+        <TextField label="Område / stadsdel" value={form.area} onChangeText={set('area')} error={errors.area} maxLength={60} />
         <ShopLocation location={barber.location} onChange={(p) => api.updateBarberProfile(barber.id, { location: p }).then(onSaved)} />
       </Section>
 
-      <Section title="Services & prices">
+      <Section title="Tjänster och priser">
         {services.map((s) => (
           <ServiceRow key={s.id} service={s} trailing="book" onPress={() => setEditing(s)} />
         ))}
@@ -148,11 +148,11 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
             }}
           />
         ) : (
-          <Button title="Add service" variant="secondary" icon="add" onPress={() => setEditing('new')} />
+          <Button title="Lägg till tjänst" variant="secondary" icon="add" onPress={() => setEditing('new')} />
         )}
       </Section>
 
-      <Section title="Working hours" subtitle="Customers can only book inside these hours.">
+      <Section title="Arbetstider" subtitle="Kunder kan bara boka inom de här tiderna.">
         <Card padded={false}>
           {WEEK.map((d, i) => {
             const r = hours[d];
@@ -165,19 +165,19 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
                   trackColor={{ true: colors.text, false: colors.surfaceHigh }}
                   thumbColor={r.open ? colors.background : colors.textMuted}
                   {...(Platform.OS === 'web' ? ({ activeThumbColor: colors.background } as object) : null)}
-                  accessibilityLabel={`${DAY_NAME[d]} open`}
+                  accessibilityLabel={`${DAY_NAME[d]} öppet`}
                 />
                 <AppText style={{ width: 92 }} color={r.open ? 'text' : 'textMuted'}>
                   {DAY_NAME[d]}
                 </AppText>
                 {r.open ? (
                   <View style={styles.times}>
-                    <TimeInput value={r.start} onChange={(start) => update({ start })} label={`${DAY_NAME[d]} opening`} />
+                    <TimeInput value={r.start} onChange={(start) => update({ start })} label={`${DAY_NAME[d]} öppnar`} />
                     <AppText color="textMuted">–</AppText>
-                    <TimeInput value={r.end} onChange={(end) => update({ end })} label={`${DAY_NAME[d]} closing`} />
+                    <TimeInput value={r.end} onChange={(end) => update({ end })} label={`${DAY_NAME[d]} stänger`} />
                   </View>
                 ) : (
-                  <AppText color="textMuted">Closed</AppText>
+                  <AppText color="textMuted">Stängt</AppText>
                 )}
                 {errors[`h${d}`] && <Ionicons name="alert-circle" size={18} color={colors.danger} />}
               </View>
@@ -186,23 +186,23 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
         </Card>
       </Section>
 
-      <Section title="Notifications">
+      <Section title="Notiser">
         <Card>
           <PushToggle />
         </Card>
         <ListGroup>
-          <ListRow icon="notifications-outline" label="All notifications" onPress={() => router.push('/notifications')} />
-          <ListRow icon="star-outline" label="Reviews and replies" last onPress={() => router.push('/my-reviews')} />
+          <ListRow icon="notifications-outline" label="Alla notiser" onPress={() => router.push('/notifications')} />
+          <ListRow icon="star-outline" label="Recensioner och svar" last onPress={() => router.push('/my-reviews')} />
         </ListGroup>
       </Section>
 
-      <Section title="Account">
+      <Section title="Konto">
         <ListGroup>
           <PayoutsRow barberId={barber.id} />
           <IdentityRow verified={!!barber.identityVerified} />
           <ListRow
             icon="log-out-outline"
-            label="Sign out"
+            label="Logga ut"
             last
             onPress={() => {
               onSignOut();
@@ -237,22 +237,22 @@ function ServiceEditor({ barberId, service, onCancel, onSaved }: { barberId: str
   return (
     <Card style={{ gap: spacing.md, borderColor: colors.borderStrong }}>
       <View style={styles.titleRow}>
-        <AppText variant="heading">{service ? 'Edit service' : 'New service'}</AppText>
-        <IconButton name="close" label="Close" size={32} onPress={onCancel} />
+        <AppText variant="heading">{service ? 'Redigera tjänst' : 'Ny tjänst'}</AppText>
+        <IconButton name="close" label="Stäng" size={32} onPress={onCancel} />
       </View>
-      <TextField label="Name" value={name} onChangeText={(t) => { setName(t); setErrors({}); }} error={errors.name} placeholder="e.g. Skin fade" maxLength={LIMITS.serviceNameMax} />
+      <TextField label="Namn" value={name} onChangeText={(t) => { setName(t); setErrors({}); }} error={errors.name} placeholder="t.ex. Skin fade" maxLength={LIMITS.serviceNameMax} />
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <View style={{ flex: 1 }}>
-          <TextField label="Minutes" value={duration} onChangeText={(t) => { setDuration(t); setErrors({}); }} keyboardType="number-pad" error={errors.duration} maxLength={3} />
+          <TextField label="Minuter" value={duration} onChangeText={(t) => { setDuration(t); setErrors({}); }} keyboardType="number-pad" error={errors.duration} maxLength={3} />
         </View>
         <View style={{ flex: 1 }}>
-          <TextField label="Price (kr)" value={price} onChangeText={(t) => { setPrice(t); setErrors({}); }} keyboardType="decimal-pad" error={errors.price} maxLength={6} />
+          <TextField label="Pris (kr)" value={price} onChangeText={(t) => { setPrice(t); setErrors({}); }} keyboardType="decimal-pad" error={errors.price} maxLength={6} />
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         {service && (
           <Button
-            title="Remove"
+            title="Ta bort"
             variant="danger"
             onPress={async () => {
               await api.removeService(barberId, service.id);
@@ -261,7 +261,7 @@ function ServiceEditor({ barberId, service, onCancel, onSaved }: { barberId: str
             style={{ flex: 1 }}
           />
         )}
-        <Button title="Save service" onPress={submit} loading={busy} style={{ flex: 2 }} />
+        <Button title="Spara tjänst" onPress={submit} loading={busy} style={{ flex: 2 }} />
       </View>
     </Card>
   );

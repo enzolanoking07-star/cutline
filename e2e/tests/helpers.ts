@@ -52,20 +52,20 @@ export const PASSWORD = 'demo1234';
 
 /** Signs in through the guest flow (demo data lives in memory, so never reload mid-test). */
 export async function signIn(page: Page, email: string) {
-  await tap(page, 'Bookings');
-  await tap(page, 'Sign in');
-  await fill(page, 'Email', email);
-  await fill(page, 'Password', PASSWORD);
-  await tap(page, 'Sign in', { wait: 1800 });
+  await tap(page, 'Bokningar');
+  await tap(page, 'Logga in');
+  await fill(page, 'E-post', email);
+  await fill(page, 'Lösenord', PASSWORD);
+  await tap(page, 'Logga in', { wait: 1800 });
 }
 
-export async function signOutFromProfile(page: Page, tab: 'Profile' | 'My profile') {
+export async function signOutFromProfile(page: Page, tab: 'Profil' | 'Min profil') {
   await tap(page, tab, { wait: 1000 });
-  await tap(page, 'Sign out', { wait: 1500 });
+  await tap(page, 'Logga ut', { wait: 1500 });
 }
 
 export async function start(page: Page) {
   await page.goto('/');
-  await visible(page, 'Find a barber');
-  await tap(page, 'Find a barber', { wait: 1500 });
+  await visible(page, 'Hitta en frisör');
+  await tap(page, 'Hitta en frisör', { wait: 1500 });
 }

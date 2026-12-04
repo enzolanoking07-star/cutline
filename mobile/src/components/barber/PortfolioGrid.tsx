@@ -9,7 +9,7 @@ export function PortfolioGrid({ items, max = 6 }: { items: PortfolioItem[]; max?
     <View style={styles.grid}>
       {items.slice(0, max).map((p) => (
         <View key={p.id} style={styles.cell}>
-          <RemoteImage uri={p.imageUrl} style={styles.img} accessibilityLabel={p.caption ?? 'Portfolio photo'} />
+          <RemoteImage uri={p.imageUrl} style={styles.img} accessibilityLabel={p.caption ?? 'Portfoliobild'} />
         </View>
       ))}
     </View>

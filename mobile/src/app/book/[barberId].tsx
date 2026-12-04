@@ -27,10 +27,10 @@ export default function BookAppointmentScreen() {
   const session = useSession();
   if (session.status !== 'signedIn') {
     const back = `/book/${encodeURIComponent(barberId)}${serviceId ? `?serviceId=${encodeURIComponent(serviceId)}` : ''}`;
-    return <SignInPrompt title="Sign in to book" message="Create a free account or sign in to request this appointment." redirect={back} />;
+    return <SignInPrompt title="Logga in för att boka" message="Skapa ett gratis konto eller logga in för att skicka förfrågan." redirect={back} />;
   }
   if (session.role !== 'customer') {
-    return <EmptyState icon="person-outline" title="Customer accounts only" message="Bookings are made from a customer account." actionLabel="Go back" onAction={() => router.back()} />;
+    return <EmptyState icon="person-outline" title="Endast för kundkonton" message="Bokningar görs från ett kundkonto." actionLabel="Gå tillbaka" onAction={() => router.back()} />;
   }
   return <BookAppointment />;
 }
@@ -74,7 +74,7 @@ function BookAppointment() {
       invalidate();
       setConfirmed(booking);
     } catch (e) {
-      setError(e instanceof DataSourceError ? e.message : 'Could not create booking. Please try again.');
+      setError(e instanceof DataSourceError ? e.message : 'Kunde inte skapa bokningen. Försök igen.');
       setSlot(undefined);
       setSlotsVersion((v) => v + 1);
     } finally {
@@ -83,7 +83,7 @@ function BookAppointment() {
   }
 
   if (loading) return <ActivityIndicator color={colors.text} style={{ flex: 1, backgroundColor: colors.background }} />;
-  if (!barber) return <EmptyState icon="alert-circle-outline" title="Barber not found" actionLabel="Go back" onAction={() => router.back()} />;
+  if (!barber) return <EmptyState icon="alert-circle-outline" title="Frisören hittades inte" actionLabel="Gå tillbaka" onAction={() => router.back()} />;
 
   if (confirmed) {
     return (
@@ -93,21 +93,21 @@ function BookAppointment() {
         </Animated.View>
         <Animated.View entering={FadeIn.delay(200)} style={{ alignItems: 'center', gap: spacing.sm }}>
           <AppText variant="title" align="center">
-            Request sent
+            Förfrågan skickad
           </AppText>
           <AppText color="textSecondary" align="center">
             {barber.displayName} will confirm shortly. Your time is held while you wait.
           </AppText>
         </Animated.View>
         <Card style={{ alignSelf: 'stretch', gap: spacing.sm }}>
-          <SummaryLine label="Service" value={confirmed.serviceName} />
-          <SummaryLine label="When" value={`${formatShortDate(confirmed.startsAt)} · ${formatTime(confirmed.startsAt)}`} />
-          <SummaryLine label="Where" value={`${barber.address}, ${barber.area}`} />
-          <SummaryLine label="Price" value={formatPrice(confirmed.priceMinor)} />
+          <SummaryLine label="Tjänst" value={confirmed.serviceName} />
+          <SummaryLine label="När" value={`${formatShortDate(confirmed.startsAt)} · ${formatTime(confirmed.startsAt)}`} />
+          <SummaryLine label="Var" value={`${barber.address}, ${barber.area}`} />
+          <SummaryLine label="Pris" value={formatPrice(confirmed.priceMinor)} />
         </Card>
         <View style={{ alignSelf: 'stretch', gap: spacing.md }}>
-          <Button title="View my bookings" onPress={() => router.replace('/bookings')} />
-          <Button title="Back to home" variant="ghost" onPress={() => router.replace('/home')} />
+          <Button title="Visa mina bokningar" onPress={() => router.replace('/bookings')} />
+          <Button title="Till startsidan" variant="ghost" onPress={() => router.replace('/home')} />
         </View>
       </View>
     );
@@ -126,7 +126,7 @@ function BookAppointment() {
           </View>
         </View>
 
-        <Step n={1} title="Choose a service" />
+        <Step n={1} title="Välj tjänst" />
         <View style={[styles.pad, { gap: spacing.sm }]}>
           {services.map((s) => (
             <ServiceRow
@@ -141,7 +141,7 @@ function BookAppointment() {
           ))}
         </View>
 
-        <Step n={2} title="Pick a date" disabled={!service} />
+        <Step n={2} title="Välj datum" disabled={!service} />
         <DateStrip
           days={days}
           selected={date}
@@ -152,14 +152,14 @@ function BookAppointment() {
           }}
         />
 
-        <Step n={3} title="Pick a time" disabled={!service} />
+        <Step n={3} title="Välj tid" disabled={!service} />
         <View style={styles.pad}>
           {!service ? (
-            <AppText color="textMuted">Select a service to see available times.</AppText>
+            <AppText color="textMuted">Välj en tjänst för att se lediga tider.</AppText>
           ) : slotsLoading ? (
             <ActivityIndicator color={colors.text} />
           ) : !slots || slots.filter((s) => s.available).length === 0 ? (
-            <AppText color="textMuted">{openDays.has(date.getDay()) ? 'Fully booked on this day. Try another date.' : 'Closed on this day.'}</AppText>
+            <AppText color="textMuted">{openDays.has(date.getDay()) ? 'Fullbokat den här dagen. Prova ett annat datum.' : 'Stängt den här dagen.'}</AppText>
           ) : (
             <TimeSlotGrid slots={slots} selected={slot} onSelect={(s) => setSlot(s.startsAt)} />
           )}
@@ -170,11 +170,11 @@ function BookAppointment() {
           )}
         </View>
 
-        <Step n={4} title="Note to barber (optional)" />
+        <Step n={4} title="Meddelande till frisören (valfritt)" />
         <View style={styles.pad}>
           <TextField
-            label="Note"
-            placeholder="e.g. Skin fade, keep length on top"
+            label="Meddelande"
+            placeholder="t.ex. skin fade, behåll längden ovanpå"
             value={note}
             onChangeText={(t) => setNote(t.slice(0, NOTE_MAX))}
             multiline
@@ -189,12 +189,12 @@ function BookAppointment() {
                 Summary
               </AppText>
               <SummaryLine label={service.name} value={formatPrice(service.priceMinor)} />
-              <SummaryLine label="Duration" value={formatDuration(service.durationMinutes)} />
-              <SummaryLine label="Time" value={`${formatShortDate(slot)} · ${formatTime(slot)}`} />
+              <SummaryLine label="Längd" value={formatDuration(service.durationMinutes)} />
+              <SummaryLine label="Tid" value={`${formatShortDate(slot)} · ${formatTime(slot)}`} />
               <Divider spacing={spacing.sm} />
-              <SummaryLine label="Total" value={formatPrice(service.priceMinor)} strong />
+              <SummaryLine label="Totalt" value={formatPrice(service.priceMinor)} strong />
               <AppText variant="caption" color="textMuted">
-                Pay the barber at your appointment. In-app card payments are coming soon. Free cancellation up to {FREE_CANCELLATION_HOURS} h before.
+                Betala frisören på plats. Kortbetalning i appen kommer snart. Kostnadsfri avbokning upp till {FREE_CANCELLATION_HOURS} h innan.
               </AppText>
             </Card>
           </View>
@@ -203,7 +203,7 @@ function BookAppointment() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
         <Button
-          title={service && slot ? `Request ${formatTime(slot)} · ${formatPrice(service.priceMinor)}` : 'Select service and time'}
+          title={service && slot ? `Skicka förfrågan ${formatTime(slot)} · ${formatPrice(service.priceMinor)}` : 'Välj tjänst och tid'}
           disabled={!service || !slot}
           loading={submitting}
           onPress={submit}

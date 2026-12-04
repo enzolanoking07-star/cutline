@@ -7,7 +7,7 @@ import { colors, radius } from '@/theme';
 
 export function NotificationBell() {
   const { unread } = useNotifications();
-  const label = unread ? `Notifications, ${unread} unread` : 'Notifications';
+  const label = unread ? `Notiser, ${unread} olästa` : 'Notiser';
   return (
     <PressableScale onPress={() => router.push('/notifications')} accessibilityLabel={label} style={styles.btn}>
       <Ionicons name="notifications-outline" size={20} color={colors.text} />

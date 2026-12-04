@@ -33,24 +33,24 @@ export default function BarberSchedule() {
   return (
     <Screen refreshing={loading && !!data} onRefresh={reload}>
       <View style={{ gap: spacing.lg, paddingTop: spacing.md }}>
-        <AppText variant="title">Bookings</AppText>
+        <AppText variant="title">Bokningar</AppText>
         <Segmented<Tab>
           value={tab}
           onChange={setTab}
           options={[
-            { key: 'requests', label: 'Requests', count: groups.requests.length },
-            { key: 'upcoming', label: 'Upcoming', count: groups.upcoming.length },
-            { key: 'past', label: 'Past' },
+            { key: 'requests', label: 'Förfrågningar', count: groups.requests.length },
+            { key: 'upcoming', label: 'Kommande', count: groups.upcoming.length },
+            { key: 'past', label: 'Tidigare' },
           ]}
         />
         {loading && !data ? (
           <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
         ) : error && !data ? (
-          <EmptyState icon="cloud-offline-outline" title="Couldn't load bookings" message={error.message} actionLabel="Try again" onAction={reload} />
+          <EmptyState icon="cloud-offline-outline" title="Kunde inte hämta bokningarna" message={error.message} actionLabel="Försök igen" onAction={reload} />
         ) : list.length === 0 ? (
           <EmptyState
             icon={tab === 'requests' ? 'mail-open-outline' : 'calendar-clear-outline'}
-            title={tab === 'requests' ? 'No pending requests' : tab === 'upcoming' ? 'No upcoming appointments' : 'No past bookings'}
+            title={tab === 'requests' ? 'Inga obesvarade förfrågningar' : tab === 'upcoming' ? 'Inga kommande tider' : 'Inga tidigare bokningar'}
           />
         ) : (
           list.map((b) => <BookingCard key={b.id} booking={b} counterpartName={b.customerName} actions={actionsFor(b)} />)

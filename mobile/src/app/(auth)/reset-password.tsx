@@ -24,19 +24,19 @@ export default function ResetPassword() {
     try {
       await finish(await auth.resetPassword(email, code, password));
     } catch (e) {
-      setError(e instanceof AuthError ? e.message : 'Something went wrong. Please try again.');
+      setError(e instanceof AuthError ? e.message : 'Något gick fel. Försök igen.');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <AuthForm title="New password" subtitle={`If an account exists for ${email}, we sent it a 6-digit code.`}>
+    <AuthForm title="Nytt lösenord" subtitle={`Om det finns ett konto för ${email} har vi skickat en sexsiffrig kod dit.`}>
       {error && <FormMessage>{error}</FormMessage>}
-      {auth.demoCode && <FormMessage tone="info">Demo mode: the code is {auth.demoCode}</FormMessage>}
+      {auth.demoCode && <FormMessage tone="info">Demoläge: koden är {auth.demoCode}</FormMessage>}
       <CodeField value={code} onChange={setCode} error={errors.code} />
-      <TextField label="New password" value={password} onChangeText={setPassword} error={errors.password} hint="At least 8 characters, letters and numbers" secureTextEntry autoComplete="new-password" textContentType="newPassword" />
-      <Button title="Save and sign in" onPress={submit} loading={busy} size="lg" />
+      <TextField label="Nytt lösenord" value={password} onChangeText={setPassword} error={errors.password} hint="Minst 8 tecken, bokstäver och siffror" secureTextEntry autoComplete="new-password" textContentType="newPassword" />
+      <Button title="Spara och logga in" onPress={submit} loading={busy} size="lg" />
     </AuthForm>
   );
 }

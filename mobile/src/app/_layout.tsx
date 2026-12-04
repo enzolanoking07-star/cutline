@@ -37,14 +37,14 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="barber-onboarding" options={{ headerShown: true, title: '', headerBackVisible: false, headerLeft: () => null, gestureEnabled: false }} />
             <Stack.Screen name="admin-notice" options={{ animation: 'fade' }} />
-            <Stack.Screen name="location" options={{ headerShown: true, title: 'Search location', presentation: 'modal', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="review/[bookingId]" options={{ headerShown: true, title: 'Leave a review', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="my-reviews" options={{ headerShown: true, title: 'Reviews', headerBackTitle: 'Back' }} />
-            <Stack.Screen name="report" options={{ headerShown: true, title: 'Report', presentation: 'modal', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="location" options={{ headerShown: true, title: 'Välj plats', presentation: 'modal', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notiser', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="review/[bookingId]" options={{ headerShown: true, title: 'Lämna en recension', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="my-reviews" options={{ headerShown: true, title: 'Recensioner', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="report" options={{ headerShown: true, title: 'Anmäl', presentation: 'modal', headerBackTitle: 'Tillbaka' }} />
             <Stack.Screen name="verify" options={{ animation: 'fade' }} />
             <Stack.Screen name="barber/[id]" />
-            <Stack.Screen name="book/[barberId]" options={{ headerShown: true, title: 'Book appointment', headerBackTitle: 'Back' }} />
+            <Stack.Screen name="book/[barberId]" options={{ headerShown: true, title: 'Boka tid', headerBackTitle: 'Tillbaka' }} />
           </Stack>
         </ThemeProvider>
       </LocationProvider>

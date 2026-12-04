@@ -64,17 +64,17 @@ const mapNotification = (r: NotificationRow): AppNotification => ({
 function toStorageError(e: { message?: string; statusCode?: string | number } | null): DataSourceError {
   const msg = (e?.message ?? '').toLowerCase();
   if (String(e?.statusCode) === '413' || msg.includes('too large') || msg.includes('exceeded the maximum')) {
-    return new DataSourceError('invalid_input', 'This photo is too large. Please choose a smaller one.');
+    return new DataSourceError('invalid_input', 'Bilden är för stor. Välj en mindre.');
   }
-  if (msg.includes('mime') || msg.includes('not supported')) return new DataSourceError('invalid_input', 'Only JPEG, PNG or WebP photos can be uploaded.');
-  if (msg.includes('network') || msg.includes('fetch')) return new DataSourceError('network', 'No connection. Check your internet and try again.');
-  return new DataSourceError('unknown', 'The photo could not be uploaded. Please try again.');
+  if (msg.includes('mime') || msg.includes('not supported')) return new DataSourceError('invalid_input', 'Bara JPEG-, PNG- och WebP-bilder kan laddas upp.');
+  if (msg.includes('network') || msg.includes('fetch')) return new DataSourceError('network', 'Ingen anslutning. Kontrollera internet och försök igen.');
+  return new DataSourceError('unknown', 'Bilden kunde inte laddas upp. Försök igen.');
 }
 
 /** Unwraps a Supabase response, converting errors to DataSourceError. */
 function unwrap<T>(res: { data: T | null; error: unknown }): T {
   if (res.error) throw toDataSourceError(res.error);
-  if (res.data == null) throw new DataSourceError('not_found', 'Not found.');
+  if (res.data == null) throw new DataSourceError('not_found', 'Hittades inte.');
   return res.data;
 }
 
@@ -88,7 +88,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
 
   async function requireUser() {
     const { data, error } = await db.auth.getUser();
-    if (error || !data.user) throw new DataSourceError('not_authenticated', 'Please sign in to continue.');
+    if (error || !data.user) throw new DataSourceError('not_authenticated', 'Logga in för att fortsätta.');
     return data.user;
   }
 
@@ -101,7 +101,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       const body = await ctx?.json?.().catch(() => undefined);
       throw toDataSourceError({ message: body?.error ?? 'unknown' });
     }
-    if (!data?.url || !/^https:\/\//.test(data.url)) throw new DataSourceError('unknown', 'Something went wrong. Please try again.');
+    if (!data?.url || !/^https:\/\//.test(data.url)) throw new DataSourceError('unknown', 'Något gick fel. Försök igen.');
     return data.url;
   }
 
@@ -109,7 +109,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
   async function upload(kind: MediaKind, image: LocalImage, bucket: string = MEDIA_RULES[kind].bucket) {
     const user = await requireUser();
     if (image.mimeType !== 'image/jpeg' || image.sizeBytes > MEDIA_RULES[kind].maxBytes) {
-      throw new DataSourceError('invalid_input', 'This photo is too large. Please choose a smaller one.');
+      throw new DataSourceError('invalid_input', 'Bilden är för stor. Välj en mindre.');
     }
     const path = storagePath(user.id, kind);
     const { error } = await db.storage
@@ -221,7 +221,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       if (patch.city !== undefined) row.city = patch.city || null;
       const res = await db.from('profiles').update(row).eq('id', user.id).select('*').maybeSingle();
       if (res.error) throw toDataSourceError(res.error);
-      if (!res.data) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+      if (!res.data) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
       return mapProfile(res.data as ProfileRow, user.email ?? '');
     },
 
@@ -291,7 +291,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       const res = await db.from('barbers').update(row).eq('id', barberId).select(BARBER_SELECT).maybeSingle();
       if (res.error) throw toDataSourceError(res.error);
       // RLS filters rows you do not own: zero rows updated means not allowed.
-      if (!res.data) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+      if (!res.data) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
       return mapBarber(res.data as BarberRow);
     },
 
@@ -307,7 +307,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
         ? await db.from('barber_services').update(fields).eq('id', s.id).eq('barber_id', barberId).select('*').maybeSingle()
         : await db.from('barber_services').insert({ ...fields, barber_id: barberId }).select('*').single();
       if (res.error) throw toDataSourceError(res.error);
-      if (!res.data) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+      if (!res.data) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
       return mapService(res.data as ServiceRow);
     },
 
@@ -315,7 +315,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       // Soft delete: historical bookings keep referencing the service.
       const res = await db.from('barber_services').update({ is_active: false }).eq('id', serviceId).eq('barber_id', barberId).select('id');
       if (res.error) throw toDataSourceError(res.error);
-      if (!res.data?.length) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+      if (!res.data?.length) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
     },
 
     async setWorkingHours(barberId, hours) {
@@ -360,7 +360,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       const res = await db.from('barber_portfolio').delete().eq('id', itemId).eq('barber_id', barberId).select('image_url');
       if (res.error) throw toDataSourceError(res.error);
       const rows = (res.data ?? []) as { image_url: string }[];
-      if (!rows.length) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+      if (!rows.length) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
       removeQuietly('portfolio', ownStoragePath(rows[0].image_url, 'portfolio', user.id));
     },
 
@@ -404,7 +404,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
         throw toDataSourceError({ message: body?.error ?? 'unknown' });
       }
       if (!data?.clientSecret || !/^pi_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/.test(data.clientSecret) || typeof data.amountMinor !== 'number') {
-        throw new DataSourceError('unknown', 'Something went wrong. Please try again.');
+        throw new DataSourceError('unknown', 'Något gick fel. Försök igen.');
       }
       return { clientSecret: data.clientSecret, amountMinor: data.amountMinor };
     },

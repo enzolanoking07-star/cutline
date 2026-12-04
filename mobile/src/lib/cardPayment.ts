@@ -15,7 +15,7 @@ export type CardPaymentResult =
 let initialised = false;
 
 export async function payWithCard(clientSecret: string): Promise<CardPaymentResult> {
-  if (!stripePublishableKey) return { status: 'unavailable', message: 'Card payments are not configured in this build.' };
+  if (!stripePublishableKey) return { status: 'unavailable', message: 'Kortbetalning är inte inställd i den här versionen.' };
   if (!initialised) {
     await initStripe({ publishableKey: stripePublishableKey, urlScheme: 'cutline' });
     initialised = true;

@@ -14,10 +14,10 @@ export default function LocationPicker() {
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <AppText color="textSecondary">Distances and “Nearest” are measured from here. Your location is never saved on our servers.</AppText>
+      <AppText color="textSecondary">Avstånd och ”Närmast” räknas härifrån. Din position sparas aldrig på våra servrar.</AppText>
 
       <Button
-        title={loc.source === 'device' ? 'Update my location' : 'Use my current location'}
+        title={loc.source === 'device' ? 'Uppdatera min position' : 'Använd min nuvarande position'}
         icon="navigate"
         loading={loc.locating}
         onPress={async () => {
@@ -26,15 +26,15 @@ export default function LocationPicker() {
       />
       {loc.problem === 'denied' && (
         <View style={{ gap: spacing.sm }}>
-          <FormMessage>Location access is off. You can turn it on in Settings, or pick an area below.</FormMessage>
-          {Platform.OS !== 'web' && <Button title="Open Settings" variant="ghost" size="sm" onPress={() => Linking.openSettings()} />}
+          <FormMessage>Platsåtkomst är avstängd. Du kan slå på den i Inställningar eller välja ett område nedan.</FormMessage>
+          {Platform.OS !== 'web' && <Button title="Öppna Inställningar" variant="ghost" size="sm" onPress={() => Linking.openSettings()} />}
         </View>
       )}
-      {loc.problem === 'unavailable' && <FormMessage>We couldn&apos;t find your location right now. Pick an area below or try again.</FormMessage>}
+      {loc.problem === 'unavailable' && <FormMessage>Vi kunde inte hitta din position just nu. Välj ett område nedan eller försök igen.</FormMessage>}
 
       <View style={{ gap: spacing.sm }}>
         <AppText variant="label" color="textSecondary">
-          Or choose an area
+          Eller välj ett område
         </AppText>
         <View style={styles.list}>
           {AREAS.map((a, i) => {

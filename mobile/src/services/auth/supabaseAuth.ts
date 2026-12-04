@@ -3,7 +3,7 @@ import { AuthError, AuthService, AuthUser } from './authService';
 
 /**
  * Supabase Auth: email + password, with 6-digit email codes (OTP) for sign-up
- * verification and password reset. Requires the "Confirm signup" and "Reset password"
+ * verification and password reset. Requires the "Confirm signup" and "Återställ lösenord"
  * email templates to include {{ .Token }} (see supabase/README.md).
  */
 const toUser = (u: User): AuthUser => ({ id: u.id, email: u.email ?? '' });
@@ -14,27 +14,27 @@ export function toAuthError(e: unknown): AuthError {
   const msg = (err.message ?? '').toLowerCase();
   const code = err.code ?? '';
   if (code === 'invalid_credentials' || msg.includes('invalid login credentials')) {
-    return new AuthError('invalid_credentials', 'Wrong email or password.');
+    return new AuthError('invalid_credentials', 'Fel e-post eller lösenord.');
   }
   if (code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
-    return new AuthError('email_not_verified', 'Please verify your email first.');
+    return new AuthError('email_not_verified', 'Verifiera din e-post först.');
   }
   if (code === 'user_already_exists' || code === 'email_exists' || msg.includes('already registered')) {
-    return new AuthError('email_taken', 'An account with this email already exists.');
+    return new AuthError('email_taken', 'Det finns redan ett konto med den här e-posten.');
   }
   if (code === 'otp_expired' || msg.includes('token has expired') || msg.includes('invalid')) {
-    return new AuthError('invalid_code', 'That code is not valid or has expired. Request a new one.');
+    return new AuthError('invalid_code', 'Koden är ogiltig eller har gått ut. Begär en ny.');
   }
   if (code === 'weak_password' || msg.includes('password should')) {
-    return new AuthError('weak_password', 'Choose a stronger password (at least 8 characters, letters and numbers).');
+    return new AuthError('weak_password', 'Välj ett starkare lösenord (minst 8 tecken, bokstäver och siffror).');
   }
   if (err.status === 429 || code === 'over_email_send_rate_limit' || msg.includes('rate limit')) {
-    return new AuthError('rate_limited', 'Too many attempts. Please wait a minute and try again.');
+    return new AuthError('rate_limited', 'För många försök. Vänta en minut och försök igen.');
   }
   if (msg.includes('network') || msg.includes('fetch')) {
-    return new AuthError('network', 'No connection. Check your internet and try again.');
+    return new AuthError('network', 'Ingen anslutning. Kontrollera internet och försök igen.');
   }
-  return new AuthError('unknown', 'Something went wrong. Please try again.');
+  return new AuthError('unknown', 'Något gick fel. Försök igen.');
 }
 
 export function createSupabaseAuth(db: SupabaseClient): AuthService {
@@ -97,7 +97,7 @@ export function createSupabaseAuth(db: SupabaseClient): AuthService {
 
     async deleteAccount() {
       const { error } = await db.functions.invoke('delete-account', { method: 'POST' });
-      if (error) throw new AuthError('unknown', 'Your account could not be deleted. Please try again or contact support.');
+      if (error) throw new AuthError('unknown', 'Kontot kunde inte raderas. Försök igen eller kontakta supporten.');
       // The server session is gone; clear the local one.
       await db.auth.signOut({ scope: 'local' });
     },

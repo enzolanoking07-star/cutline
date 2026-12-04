@@ -11,7 +11,7 @@ interface Props {
   autoFocus?: boolean;
 }
 
-export function SearchBar({ value, onChangeText, placeholder = 'Search barbers, areas, styles', onPress, autoFocus }: Props) {
+export function SearchBar({ value, onChangeText, placeholder = 'Sök frisörer, områden, stilar', onPress, autoFocus }: Props) {
   const content = (
     <View style={styles.bar} pointerEvents={onPress ? 'none' : 'auto'}>
       <Ionicons name="search" size={18} color={colors.textSecondary} />
@@ -26,10 +26,10 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search barbers, 
         autoCorrect={false}
         maxLength={80}
         editable={!onPress}
-        accessibilityLabel="Search"
+        accessibilityLabel="Sök"
       />
       {!!value && !onPress && (
-        <Pressable onPress={() => onChangeText?.('')} hitSlop={10} accessibilityLabel="Clear search">
+        <Pressable onPress={() => onChangeText?.('')} hitSlop={10} accessibilityLabel="Rensa sökning">
           <Ionicons name="close-circle" size={18} color={colors.textMuted} />
         </Pressable>
       )}

@@ -10,7 +10,7 @@ interface Props {
   review: Review;
   /** Barber name shown above the reply. */
   barberName?: string;
-  /** Shows a "Report" link (signed-in users, not the author). */
+  /** Shows a "Anmäl" link (signed-in users, not the author). */
   onReport?: () => void;
   /** Extra content below the review, e.g. the barber's reply editor. */
   footer?: ReactNode;
@@ -26,7 +26,7 @@ export function ReviewItem({ review, barberName, onReport, footer }: Props) {
           <View style={styles.verified}>
             <Ionicons name="shield-checkmark" size={12} color={colors.success} />
             <AppText variant="caption" color="textMuted">
-              Verified booking · {formatShortDate(review.createdAt)}
+              Verifierad bokning · {formatShortDate(review.createdAt)}
             </AppText>
           </View>
         </View>
@@ -36,7 +36,7 @@ export function ReviewItem({ review, barberName, onReport, footer }: Props) {
       {review.reply ? (
         <View style={styles.reply}>
           <AppText variant="caption" style={{ fontWeight: '600' }}>
-            Reply from {barberName ?? 'the barber'}
+            Reply from {barberName ?? 'frisören'}
           </AppText>
           <AppText variant="caption" color="textSecondary">
             {review.reply}
@@ -45,9 +45,9 @@ export function ReviewItem({ review, barberName, onReport, footer }: Props) {
       ) : null}
       {footer}
       {onReport && (
-        <PressableScale onPress={onReport} accessibilityLabel={`Report review by ${review.customerName}`} style={{ alignSelf: 'flex-start' }}>
+        <PressableScale onPress={onReport} accessibilityLabel={`Anmäl recension av ${review.customerName}`} style={{ alignSelf: 'flex-start' }}>
           <AppText variant="caption" color="textMuted">
-            Report
+            Anmäl
           </AppText>
         </PressableScale>
       )}

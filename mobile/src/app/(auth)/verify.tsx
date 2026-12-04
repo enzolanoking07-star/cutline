@@ -32,7 +32,7 @@ export default function VerifyEmail() {
     try {
       await finish(await auth.verifyEmail(email, code));
     } catch (e) {
-      setError(e instanceof AuthError ? e.message : 'Something went wrong. Please try again.');
+      setError(e instanceof AuthError ? e.message : 'Något gick fel. Försök igen.');
     } finally {
       setBusy(false);
     }
@@ -42,28 +42,28 @@ export default function VerifyEmail() {
     setError(undefined);
     try {
       await auth.resendVerification(email);
-      setInfo('A new code is on its way.');
+      setInfo('En ny kod är på väg.');
       setWait(RESEND_SECONDS);
     } catch (e) {
-      setError(e instanceof AuthError ? e.message : 'Could not send a new code.');
+      setError(e instanceof AuthError ? e.message : 'Kunde inte skicka en ny kod.');
     }
   };
 
   return (
     <AuthForm
-      title="Check your email"
-      subtitle={`We sent a 6-digit code to ${email}. Enter it to verify your account.`}
+      title="Kolla din e-post"
+      subtitle={`Vi har skickat en sexsiffrig kod till ${email}. Ange den för att verifiera ditt konto.`}
       footer={
         <Pressable onPress={resend} disabled={wait > 0} accessibilityRole="button">
-          <AppText color={wait > 0 ? 'textMuted' : 'textSecondary'}>{wait > 0 ? `Resend code in ${wait} s` : 'Resend code'}</AppText>
+          <AppText color={wait > 0 ? 'textMuted' : 'textSecondary'}>{wait > 0 ? `Skicka igen om ${wait} s` : 'Skicka koden igen'}</AppText>
         </Pressable>
       }
     >
       {error && <FormMessage>{error}</FormMessage>}
       {info && !error && <FormMessage tone="info">{info}</FormMessage>}
-      {auth.demoCode && <FormMessage tone="info">Demo mode: the code is {auth.demoCode}</FormMessage>}
+      {auth.demoCode && <FormMessage tone="info">Demoläge: koden är {auth.demoCode}</FormMessage>}
       <CodeField value={code} onChange={setCode} />
-      <Button title="Verify" onPress={submit} loading={busy} size="lg" />
+      <Button title="Verifiera" onPress={submit} loading={busy} size="lg" />
     </AuthForm>
   );
 }

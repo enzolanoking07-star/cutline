@@ -30,7 +30,7 @@ const byBarber = (id: string) => bookings.filter((b) => b.barberId === id);
 
 function findBarber(id: string): Barber {
   const b = barbers.find((x) => x.id === id);
-  if (!b) throw new DataSourceError('not_found', 'Barber not found');
+  if (!b) throw new DataSourceError('not_found', 'Frisören hittades inte');
   return b;
 }
 
@@ -44,7 +44,7 @@ const myBarber = () => {
 function requireOwnBarber(barberId: string): Barber {
   mockSession.requireUser();
   const b = myBarber();
-  if (!b || b.id !== barberId) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+  if (!b || b.id !== barberId) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
   return b;
 }
 
@@ -58,7 +58,7 @@ function withBarber(bk: Booking): Booking {
 /** Demo mode keeps photos as data URIs in memory (nothing leaves the device). */
 function demoImageUrl(image: LocalImage, kind: keyof typeof MEDIA_RULES): string {
   if (image.mimeType !== 'image/jpeg' || image.sizeBytes > MEDIA_RULES[kind].maxBytes) {
-    throw new DataSourceError('invalid_input', 'This photo is too large. Please choose a smaller one.');
+    throw new DataSourceError('invalid_input', 'Bilden är för stor. Välj en mindre.');
   }
   return `data:image/jpeg;base64,${image.base64}`;
 }
@@ -115,7 +115,7 @@ function onBookingChange(bk: Booking) {
 
 function updateBooking(id: string, patch: Partial<Booking>): Booking {
   const i = bookings.findIndex((b) => b.id === id);
-  if (i < 0) throw new DataSourceError('not_found', 'Booking not found');
+  if (i < 0) throw new DataSourceError('not_found', 'Bokningen hittades inte');
   bookings[i] = { ...bookings[i], ...patch };
   if (patch.status) onBookingChange(bookings[i]);
   return clone(bookings[i]);
@@ -125,7 +125,7 @@ export const mockDataSource: DataSource = {
   async searchBarbers(f) {
     await delay();
     const q = f.query?.trim() ?? '';
-    if (q.length > 100) throw new DataSourceError('invalid_input', 'Please check your input.');
+    if (q.length > 100) throw new DataSourceError('invalid_input', 'Kontrollera dina uppgifter.');
     const near = f.near ?? DEFAULT_PLACE.location;
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
@@ -178,7 +178,7 @@ export const mockDataSource: DataSource = {
     await delay(120);
     const b = findBarber(barberId);
     const s = b.services.find((x) => x.id === serviceId);
-    if (!s) throw new DataSourceError('not_found', 'Service not found');
+    if (!s) throw new DataSourceError('not_found', 'Tjänsten hittades inte');
     return getSlotsForDay({ date, durationMinutes: s.durationMinutes, workingHours: b.workingHours, bookings: byBarber(barberId) });
   },
 
@@ -209,8 +209,8 @@ export const mockDataSource: DataSource = {
   async createBarberProfile(input) {
     await delay(300);
     const me = mockSession.requireUser();
-    if (me.role !== 'barber') throw new DataSourceError('forbidden', 'You are not allowed to do that.');
-    if (myBarber()) throw new DataSourceError('invalid_input', 'This already exists.');
+    if (me.role !== 'barber') throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
+    if (myBarber()) throw new DataSourceError('invalid_input', 'Det finns redan.');
     const b: Barber = {
       id: `b-new-${++seq}`,
       profileId: me.id,
@@ -247,19 +247,19 @@ export const mockDataSource: DataSource = {
   async createBooking({ barberId, serviceId, startsAt, note }) {
     await delay(350);
     const me = mockSession.requireUser();
-    if (me.role !== 'customer') throw new DataSourceError('forbidden', 'Only customer accounts can book.');
+    if (me.role !== 'customer') throw new DataSourceError('forbidden', 'Bara kundkonton kan boka.');
     const b = findBarber(barberId);
     const s = b.services.find((x) => x.id === serviceId && x.isActive);
-    if (!s) throw new DataSourceError('invalid_input', 'This service is no longer offered.');
+    if (!s) throw new DataSourceError('invalid_input', 'Tjänsten erbjuds inte längre.');
     const start = new Date(startsAt).getTime();
     const end = start + s.durationMinutes * 60_000;
     if (start < Date.now() + MIN_LEAD_TIME_MINUTES * 60_000) {
-      throw new DataSourceError('slot_unavailable', 'This time is too soon to book.');
+      throw new DataSourceError('slot_unavailable', 'Tiden ligger för nära i tid.');
     }
     const clash = byBarber(barberId).some(
       (x) => BLOCKING_STATUSES.includes(x.status) && overlaps(start, end, new Date(x.startsAt).getTime(), new Date(x.endsAt).getTime()),
     );
-    if (clash) throw new DataSourceError('slot_unavailable', 'Sorry, this time was just taken. Please pick another.');
+    if (clash) throw new DataSourceError('slot_unavailable', 'Tyvärr, tiden blev precis bokad. Välj en annan.');
 
     const booking: Booking = {
       id: `bk-${++seq}`,
@@ -284,13 +284,13 @@ export const mockDataSource: DataSource = {
   async cancelBooking(id, by) {
     await delay(250);
     const b = bookings.find((x) => x.id === id);
-    if (!b) throw new DataSourceError('not_found', 'Booking not found');
+    if (!b) throw new DataSourceError('not_found', 'Bokningen hittades inte');
     const me = mockSession.requireUser();
     if (by === 'customer' ? b.customerId !== me.id : myBarber()?.id !== b.barberId) {
-      throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+      throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
     }
     const check = canCancel(b, by);
-    if (!check.allowed) throw new DataSourceError('forbidden', check.reason ?? 'Cannot cancel');
+    if (!check.allowed) throw new DataSourceError('forbidden', check.reason ?? 'Kan inte avboka');
     return updateBooking(id, { status: by === 'customer' ? 'cancelled_by_customer' : 'cancelled_by_barber' });
   },
 
@@ -304,7 +304,7 @@ export const mockDataSource: DataSource = {
     await delay(250);
     const b = bookings.find((x) => x.id === id);
     if (b) requireOwnBarber(b.barberId);
-    if (!b || b.status !== 'pending') throw new DataSourceError('forbidden', 'Only pending requests can be answered.');
+    if (!b || b.status !== 'pending') throw new DataSourceError('forbidden', 'Bara obesvarade förfrågningar kan besvaras.');
     return updateBooking(id, { status: accept ? 'confirmed' : 'rejected' });
   },
 
@@ -357,7 +357,7 @@ export const mockDataSource: DataSource = {
     await delay(500);
     const b = requireOwnBarber(barberId);
     if (b.portfolio.length >= PORTFOLIO_LIMIT) {
-      throw new DataSourceError('invalid_input', `Your portfolio is full (${PORTFOLIO_LIMIT} photos). Remove one to add another.`);
+      throw new DataSourceError('invalid_input', `Din portfolio är full (${PORTFOLIO_LIMIT} bilder). Ta bort en för att lägga till en ny.`);
     }
     const item = { id: `pf-${++seq}`, barberId, imageUrl: demoImageUrl(image, 'portfolio'), caption: caption?.trim() || undefined };
     b.portfolio = [...b.portfolio, item];
@@ -367,7 +367,7 @@ export const mockDataSource: DataSource = {
   async removePortfolioPhoto(barberId, itemId) {
     await delay(250);
     const b = requireOwnBarber(barberId);
-    if (!b.portfolio.some((p) => p.id === itemId)) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+    if (!b.portfolio.some((p) => p.id === itemId)) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
     b.portfolio = b.portfolio.filter((p) => p.id !== itemId);
   },
 
@@ -376,11 +376,11 @@ export const mockDataSource: DataSource = {
     const me = mockSession.requireUser();
     const bk = bookings.find((x) => x.id === bookingId);
     if (!bk || bk.customerId !== me.id || bk.status !== 'completed') {
-      throw new DataSourceError('forbidden', 'You can only review your own completed bookings.');
+      throw new DataSourceError('forbidden', 'Du kan bara recensera dina egna genomförda bokningar.');
     }
-    if (new Date(bk.endsAt).getTime() < Date.now() - 60 * 86_400_000) throw new DataSourceError('forbidden', 'Reviews must be written within 60 days.');
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new DataSourceError('invalid_input', 'Rating must be between 1 and 5.');
-    if (reviews.some((r) => r.bookingId === bookingId)) throw new DataSourceError('forbidden', 'You have already reviewed this booking.');
+    if (new Date(bk.endsAt).getTime() < Date.now() - 60 * 86_400_000) throw new DataSourceError('forbidden', 'Recensioner måste skrivas inom 60 dagar.');
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new DataSourceError('invalid_input', 'Betyget måste vara mellan 1 och 5.');
+    if (reviews.some((r) => r.bookingId === bookingId)) throw new DataSourceError('forbidden', 'Du har redan recenserat den här bokningen.');
     const review: Review = {
       id: `rv-${++seq}`,
       bookingId,
@@ -402,10 +402,10 @@ export const mockDataSource: DataSource = {
   async replyToReview(reviewId, reply) {
     await delay(250);
     const i = reviews.findIndex((r) => r.id === reviewId);
-    if (i < 0) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
+    if (i < 0) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
     requireOwnBarber(reviews[i].barberId);
     const clean = reply.trim();
-    if (clean.length > 500) throw new DataSourceError('invalid_input', 'Please check your input.');
+    if (clean.length > 500) throw new DataSourceError('invalid_input', 'Kontrollera dina uppgifter.');
     const first = !reviews[i].reply && !!clean;
     reviews[i] = { ...reviews[i], reply: clean || undefined, repliedAt: clean ? new Date().toISOString() : undefined };
     if (first) notifyUser(reviews[i].customerId, 'review_reply', undefined, reviews[i].barberId);
@@ -416,16 +416,16 @@ export const mockDataSource: DataSource = {
     await delay(250);
     const me = mockSession.requireUser();
     if (!['spam', 'offensive', 'fake', 'inappropriate_photo', 'scam', 'other'].includes(reason) || (details?.trim().length ?? 0) > 1000) {
-      throw new DataSourceError('invalid_input', 'Please check your input.');
+      throw new DataSourceError('invalid_input', 'Kontrollera dina uppgifter.');
     }
     const own =
       (targetType === 'review' && reviews.find((r) => r.id === targetId)?.customerId === me.id) ||
       (targetType === 'barber' && myBarber()?.id === targetId);
     const exists = targetType === 'review' ? reviews.some((r) => r.id === targetId) : targetType === 'barber' ? barbers.some((b) => b.id === targetId) : true;
-    if (own || !exists) throw new DataSourceError('not_found', 'This content can no longer be reported.');
+    if (own || !exists) throw new DataSourceError('not_found', 'Innehållet kan inte längre anmälas.');
     if (reports.some((r) => r.reporterId === me.id && r.targetType === targetType && r.targetId === targetId)) return;
     if (reports.filter((r) => r.reporterId === me.id && r.createdAt > Date.now() - 86_400_000).length >= 20) {
-      throw new DataSourceError('forbidden', 'You have sent many reports today. Please try again tomorrow.');
+      throw new DataSourceError('forbidden', 'Du har skickat många anmälningar idag. Försök igen imorgon.');
     }
     reports.push({ reporterId: me.id, targetType, targetId, createdAt: Date.now() });
   },
@@ -437,26 +437,26 @@ export const mockDataSource: DataSource = {
 
   async startPayoutOnboarding() {
     mockSession.requireUser();
-    throw new DataSourceError('not_configured', 'Payouts need a live Cutline backend with Stripe connected. Not available in the demo.');
+    throw new DataSourceError('not_configured', 'Utbetalningar kräver en riktig Cutline-server med Stripe kopplat. Finns inte i demon.');
   },
 
   async startIdentityVerification() {
     mockSession.requireUser();
-    throw new DataSourceError('not_configured', 'BankID needs a live Cutline backend. Not available in the demo.');
+    throw new DataSourceError('not_configured', 'BankID kräver en riktig Cutline-server. Finns inte i demon.');
   },
 
   async createBookingPayment() {
     mockSession.requireUser();
-    throw new DataSourceError('not_configured', 'Card payments need a live Cutline backend with Stripe connected. Not available in the demo.');
+    throw new DataSourceError('not_configured', 'Kortbetalningar kräver en riktig Cutline-server med Stripe kopplat. Finns inte i demon.');
   },
 
   async setBookingOutcome(bookingId, outcome) {
     await delay(250);
-    if (outcome !== 'completed' && outcome !== 'no_show') throw new DataSourceError('invalid_input', 'Please choose completed or no-show.');
+    if (outcome !== 'completed' && outcome !== 'no_show') throw new DataSourceError('invalid_input', 'Välj genomförd eller uteblivet.');
     const b = bookings.find((x) => x.id === bookingId);
     if (b) requireOwnBarber(b.barberId);
     if (!b || b.status !== 'confirmed' || new Date(b.startsAt).getTime() > Date.now()) {
-      throw new DataSourceError('forbidden', 'This booking can no longer be changed.');
+      throw new DataSourceError('forbidden', 'Bokningen kan inte längre ändras.');
     }
     return updateBooking(bookingId, { status: outcome });
   },
@@ -480,7 +480,7 @@ export const mockDataSource: DataSource = {
 
   async registerPushToken(token) {
     const me = mockSession.requireUser();
-    if (!/^(Expo|Exponent)PushToken\[[A-Za-z0-9_-]{10,100}\]$/.test(token)) throw new DataSourceError('invalid_input', 'Please check your input.');
+    if (!/^(Expo|Exponent)PushToken\[[A-Za-z0-9_-]{10,100}\]$/.test(token)) throw new DataSourceError('invalid_input', 'Kontrollera dina uppgifter.');
     pushTokens.set(token, me.id);
   },
 

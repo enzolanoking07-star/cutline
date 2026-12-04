@@ -9,10 +9,10 @@ import { colors, spacing } from '@/theme';
 export function LocationButton() {
   const { label, source, locating } = useUserLocation();
   return (
-    <Pressable onPress={() => router.push('/location')} style={styles.row} accessibilityRole="button" accessibilityLabel={`Searching near ${label}. Change location`}>
+    <Pressable onPress={() => router.push('/location')} style={styles.row} accessibilityRole="button" accessibilityLabel={`Söker nära ${label}. Byt plats`}>
       <Ionicons name={source === 'device' ? 'navigate' : 'location-outline'} size={14} color={colors.textSecondary} />
       <AppText variant="caption" color="textSecondary">
-        {locating ? 'Finding your location…' : `Near ${label}`}
+        {locating ? 'Hämtar din position…' : `Nära ${label}`}
       </AppText>
       <Ionicons name="chevron-down" size={14} color={colors.textSecondary} />
     </Pressable>

@@ -30,20 +30,20 @@ export default function MyReviewsScreen() {
             <View style={{ gap: 4 }}>
               <Stars value={barber.ratingAverage} />
               <AppText variant="caption" color="textSecondary">
-                {barber.ratingCount} verified reviews{unanswered ? ` · ${unanswered} without reply` : ''}
+                {barber.ratingCount} verifierade recensioner{unanswered ? ` · ${unanswered} utan svar` : ''}
               </AppText>
             </View>
           </Card>
         )}
         <AppText variant="caption" color="textMuted">
-          Replies are public. Be polite and never share customer details. Report a review if it is fake or breaks the rules; you cannot remove reviews yourself.
+          Svar är publika. Var artig och dela aldrig kunduppgifter. Anmäl en recension om den är falsk eller bryter mot reglerna; du kan inte ta bort recensioner själv.
         </AppText>
         {loading && !data ? (
           <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
         ) : error && !data ? (
-          <EmptyState icon="cloud-offline-outline" title="Couldn't load reviews" message={error.message} actionLabel="Try again" onAction={reload} />
+          <EmptyState icon="cloud-offline-outline" title="Kunde inte hämta recensionerna" message={error.message} actionLabel="Försök igen" onAction={reload} />
         ) : reviews.length === 0 ? (
-          <EmptyState icon="star-outline" title="No reviews yet" message="Customers can review you after you mark an appointment as completed." />
+          <EmptyState icon="star-outline" title="Inga recensioner än" message="Kunderna kan recensera dig när du har markerat en tid som genomförd." />
         ) : (
           reviews.map((r, i) => (
             <View key={r.id}>
@@ -51,7 +51,7 @@ export default function MyReviewsScreen() {
               <ReviewItem
                 review={r}
                 barberName={barber?.displayName}
-                onReport={() => router.push({ pathname: '/report', params: { targetType: 'review', targetId: r.id, subject: `Review by ${r.customerName}` } })}
+                onReport={() => router.push({ pathname: '/report', params: { targetType: 'review', targetId: r.id, subject: `Recension av ${r.customerName}` } })}
                 footer={<ReplyEditor review={r} onSaved={(next) => setUpdated((u) => ({ ...u, [r.id]: next }))} />}
               />
             </View>

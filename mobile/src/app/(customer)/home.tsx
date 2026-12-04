@@ -23,7 +23,7 @@ const AFFORDABLE_MAX_MINOR = 250_00;
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 10 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  return h < 10 ? 'God morgon' : h < 18 ? 'God eftermiddag' : 'God kväll';
 }
 
 function Carousel({ data }: { data: BarberListItem[] }) {
@@ -75,19 +75,19 @@ export default function CustomerHome() {
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <AppText color="textSecondary">{name ? `${greeting()},` : greeting()}</AppText>
-          <AppText variant="title">{name ? name.split(' ')[0] : 'Find your barber'}</AppText>
+          <AppText variant="title">{name ? name.split(' ')[0] : 'Hitta din frisör'}</AppText>
         </View>
         {name ? (
           <View style={styles.headerActions}>
             <NotificationBell />
-            <PressableScale onPress={() => router.push('/profile')} accessibilityLabel="Profile">
+            <PressableScale onPress={() => router.push('/profile')} accessibilityLabel="Profil">
               <Avatar name={name} size={44} />
             </PressableScale>
           </View>
         ) : (
-          <PressableScale onPress={() => router.push('/sign-in')} accessibilityLabel="Sign in" style={styles.signIn}>
+          <PressableScale onPress={() => router.push('/sign-in')} accessibilityLabel="Logga in" style={styles.signIn}>
             <AppText variant="caption" style={{ fontWeight: '600' }}>
-              Sign in
+              Logga in
             </AppText>
           </PressableScale>
         )}
@@ -107,13 +107,13 @@ export default function CustomerHome() {
               </View>
               <View style={{ flex: 1 }}>
                 <AppText variant="label" color="textSecondary">
-                  Next appointment
+                  Nästa tid
                 </AppText>
                 <AppText variant="bodyStrong">
                   {relativeDay(next.startsAt)} · {formatTime(next.startsAt)}
                 </AppText>
                 <AppText variant="caption" color="textSecondary">
-                  {next.serviceName} with {next.barberName ?? nextBarber?.displayName ?? 'your barber'}
+                  {next.serviceName} with {next.barberName ?? nextBarber?.displayName ?? 'din frisör'}
                 </AppText>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -125,16 +125,16 @@ export default function CustomerHome() {
       {loading && !barbers ? (
         <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
       ) : error && !barbers ? (
-        <EmptyState icon="cloud-offline-outline" title="Couldn't load barbers" message={error.message} actionLabel="Try again" onAction={reload} />
+        <EmptyState icon="cloud-offline-outline" title="Kunde inte hämta frisörer" message={error.message} actionLabel="Försök igen" onAction={reload} />
       ) : (
         <View style={{ gap: spacing.xxxl, marginTop: spacing.xxl }}>
           <View>
-            <SectionHeader title="Nearby" subtitle="Closest to you right now" actionLabel="See all" onAction={() => router.push('/explore')} />
+            <SectionHeader title="I närheten" subtitle="Närmast dig just nu" actionLabel="Visa alla" onAction={() => router.push('/explore')} />
             <Carousel data={sections.nearby} />
           </View>
 
           <View>
-            <SectionHeader title="Affordable cuts" subtitle={`Haircuts from ${formatPrice(AFFORDABLE_MAX_MINOR)} or less`} />
+            <SectionHeader title="Prisvärda klippningar" subtitle={`Klippning för ${formatPrice(AFFORDABLE_MAX_MINOR)} eller mindre`} />
             <View style={{ paddingHorizontal: screenPadding, gap: spacing.md }}>
               {sections.affordable.slice(0, 3).map((b) => (
                 <BarberRow key={b.id} barber={b} />
@@ -143,13 +143,13 @@ export default function CustomerHome() {
           </View>
 
           <View>
-            <SectionHeader title="Popular" subtitle="Consistently top rated by verified customers" />
+            <SectionHeader title="Populära" subtitle="Får toppbetyg av verifierade kunder" />
             <Carousel data={sections.popular} />
           </View>
 
           {sections.recent.length > 0 && (
             <View>
-              <SectionHeader title="Recently viewed" />
+              <SectionHeader title="Senast visade" />
               <View style={{ paddingHorizontal: screenPadding, gap: spacing.md }}>
                 {sections.recent.map((b) => (
                   <BarberRow key={b.id} barber={b} />

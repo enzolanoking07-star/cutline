@@ -119,7 +119,7 @@ test('createBooking maps server rule violations to friendly DataSourceErrors', a
   const ds = createSupabaseDataSource(client, { getUserLocation: () => here });
   await assert.rejects(
     ds.createBooking({ barberId: 'b1', serviceId: 's1', startsAt: '2026-12-10T10:00:00Z' }),
-    (e: unknown) => e instanceof DataSourceError && e.code === 'slot_unavailable' && /just taken/.test(e.message),
+    (e: unknown) => e instanceof DataSourceError && e.code === 'slot_unavailable' && /precis bokad/.test(e.message),
   );
 });
 
@@ -168,7 +168,7 @@ test('bookings of deleted customers and joined barber names map safely', () => {
     note: null, created_at: '2026-12-01T10:00:00Z', customer: null, barber: { display_name: 'Adam', avatar_url: null },
   };
   const b = mapBooking(row);
-  assert.equal(b.customerName, 'Deleted account');
+  assert.equal(b.customerName, 'Raderat konto');
   assert.equal(b.barberName, 'Adam');
   assert.equal(b.barberAvatarUrl, undefined);
 });

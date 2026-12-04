@@ -16,7 +16,7 @@ export default function ReviewScreen() {
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
   const { status } = useSession();
   if (status !== 'signedIn') {
-    return <SignInPrompt title="Leave a review" message="Sign in to review your appointment." redirect={`/review/${bookingId}`} />;
+    return <SignInPrompt title="Lämna en recension" message="Logga in för att recensera ditt besök." redirect={`/review/${bookingId}`} />;
   }
   return <ReviewForm bookingId={bookingId} />;
 }
@@ -42,7 +42,7 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
   if (!booking || booking.status !== 'completed') {
     return (
       <Screen edges={[]} scroll={false} contentStyle={{ justifyContent: 'center' }}>
-        <EmptyState icon="star-outline" title="Nothing to review" message="Only your own completed appointments can be reviewed." actionLabel="Back to bookings" onAction={() => router.replace('/bookings')} />
+        <EmptyState icon="star-outline" title="Inget att recensera" message="Du kan bara recensera dina egna genomförda besök." actionLabel="Till bokningarna" onAction={() => router.replace('/bookings')} />
       </Screen>
     );
   }
@@ -51,9 +51,9 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
       <Screen edges={[]} scroll={false} contentStyle={{ justifyContent: 'center' }}>
         <EmptyState
           icon="checkmark-circle-outline"
-          title={done ? 'Thanks for your review' : 'Already reviewed'}
-          message={`Your review helps others find great barbers${booking.barberName ? ` like ${booking.barberName}` : ''}.`}
-          actionLabel="Done"
+          title={done ? 'Tack för din recension' : 'Redan recenserad'}
+          message={`Din recension hjälper andra att hitta bra frisörer${booking.barberName ? ` som ${booking.barberName}` : ''}.`}
+          actionLabel="Klart"
           onAction={() => (router.canGoBack() ? router.back() : router.replace('/bookings'))}
         />
       </Screen>
@@ -81,9 +81,9 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
     <Screen edges={[]}>
       <View style={{ gap: spacing.xxl, paddingTop: spacing.lg }}>
         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Avatar uri={booking.barberAvatarUrl} name={booking.barberName ?? 'Barber'} size={44} />
+          <Avatar uri={booking.barberAvatarUrl} name={booking.barberName ?? 'Frisör'} size={44} />
           <View style={{ flex: 1 }}>
-            <AppText variant="bodyStrong">{booking.barberName ?? 'Your barber'}</AppText>
+            <AppText variant="bodyStrong">{booking.barberName ?? 'Din frisör'}</AppText>
             <AppText variant="caption" color="textSecondary">
               {booking.serviceName} · {formatDateTime(booking.startsAt)}
             </AppText>
@@ -91,7 +91,7 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
         </Card>
 
         <View style={{ gap: spacing.sm, alignItems: 'center' }}>
-          <AppText variant="heading">How was your visit?</AppText>
+          <AppText variant="heading">Hur var ditt besök?</AppText>
           <StarInput value={rating} onChange={(v) => { setRating(v); setErrors((e) => ({ ...e, rating: undefined })); }} />
           {errors.rating && (
             <AppText variant="caption" color="danger">
@@ -101,14 +101,14 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
         </View>
 
         <TextField
-          label="Your review (optional)"
+          label="Din recension (valfritt)"
           value={comment}
           onChangeText={setComment}
           multiline
           maxLength={REVIEW_COMMENT_MAX}
-          placeholder="What did you like? Would you recommend them?"
+          placeholder="Vad var bra? Skulle du rekommendera frisören?"
           error={errors.comment}
-          hint={`${comment.length}/${REVIEW_COMMENT_MAX} · Shown publicly with your first name and last initial.`}
+          hint={`${comment.length}/${REVIEW_COMMENT_MAX} · Visas publikt med ditt förnamn och efternamnets initial.`}
         />
 
         {error && (
@@ -116,7 +116,7 @@ function ReviewForm({ bookingId }: { bookingId: string }) {
             {error}
           </AppText>
         )}
-        <Button title="Publish review" onPress={submit} loading={busy} fullWidth size="lg" />
+        <Button title="Publicera recension" onPress={submit} loading={busy} fullWidth size="lg" />
       </View>
     </Screen>
   );

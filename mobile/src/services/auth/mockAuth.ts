@@ -46,16 +46,16 @@ export const mockAuth: AuthService = {
     await delay();
     const p = byEmail(email.trim());
     if (!p || passwords.get(p.email.toLowerCase()) !== password) {
-      throw new AuthError('invalid_credentials', 'Wrong email or password.');
+      throw new AuthError('invalid_credentials', 'Fel e-post eller lösenord.');
     }
-    if (unverified.has(p.email.toLowerCase())) throw new AuthError('email_not_verified', 'Please verify your email first.');
+    if (unverified.has(p.email.toLowerCase())) throw new AuthError('email_not_verified', 'Verifiera din e-post först.');
     return setSession(p)!;
   },
 
   async signUp({ email, password, fullName, role }) {
     await delay();
     const key = email.trim().toLowerCase();
-    if (byEmail(key)) throw new AuthError('email_taken', 'An account with this email already exists.');
+    if (byEmail(key)) throw new AuthError('email_taken', 'Det finns redan ett konto med den här e-posten.');
     const id = `u0000000-0000-4000-8000-${(++seq).toString().padStart(12, '0')}`;
     mockProfiles.set(id, { id, role, fullName: fullName.trim(), email: key, createdAt: new Date().toISOString() });
     passwords.set(key, password);
@@ -66,7 +66,7 @@ export const mockAuth: AuthService = {
   async verifyEmail(email, code) {
     await delay();
     const p = byEmail(email.trim());
-    if (!p || code.trim() !== DEMO_CODE) throw new AuthError('invalid_code', 'That code is not valid. Check the email and try again.');
+    if (!p || code.trim() !== DEMO_CODE) throw new AuthError('invalid_code', 'Koden är inte giltig. Kontrollera mejlet och försök igen.');
     unverified.delete(p.email.toLowerCase());
     return setSession(p)!;
   },
@@ -83,7 +83,7 @@ export const mockAuth: AuthService = {
   async resetPassword(email, code, newPassword) {
     await delay();
     const p = byEmail(email.trim());
-    if (!p || code.trim() !== DEMO_CODE) throw new AuthError('invalid_code', 'That code is not valid. Check the email and try again.');
+    if (!p || code.trim() !== DEMO_CODE) throw new AuthError('invalid_code', 'Koden är inte giltig. Kontrollera mejlet och försök igen.');
     passwords.set(p.email.toLowerCase(), newPassword);
     unverified.delete(p.email.toLowerCase());
     return setSession(p)!;

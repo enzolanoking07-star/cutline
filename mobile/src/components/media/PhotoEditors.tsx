@@ -17,11 +17,11 @@ export function AvatarEditor({ uri, name, onChange }: { uri?: string; name: stri
     if (img) await run('change', () => onChange(img));
   };
   const remove = async () => {
-    if (await confirm('Remove photo?', 'Your initials will be shown instead.', 'Remove', true)) await run('remove', () => onChange(null));
+    if (await confirm('Ta bort bilden?', 'Dina initialer visas i stället.', 'Ta bort', true)) await run('remove', () => onChange(null));
   };
   return (
     <View style={styles.avatarWrap}>
-      <Pressable onPress={change} disabled={!!busy} accessibilityRole="button" accessibilityLabel="Change profile photo">
+      <Pressable onPress={change} disabled={!!busy} accessibilityRole="button" accessibilityLabel="Byt profilbild">
         <Avatar uri={uri} name={name} size={96} ring />
         {busy && (
           <View style={[StyleSheet.absoluteFill, styles.avatarBusy]}>
@@ -33,8 +33,8 @@ export function AvatarEditor({ uri, name, onChange }: { uri?: string; name: stri
         </View>
       </Pressable>
       <View style={styles.row}>
-        <Button title={uri ? 'Change photo' : 'Add photo'} size="sm" variant="ghost" icon="camera-outline" onPress={change} disabled={!!busy} />
-        {!!uri && <Button title="Remove" size="sm" variant="ghost" onPress={remove} disabled={!!busy} />}
+        <Button title={uri ? 'Byt bild' : 'Lägg till bild'} size="sm" variant="ghost" icon="camera-outline" onPress={change} disabled={!!busy} />
+        {!!uri && <Button title="Ta bort" size="sm" variant="ghost" onPress={remove} disabled={!!busy} />}
       </View>
     </View>
   );
@@ -48,18 +48,18 @@ export function CoverEditor({ uri, onChange }: { uri?: string; onChange: (image:
     if (img) await run('change', () => onChange(img));
   };
   const remove = async () => {
-    if (await confirm('Remove cover photo?', 'Your first portfolio photo will be used instead.', 'Remove', true)) await run('remove', () => onChange(null));
+    if (await confirm('Ta bort omslagsbilden?', 'Din första portfoliobild används i stället.', 'Ta bort', true)) await run('remove', () => onChange(null));
   };
   return (
     <View style={{ gap: spacing.sm }}>
-      <PressableScale onPress={change} disabled={!!busy} style={[styles.cover, !uri && styles.dashed]} accessibilityLabel={uri ? 'Change cover photo' : 'Add cover photo'}>
+      <PressableScale onPress={change} disabled={!!busy} style={[styles.cover, !uri && styles.dashed]} accessibilityLabel={uri ? 'Byt omslagsbild' : 'Lägg till omslagsbild'}>
         {uri ? (
           <RemoteImage uri={uri} style={StyleSheet.absoluteFill} />
         ) : (
           <View style={styles.center}>
             <Ionicons name="image-outline" size={26} color={colors.textSecondary} />
             <AppText variant="caption" color="textSecondary">
-              Add a cover photo
+              Lägg till en omslagsbild
             </AppText>
           </View>
         )}
@@ -71,8 +71,8 @@ export function CoverEditor({ uri, onChange }: { uri?: string; onChange: (image:
       </PressableScale>
       {!!uri && (
         <View style={styles.row}>
-          <Button title="Change cover" size="sm" variant="secondary" icon="image-outline" onPress={change} disabled={!!busy} />
-          <Button title="Remove" size="sm" variant="ghost" onPress={remove} disabled={!!busy} />
+          <Button title="Byt omslag" size="sm" variant="secondary" icon="image-outline" onPress={change} disabled={!!busy} />
+          <Button title="Ta bort" size="sm" variant="ghost" onPress={remove} disabled={!!busy} />
         </View>
       )}
     </View>
@@ -101,17 +101,17 @@ export function PortfolioEditor({
     setPending(undefined);
   };
   const remove = async (item: PortfolioItem) => {
-    if (await confirm('Remove photo?', 'It will be removed from your public profile.', 'Remove', true)) await run(item.id, () => onRemove(item));
+    if (await confirm('Ta bort bilden?', 'Den tas bort från din publika profil.', 'Ta bort', true)) await run(item.id, () => onRemove(item));
   };
 
   return (
     <View style={{ gap: spacing.sm }}>
       <View style={styles.grid}>
         {!full && (
-          <PressableScale onPress={add} disabled={!!busy} style={[styles.tile, styles.dashed, styles.center]} accessibilityLabel="Add portfolio photo">
+          <PressableScale onPress={add} disabled={!!busy} style={[styles.tile, styles.dashed, styles.center]} accessibilityLabel="Lägg till portfoliobild">
             <Ionicons name="add" size={28} color={colors.textSecondary} />
             <AppText variant="caption" color="textSecondary">
-              Add
+              Lägg till
             </AppText>
           </PressableScale>
         )}
@@ -124,7 +124,7 @@ export function PortfolioEditor({
           </View>
         )}
         {items.map((p) => (
-          <Pressable key={p.id} onPress={() => remove(p)} disabled={!!busy} style={styles.tile} accessibilityRole="button" accessibilityLabel={`Remove portfolio photo${p.caption ? `: ${p.caption}` : ''}`}>
+          <Pressable key={p.id} onPress={() => remove(p)} disabled={!!busy} style={styles.tile} accessibilityRole="button" accessibilityLabel={`Ta bort portfoliobild${p.caption ? `: ${p.caption}` : ''}`}>
             <RemoteImage uri={p.imageUrl} style={StyleSheet.absoluteFill} />
             {busy === p.id ? (
               <View style={[StyleSheet.absoluteFill, styles.overlay]}>

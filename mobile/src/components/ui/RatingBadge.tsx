@@ -4,7 +4,7 @@ import { colors, radius, spacing } from '@/theme';
 import { AppText } from './AppText';
 
 /**
- * Shows the average with review count. Barbers without reviews get a neutral "New"
+ * Shows the average with review count. Barbers without reviews get a neutral "Ny"
  * label instead of a 0-star rating so they are not visually penalised.
  */
 export function RatingBadge({ average, count, compact }: { average: number; count: number; compact?: boolean }) {
@@ -12,13 +12,13 @@ export function RatingBadge({ average, count, compact }: { average: number; coun
     return (
       <View style={[styles.newPill]}>
         <AppText variant="caption" color="accent" style={{ fontWeight: '700' }}>
-          New
+          Ny
         </AppText>
       </View>
     );
   }
   return (
-    <View style={styles.row} accessibilityLabel={`Rated ${average.toFixed(1)} from ${count} reviews`}>
+    <View style={styles.row} accessibilityLabel={`Betyg ${average.toFixed(1)} från ${count} recensioner`}>
       <Ionicons name="star" size={compact ? 12 : 14} color={colors.star} />
       <AppText variant="caption" style={{ fontWeight: '700' }}>
         {average.toFixed(1)}

@@ -4,6 +4,10 @@ Cutline is a mobile marketplace that connects customers with independent barbers
 
 > **Status:** All 12 phases are built. The app runs on **demo data and demo accounts** by default and switches to a **Supabase** backend with one setting. Card payments and BankID are prepared server-side and stay off until provider credentials are added. What is left before launch: [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md). Phase status: [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Language
+
+The mobile app's interface is in Swedish (screens, errors, dates, prices and in-app notifications; the database writes notification titles in Swedish too). Code, comments and docs stay in English. The admin dashboard is still in English.
+
 ## Repository layout
 
 ```

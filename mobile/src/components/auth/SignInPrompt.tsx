@@ -9,8 +9,8 @@ export function SignInPrompt({ title, message, redirect }: { title: string; mess
     <Screen scroll={false} contentStyle={styles.center}>
       <EmptyState icon="person-circle-outline" title={title} message={message} />
       <View style={{ gap: spacing.md, alignSelf: 'stretch' }}>
-        <Button title="Sign in" onPress={() => router.push({ pathname: '/sign-in', params: { redirect } })} />
-        <Button title="Create account" variant="ghost" onPress={() => router.push({ pathname: '/sign-up', params: { redirect } })} />
+        <Button title="Logga in" onPress={() => router.push({ pathname: '/sign-in', params: { redirect } })} />
+        <Button title="Skapa konto" variant="ghost" onPress={() => router.push({ pathname: '/sign-up', params: { redirect } })} />
       </View>
     </Screen>
   );

@@ -104,7 +104,7 @@ test('portfolio upload goes to the user folder, then is attached server-side', a
 test('a rejected attach removes the uploaded file again', async () => {
   const { client, calls } = fakeClient({ data: null, error: { message: 'portfolio_full', code: 'P0001' } });
   const ds = createSupabaseDataSource(client, { getUserLocation: () => ({ latitude: 0, longitude: 0 }) });
-  await assert.rejects(ds.addPortfolioPhoto('b1', jpeg()), (e: unknown) => e instanceof DataSourceError && /portfolio is full/.test(e.message));
+  await assert.rejects(ds.addPortfolioPhoto('b1', jpeg()), (e: unknown) => e instanceof DataSourceError && /portfolio är full/.test(e.message));
   await new Promise((r) => setTimeout(r, 0));
   const up = calls.find((c) => c.kind === 'upload')!;
   const rm = calls.find((c) => c.kind === 'remove')!;

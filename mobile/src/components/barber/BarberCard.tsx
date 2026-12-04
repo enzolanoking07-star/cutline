@@ -16,7 +16,7 @@ export function BarberCard({ barber, width = 260 }: { barber: BarberListItem; wi
       {barber.isNew && (
         <View style={styles.newTag}>
           <AppText variant="label" color="textInverse" style={{ fontSize: 10 }}>
-            New on Cutline
+            Ny på Cutline
           </AppText>
         </View>
       )}

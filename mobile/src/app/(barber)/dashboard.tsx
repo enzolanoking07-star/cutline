@@ -43,7 +43,7 @@ export default function BarberDashboard() {
     <Screen refreshing={loading && !!bookings} onRefresh={reload}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <AppText color="textSecondary">Welcome back,</AppText>
+          <AppText color="textSecondary">Välkommen tillbaka,</AppText>
           <AppText variant="title">{barber?.displayName.split(' ')[0] ?? ' '}</AppText>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
@@ -56,11 +56,11 @@ export default function BarberDashboard() {
         <Card style={styles.banner}>
           <Ionicons name={pending ? 'hourglass-outline' : 'pause-circle-outline'} size={20} color={colors.accent} />
           <View style={{ flex: 1, gap: 2 }}>
-            <AppText style={{ fontWeight: '600' }}>{pending ? 'Profile under review' : 'Profile paused'}</AppText>
+            <AppText style={{ fontWeight: '600' }}>{pending ? 'Profilen granskas' : 'Profilen är pausad'}</AppText>
             <AppText variant="caption" color="textSecondary">
               {pending
-                ? 'Customers cannot find you yet. Add your services and opening hours under My profile while we review it.'
-                : 'Your profile is hidden from customers. Contact support for details.'}
+                ? 'Kunder kan inte hitta dig än. Lägg till tjänster och öppettider under Min profil medan vi granskar den.'
+                : 'Din profil är dold för kunder. Kontakta supporten för mer information.'}
             </AppText>
           </View>
         </Card>
@@ -71,12 +71,12 @@ export default function BarberDashboard() {
       ) : (
         <View style={{ gap: spacing.xxxl }}>
           <Animated.View entering={FadeInDown.duration(400)} style={styles.grid}>
-            <StatCard icon="calendar-outline" label="Upcoming" value={String(stats.upcoming.length)} hint={stats.requests.length ? `${stats.requests.length} awaiting reply` : undefined} />
-            <StatCard icon="checkmark-done-outline" label="Total bookings" value={String(stats.total)} />
-            <PressableScale onPress={() => router.push('/my-reviews')} accessibilityLabel="Reviews and replies" style={styles.gridItem}>
-              <StatCard icon="star-outline" label="Average rating" value={barber?.ratingCount ? barber.ratingAverage.toFixed(2) : '–'} hint={`${barber?.ratingCount ?? 0} reviews · reply`} />
+            <StatCard icon="calendar-outline" label="Kommande" value={String(stats.upcoming.length)} hint={stats.requests.length ? `${stats.requests.length} väntar på svar` : undefined} />
+            <StatCard icon="checkmark-done-outline" label="Bokningar totalt" value={String(stats.total)} />
+            <PressableScale onPress={() => router.push('/my-reviews')} accessibilityLabel="Recensioner och svar" style={styles.gridItem}>
+              <StatCard icon="star-outline" label="Snittbetyg" value={barber?.ratingCount ? barber.ratingAverage.toFixed(2) : '–'} hint={`${barber?.ratingCount ?? 0} recensioner · svara`} />
             </PressableScale>
-            <StatCard icon="eye-outline" label="Profile views" value={String(barber?.profileViews ?? 0)} />
+            <StatCard icon="eye-outline" label="Profilvisningar" value={String(barber?.profileViews ?? 0)} />
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(100).duration(400)}>
@@ -92,18 +92,18 @@ export default function BarberDashboard() {
                 {stats.earnings.completedCount} completed · {formatPrice(stats.earnings.expectedMinor)} more booked this month
               </AppText>
               <View style={styles.earnSplit}>
-                <EarnLine label={`Platform fee (${PLATFORM_COMMISSION_RATE * 100}%)`} value={`– ${formatPrice(stats.earnings.commissionMinor)}`} />
-                <EarnLine label="Your payout (estimate)" value={formatPrice(stats.earnings.netMinor)} strong />
+                <EarnLine label={`Plattformsavgift (${PLATFORM_COMMISSION_RATE * 100} %)`} value={`– ${formatPrice(stats.earnings.commissionMinor)}`} />
+                <EarnLine label="Din utbetalning (uppskattning)" value={formatPrice(stats.earnings.netMinor)} strong />
               </View>
               <AppText variant="caption" color="textMuted">
-                Preview only. Customers pay you directly until card payments and payouts launch.
+                Endast förhandsvisning. Kunderna betalar dig direkt tills kortbetalningar och utbetalningar lanseras.
               </AppText>
             </Card>
           </Animated.View>
 
           {stats.requests.length > 0 && (
             <View style={{ gap: spacing.md }}>
-              <SectionHeader inset={false} title="New requests" subtitle="Reply quickly to rank higher in search" />
+              <SectionHeader inset={false} title="Nya förfrågningar" subtitle="Svara snabbt för att synas högre i sökningen" />
               {stats.requests.map((b) => (
                 <BookingCard key={b.id} booking={b} counterpartName={b.customerName} actions={actionsFor(b)} />
               ))}
@@ -112,7 +112,7 @@ export default function BarberDashboard() {
 
           {stats.awaitingOutcome.length > 0 && (
             <View style={{ gap: spacing.md }}>
-              <SectionHeader inset={false} title="How did it go?" subtitle="Mark finished appointments so customers can leave a review" />
+              <SectionHeader inset={false} title="Hur gick det?" subtitle="Markera avslutade tider så att kunderna kan lämna en recension" />
               {stats.awaitingOutcome.slice(0, 5).map((b) => (
                 <BookingCard key={b.id} booking={b} counterpartName={b.customerName} actions={actionsFor(b)} />
               ))}
@@ -120,9 +120,9 @@ export default function BarberDashboard() {
           )}
 
           <View style={{ gap: spacing.md }}>
-            <SectionHeader inset={false} title="Upcoming appointments" actionLabel="See all" onAction={() => router.push('/schedule')} />
+            <SectionHeader inset={false} title="Kommande tider" actionLabel="Visa alla" onAction={() => router.push('/schedule')} />
             {stats.upcoming.length === 0 ? (
-              <EmptyState icon="calendar-clear-outline" title="Nothing booked yet" message="Keep your availability up to date to get more bookings." />
+              <EmptyState icon="calendar-clear-outline" title="Inga bokningar än" message="Håll dina tider uppdaterade för att få fler bokningar." />
             ) : (
               stats.upcoming.slice(0, 3).map((b) => <BookingCard key={b.id} booking={b} counterpartName={b.customerName} />)
             )}

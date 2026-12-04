@@ -19,7 +19,7 @@ export const mockSession = {
   },
   requireUser(): Profile {
     const p = currentUserId ? mockProfiles.get(currentUserId) : undefined;
-    if (!p) throw new DataSourceError('not_authenticated', 'Please sign in to continue.');
+    if (!p) throw new DataSourceError('not_authenticated', 'Logga in för att fortsätta.');
     return p;
   },
 };

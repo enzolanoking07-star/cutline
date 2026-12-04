@@ -17,7 +17,7 @@ import type { AppNotification } from '@/types/models';
 export default function NotificationsScreen() {
   const { status } = useSession();
   if (status !== 'signedIn') {
-    return <SignInPrompt title="Notifications" message="Sign in to see updates about your bookings." redirect="/notifications" />;
+    return <SignInPrompt title="Notiser" message="Logga in för att se uppdateringar om dina bokningar." redirect="/notifications" />;
   }
   return <NotificationList />;
 }
@@ -37,7 +37,7 @@ function NotificationList() {
     try {
       await api.markNotificationsRead(ids);
     } catch (e) {
-      notify('Something went wrong', (e as Error).message);
+      notify('Något gick fel', (e as Error).message);
       setVersion((v) => v + 1);
     } finally {
       refreshUnread();
@@ -56,9 +56,9 @@ function NotificationList() {
         options={{
           headerRight: () =>
             unread.length > 0 ? (
-              <PressableScale onPress={() => markRead()} accessibilityLabel="Mark all as read" style={{ paddingHorizontal: spacing.sm }}>
+              <PressableScale onPress={() => markRead()} accessibilityLabel="Markera alla som lästa" style={{ paddingHorizontal: spacing.sm }}>
                 <AppText variant="caption" style={{ fontWeight: '600' }}>
-                  Mark all read
+                  Markera alla som lästa
                 </AppText>
               </PressableScale>
             ) : null,
@@ -69,12 +69,12 @@ function NotificationList() {
           {loading && !data ? (
             <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
           ) : error && !data ? (
-            <EmptyState icon="cloud-offline-outline" title="Couldn't load notifications" message={error.message} actionLabel="Try again" onAction={reload} />
+            <EmptyState icon="cloud-offline-outline" title="Kunde inte hämta notiserna" message={error.message} actionLabel="Försök igen" onAction={reload} />
           ) : !data?.length ? (
-            <EmptyState icon="notifications-off-outline" title="You're all caught up" message="Booking updates and reminders will show up here." />
+            <EmptyState icon="notifications-off-outline" title="Du är ikapp" message="Uppdateringar och påminnelser om dina bokningar visas här." />
           ) : (
             data.map((n) => (
-              <PressableScale key={n.id} onPress={() => open(n)} accessibilityLabel={`${isUnread(n) ? 'Unread: ' : ''}${n.title}. ${n.body}`}>
+              <PressableScale key={n.id} onPress={() => open(n)} accessibilityLabel={`${isUnread(n) ? 'Oläst: ' : ''}${n.title}. ${n.body}`}>
                 <View style={[styles.row, isUnread(n) && styles.unreadRow]}>
                   <View style={styles.icon}>
                     <Ionicons name={notificationIcon(n.type) as keyof typeof Ionicons.glyphMap} size={18} color={colors.text} />

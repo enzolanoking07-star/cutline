@@ -6,7 +6,7 @@ import { pushSupported } from '@/lib/push';
 import { pushPreference } from '@/services/pushTokens';
 import { colors, spacing } from '@/theme';
 
-/** "Push notifications" switch for profile settings. In-app notifications always work. */
+/** "Pushnotiser" switch for profile settings. In-app notifications always work. */
 export function PushToggle() {
   const support = pushSupported();
   const [enabled, setEnabled] = useState<boolean>();
@@ -22,7 +22,7 @@ export function PushToggle() {
       if (next) {
         const reason = await pushPreference.sync(true);
         if (reason) {
-          notify('Push notifications', `${reason} You'll still see updates under Notifications.`);
+          notify('Pushnotiser', `${reason} Du ser fortfarande uppdateringar under Notiser.`);
           return;
         }
         setEnabled(true);
@@ -31,7 +31,7 @@ export function PushToggle() {
         setEnabled(false);
       }
     } catch (e) {
-      notify('Something went wrong', (e as Error).message);
+      notify('Något gick fel', (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -40,13 +40,13 @@ export function PushToggle() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}>
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant="bodyStrong">Push notifications</AppText>
+        <AppText variant="bodyStrong">Pushnotiser</AppText>
         <AppText variant="caption" color="textSecondary">
-          {support.ok ? 'Booking requests, confirmations and reminders on this device.' : support.reason}
+          {support.ok ? 'Bokningsförfrågningar, bekräftelser och påminnelser på den här enheten.' : support.reason}
         </AppText>
       </View>
       <Switch
-        accessibilityLabel="Push notifications"
+        accessibilityLabel="Pushnotiser"
         value={support.ok && !!enabled}
         disabled={!support.ok || enabled === undefined || busy}
         onValueChange={toggle}

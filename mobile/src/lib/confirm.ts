@@ -1,13 +1,13 @@
 import { Alert, Platform } from 'react-native';
 
 /** Cross-platform confirm dialog (Alert.alert has no buttons on web). */
-export function confirm(title: string, message: string, confirmLabel = 'Confirm', destructive = false): Promise<boolean> {
+export function confirm(title: string, message: string, confirmLabel = 'Bekräfta', destructive = false): Promise<boolean> {
   if (Platform.OS === 'web') {
     return Promise.resolve(globalThis.confirm?.(`${title}\n\n${message}`) ?? true);
   }
   return new Promise((resolve) =>
     Alert.alert(title, message, [
-      { text: 'Keep', style: 'cancel', onPress: () => resolve(false) },
+      { text: 'Behåll', style: 'cancel', onPress: () => resolve(false) },
       { text: confirmLabel, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
     ]),
   );

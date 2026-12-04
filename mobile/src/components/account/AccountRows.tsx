@@ -15,19 +15,19 @@ async function openProviderUrl(getUrl: () => Promise<string>, title: string) {
   }
 }
 
-/** "Verify with BankID" row. Hidden behind a flag until BankID is configured server-side. */
+/** "Verifiera med BankID" row. Hidden behind a flag until BankID is configured server-side. */
 export function IdentityRow({ verified, last }: { verified: boolean; last?: boolean }) {
   const [busy, setBusy] = useState(false);
-  if (verified) return <ListRow icon="shield-checkmark-outline" label="Identity" value="Verified with BankID" last={last} />;
+  if (verified) return <ListRow icon="shield-checkmark-outline" label="Identitet" value="Verifierad med BankID" last={last} />;
   return (
     <ListRow
       icon="shield-outline"
-      label="Verify with BankID"
-      value={features.bankid ? (busy ? 'Opening…' : undefined) : 'Coming soon'}
+      label="Verifiera med BankID"
+      value={features.bankid ? (busy ? 'Öppnar…' : undefined) : 'Kommer snart'}
       last={last}
       onPress={async () => {
         if (!features.bankid) {
-          return notify('BankID', 'Identity verification with BankID is coming soon. Verified profiles get a badge that customers can trust.');
+          return notify('BankID', 'Identitetsverifiering med BankID kommer snart. Verifierade profiler får en märkning som kunderna kan lita på.');
         }
         setBusy(true);
         await openProviderUrl(() => api.startIdentityVerification(), 'BankID');
@@ -42,28 +42,28 @@ export function PayoutsRow({ barberId, last }: { barberId: string; last?: boolea
   const [busy, setBusy] = useState(false);
   const { data: status } = useAsync(() => (features.payments ? api.getPayoutStatus(barberId) : Promise.resolve(null)), [barberId]);
   const value = !features.payments
-    ? 'Coming soon'
+    ? 'Kommer snart'
     : busy
-      ? 'Opening…'
+      ? 'Öppnar…'
       : !status
-        ? 'Set up'
+        ? 'Kom igång'
         : status.chargesEnabled && status.payoutsEnabled
-          ? 'Active'
+          ? 'Aktiv'
           : status.detailsSubmitted
-            ? 'In review'
-            : 'Finish setup';
+            ? 'Granskas'
+            : 'Slutför';
   return (
     <ListRow
       icon="card-outline"
-      label="Payouts"
+      label="Utbetalningar"
       value={value}
       last={last}
       onPress={async () => {
         if (!features.payments) {
-          return notify('Payouts', 'Card payments and payouts through Stripe are coming soon. Until then customers pay you at the appointment, and Cutline charges no commission.');
+          return notify('Utbetalningar', 'Kortbetalningar och utbetalningar via Stripe kommer snart. Tills dess betalar kunderna dig på plats, och Cutline tar ingen provision.');
         }
         setBusy(true);
-        await openProviderUrl(() => api.startPayoutOnboarding(), 'Payouts');
+        await openProviderUrl(() => api.startPayoutOnboarding(), 'Utbetalningar');
         setBusy(false);
       }}
     />
