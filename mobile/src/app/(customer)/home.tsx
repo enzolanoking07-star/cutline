@@ -5,7 +5,7 @@ import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { BarberCard } from '@/components/barber/BarberCard';
 import { BarberRow } from '@/components/barber/BarberRow';
-import { AppText, Avatar, Card, PressableScale, Screen, SearchBar, SectionHeader } from '@/components/ui';
+import { AppText, Avatar, Card, EmptyState, PressableScale, Screen, SearchBar, SectionHeader } from '@/components/ui';
 import { demoCustomer } from '@/data/mockData';
 import { isUpcoming } from '@/lib/bookingRules';
 import { formatPrice, formatTime, relativeDay } from '@/lib/format';
@@ -40,7 +40,7 @@ function Carousel({ data }: { data: BarberListItem[] }) {
 
 export default function CustomerHome() {
   const { customerId, recentlyViewed, dataVersion } = useAppState();
-  const { data: barbers, loading, reload } = useAsync(() => api.searchBarbers({ sort: 'recommended' }), [dataVersion]);
+  const { data: barbers, loading, error, reload } = useAsync(() => api.searchBarbers({ sort: 'recommended' }), [dataVersion]);
   const { data: bookings } = useAsync(() => api.getCustomerBookings(customerId), [customerId, dataVersion]);
 
   const sections = useMemo(() => {
@@ -107,6 +107,8 @@ export default function CustomerHome() {
 
       {loading && !barbers ? (
         <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
+      ) : error && !barbers ? (
+        <EmptyState icon="cloud-offline-outline" title="Couldn't load barbers" message={error.message} actionLabel="Try again" onAction={reload} />
       ) : (
         <View style={{ gap: spacing.xxxl, marginTop: spacing.xxl }}>
           <View>

@@ -40,7 +40,7 @@ export default function Explore() {
   const [filters, setFilters] = useState<BarberSearchFilters>({ sort: 'recommended' });
   const q = useDebounced(query);
 
-  const { data, loading } = useAsync(() => api.searchBarbers({ ...filters, query: q }), [filters, q, dataVersion]);
+  const { data, loading, error, reload } = useAsync(() => api.searchBarbers({ ...filters, query: q }), [filters, q, dataVersion]);
   const set = (patch: Partial<BarberSearchFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const activeCount = [filters.maxPriceMinor, filters.minRating, filters.maxDistanceKm, filters.availableToday].filter(Boolean).length;
 
@@ -93,7 +93,9 @@ export default function Explore() {
           </Animated.View>
         )}
         ListEmptyComponent={
-          !loading ? (
+          error ? (
+            <EmptyState icon="cloud-offline-outline" title="Couldn't load barbers" message={error.message} actionLabel="Try again" onAction={reload} />
+          ) : !loading ? (
             <EmptyState
               icon="search-outline"
               title="No barbers match"

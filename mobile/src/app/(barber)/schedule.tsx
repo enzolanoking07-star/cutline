@@ -14,7 +14,7 @@ type Tab = 'requests' | 'upcoming' | 'past';
 export default function BarberSchedule() {
   const { barberId, dataVersion } = useAppState();
   const [tab, setTab] = useState<Tab>('requests');
-  const { data, loading, reload } = useAsync(() => api.getBarberBookings(barberId), [barberId, dataVersion]);
+  const { data, loading, error, reload } = useAsync(() => api.getBarberBookings(barberId), [barberId, dataVersion]);
   const { actionsFor } = useBarberBookingActions();
 
   const groups = useMemo(() => {
@@ -43,6 +43,8 @@ export default function BarberSchedule() {
         />
         {loading && !data ? (
           <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
+        ) : error && !data ? (
+          <EmptyState icon="cloud-offline-outline" title="Couldn't load bookings" message={error.message} actionLabel="Try again" onAction={reload} />
         ) : list.length === 0 ? (
           <EmptyState
             icon={tab === 'requests' ? 'mail-open-outline' : 'calendar-clear-outline'}

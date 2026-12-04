@@ -1,0 +1,189 @@
+import type { Barber, BarberService, Booking, PortfolioItem, Profile, Review, WorkingHours } from '@/types/models';
+
+/**
+ * Row shapes returned by PostgREST (snake_case) and mappers to app models.
+ * Hand-written for now; can be replaced by `supabase gen types typescript` once a project exists.
+ */
+export interface ServiceRow {
+  id: string;
+  barber_id: string;
+  name: string;
+  description: string | null;
+  duration_minutes: number;
+  price_minor: number;
+  is_active: boolean;
+  sort_order: number;
+}
+export interface PortfolioRow {
+  id: string;
+  barber_id: string;
+  image_url: string;
+  caption: string | null;
+  sort_order: number;
+}
+export interface AvailabilityRow {
+  weekday: number;
+  start_time: string; // "HH:MM:SS"
+  end_time: string;
+}
+export interface BarberRow {
+  id: string;
+  profile_id: string;
+  display_name: string;
+  bio: string;
+  years_experience: number;
+  specialties: string[];
+  address: string;
+  area: string;
+  city: string;
+  latitude: number | null;
+  longitude: number | null;
+  avatar_url: string | null;
+  cover_url: string | null;
+  is_verified: boolean;
+  rating_average: number | string;
+  rating_count: number;
+  profile_views: number;
+  created_at: string;
+  barber_services?: ServiceRow[];
+  barber_portfolio?: PortfolioRow[];
+  availability?: AvailabilityRow[];
+}
+export interface BookingRow {
+  id: string;
+  barber_id: string;
+  customer_id: string;
+  service_id: string;
+  service_name: string;
+  price_minor: number;
+  duration_minutes: number;
+  starts_at: string;
+  ends_at: string;
+  status: Booking['status'];
+  note: string | null;
+  created_at: string;
+  customer?: { full_name: string } | null;
+}
+export interface ReviewRow {
+  id: string;
+  booking_id: string;
+  barber_id: string;
+  customer_id: string;
+  author_name: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+}
+export interface ProfileRow {
+  id: string;
+  role: Profile['role'];
+  full_name: string;
+  phone: string | null;
+  avatar_url: string | null;
+  city: string | null;
+  created_at: string;
+}
+export interface SearchRow {
+  barber_id: string;
+  distance_km: number;
+  from_price_minor: number;
+  fair_rating: number;
+  next_available: string | null;
+  is_new: boolean;
+  score: number;
+}
+
+/** PostgREST select for a full barber with related rows. */
+export const BARBER_SELECT = '*, barber_services(*), barber_portfolio(*), availability(weekday, start_time, end_time)';
+export const BOOKING_SELECT = '*, customer:profiles!bookings_customer_id_fkey(full_name)';
+
+const hhmm = (t: string) => t.slice(0, 5);
+
+export const mapService = (r: ServiceRow): BarberService => ({
+  id: r.id,
+  barberId: r.barber_id,
+  name: r.name,
+  description: r.description ?? undefined,
+  durationMinutes: r.duration_minutes,
+  priceMinor: r.price_minor,
+  isActive: r.is_active,
+});
+
+export const mapPortfolio = (r: PortfolioRow): PortfolioItem => ({
+  id: r.id,
+  barberId: r.barber_id,
+  imageUrl: r.image_url,
+  caption: r.caption ?? undefined,
+});
+
+export const mapHours = (r: AvailabilityRow): WorkingHours => ({ weekday: r.weekday, start: hhmm(r.start_time), end: hhmm(r.end_time) });
+
+export function mapBarber(r: BarberRow): Barber {
+  const bySort = <T extends { sort_order: number }>(a: T, b: T) => a.sort_order - b.sort_order;
+  return {
+    id: r.id,
+    profileId: r.profile_id,
+    displayName: r.display_name,
+    avatarUrl: r.avatar_url ?? '',
+    coverUrl: r.cover_url ?? '',
+    bio: r.bio,
+    yearsExperience: r.years_experience,
+    specialties: r.specialties ?? [],
+    address: r.address,
+    area: r.area,
+    city: r.city,
+    location: { latitude: r.latitude ?? 0, longitude: r.longitude ?? 0 },
+    ratingAverage: Number(r.rating_average),
+    ratingCount: r.rating_count,
+    profileViews: r.profile_views,
+    isVerified: r.is_verified,
+    createdAt: r.created_at,
+    services: [...(r.barber_services ?? [])].sort(bySort).map(mapService),
+    portfolio: [...(r.barber_portfolio ?? [])].sort(bySort).map(mapPortfolio),
+    workingHours: (r.availability ?? []).map(mapHours).sort((a, b) => a.weekday - b.weekday),
+  };
+}
+
+export const mapBooking = (r: BookingRow): Booking => ({
+  id: r.id,
+  barberId: r.barber_id,
+  customerId: r.customer_id,
+  customerName: r.customer?.full_name ?? '',
+  serviceId: r.service_id,
+  serviceName: r.service_name,
+  priceMinor: r.price_minor,
+  durationMinutes: r.duration_minutes,
+  startsAt: r.starts_at,
+  endsAt: r.ends_at,
+  status: r.status,
+  note: r.note ?? undefined,
+  createdAt: r.created_at,
+});
+
+export const mapReview = (r: ReviewRow): Review => ({
+  id: r.id,
+  bookingId: r.booking_id,
+  barberId: r.barber_id,
+  customerId: r.customer_id,
+  customerName: r.author_name || 'Customer',
+  rating: Math.min(5, Math.max(1, r.rating)) as Review['rating'],
+  comment: r.comment,
+  createdAt: r.created_at,
+});
+
+export const mapProfile = (r: ProfileRow, email: string): Profile => ({
+  id: r.id,
+  role: r.role,
+  fullName: r.full_name,
+  email,
+  phone: r.phone ?? undefined,
+  avatarUrl: r.avatar_url ?? undefined,
+  city: r.city ?? undefined,
+  createdAt: r.created_at,
+});
+
+/** Local calendar day as YYYY-MM-DD (not UTC). */
+export function localDay(d: Date): string {
+  const p = (n: number) => n.toString().padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}

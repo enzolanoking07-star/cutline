@@ -18,7 +18,7 @@ export default function CustomerBookings() {
   const { customerId, dataVersion, invalidate } = useAppState();
   const [tab, setTab] = useState<Tab>('upcoming');
   const [busyId, setBusyId] = useState<string>();
-  const { data, loading, reload } = useAsync(() => api.getCustomerBookings(customerId), [customerId, dataVersion]);
+  const { data, loading, error, reload } = useAsync(() => api.getCustomerBookings(customerId), [customerId, dataVersion]);
 
   const { upcoming, past } = useMemo(() => {
     const list = data ?? [];
@@ -86,6 +86,8 @@ export default function CustomerBookings() {
         />
         {loading && !data ? (
           <ActivityIndicator color={colors.text} style={{ marginTop: spacing.huge }} />
+        ) : error && !data ? (
+          <EmptyState icon="cloud-offline-outline" title="Couldn't load bookings" message={error.message} actionLabel="Try again" onAction={reload} />
         ) : list.length === 0 ? (
           <EmptyState
             icon="calendar-outline"

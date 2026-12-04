@@ -23,6 +23,7 @@ export interface DataSource {
   searchBarbers(filters: BarberSearchFilters): Promise<BarberListItem[]>;
   getBarber(id: string): Promise<Barber | undefined>;
   getReviews(barberId: string): Promise<Review[]>;
+  /** `date` is interpreted as a local calendar day. */
   getSlots(barberId: string, serviceId: string, date: Date): Promise<TimeSlot[]>;
 
   // Customer
@@ -43,11 +44,22 @@ export interface DataSource {
   setWorkingHours(barberId: string, hours: WorkingHours[]): Promise<void>;
 }
 
+export type DataSourceErrorCode =
+  | 'not_found'
+  | 'slot_unavailable'
+  | 'forbidden'
+  | 'invalid_input'
+  | 'not_authenticated'
+  | 'network'
+  | 'unknown';
+
+/** Errors thrown by any DataSource. `message` is safe to show to users. */
 export class DataSourceError extends Error {
   constructor(
-    public code: 'not_found' | 'slot_unavailable' | 'forbidden' | 'invalid_input',
+    public code: DataSourceErrorCode,
     message: string,
   ) {
     super(message);
+    this.name = 'DataSourceError';
   }
 }

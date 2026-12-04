@@ -26,7 +26,7 @@
 | `src/components/barber`, `booking`, `navigation` | Domain components built from the primitives. |
 | `src/theme/` | Design tokens: colours, spacing, radius, typography. Screens never hard-code colours. |
 | `src/types/models.ts` | Domain types that mirror the planned database tables. |
-| `src/services/` | **Data access layer.** `DataSource` interface + `mockDataSource`. Screens call `api.*` only. |
+| `src/services/` | **Data access layer.** `DataSource` interface with two implementations: `mockDataSource` (demo) and `supabase/supabaseDataSource` (real backend), selected by `EXPO_PUBLIC_DATA_SOURCE`. Screens call `api.*` only. `errors.ts` maps server error codes to user-facing messages. |
 | `src/lib/` | Pure business logic: availability/slots, booking rules, fair ranking, earnings, validation, formatting. |
 | `src/state/` | Session-level client state (role, recently viewed). Server data is *not* cached here. |
 | `src/data/` | Demo data (removed when Supabase is live). |
@@ -42,19 +42,19 @@
 6. **Role guards in layouts handle navigation only.** Real authorisation is enforced by RLS and server functions (Phase 4–5).
 7. **Dark-first design system.** Near-black surfaces, white type, grey hierarchy, and one restrained champagne accent. Motion uses Reanimated (spring press feedback, staggered fade-ins).
 
-## Planned database (Phase 4)
+## Database (Phase 4, implemented in `supabase/`)
 
 All tables use `uuid` primary keys (`gen_random_uuid()`), `created_at` / `updated_at` (`timestamptz`, maintained by trigger), foreign keys with explicit `on delete` behaviour, and RLS enabled.
 
 | Table | Notes |
 |---|---|
 | `profiles` | 1:1 with `auth.users`; `role` (`customer` \| `barber` \| `admin`), name, phone, avatar. Users cannot change their own role. |
-| `barbers` | `profile_id` FK, display name, bio, experience, address, `location geography(Point)`, rating aggregates (maintained by trigger), verification status. |
+| `barbers` | `profile_id` FK, display name, bio, experience, address, latitude/longitude (haversine distance; PostGIS can replace it at scale), timezone, rating aggregates (trigger-maintained), `status` (pending_review/active/suspended), `is_verified`. |
 | `barber_services` | name, duration, `price_minor int check (> 0)`, `is_active` (soft delete). |
 | `barber_portfolio` | Storage object path + caption + sort order. |
-| `availability` | Weekly working hours plus date-specific exceptions (time off). |
+| `availability` | Weekly working hours (barber's timezone), replaced atomically via `set_working_hours()`. Date-specific time off: later phase. |
 | `bookings` | customer, barber, service, snapshot price/duration, `tstzrange` slot, status. **An `EXCLUDE USING gist` constraint on (barber_id, slot) for active statuses makes double booking impossible at the database level.** Created only through an RPC that validates working hours and lead time. |
-| `reviews` | `booking_id unique` FK. Insert allowed only if the booking is `completed` and belongs to the reviewer. |
+| `reviews` | `booking_id unique` FK, `author_name` ("Erik S.") for public display. Created only via `submit_review()`: own `completed` booking, once, within 60 days. Rating aggregates on `barbers` are maintained by trigger. |
 | `conversations`, `messages` | Customer ↔ barber messaging tied to a booking. |
 | `reports` | Reported users / reviews / profiles for admin moderation. |
 | *(Phase 11)* `payments`, `payouts` | Stripe PaymentIntent / transfer IDs and status only. No card data is ever stored. |
