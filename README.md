@@ -10,7 +10,7 @@ The mobile app's interface is in Swedish (screens, errors, dates, prices and in-
 
 ## Website
 
-The same app runs as a website. `cd mobile && npm run build:web` builds it into `mobile/dist` (the exported app plus the legal pages from `docs/legal`, `robots.txt` and `sitemap.xml`); `mobile/vercel.json` deploys it on Vercel with Root Directory `mobile`. Set `EXPO_PUBLIC_SITE_URL` to the site's address. Push notifications are not available on the web; in-app notifications are.
+The same app runs as a website. `cd mobile && npm run build:web` builds it into `mobile/dist` (the exported app plus the legal pages from `docs/legal` and `robots.txt`); `mobile/vercel.json` deploys it on Vercel with Root Directory `mobile`. On Vercel, small functions in `mobile/api` serve the pages search engines read: `/barber/:id` (the app page with the profile, prices, reviews and schema.org data pre-filled), `/frisor` and `/frisor/:area` (barbers by area) and `/sitemap.xml`. They read only public data with the anon key (`mobile/web`). Set `EXPO_PUBLIC_SITE_URL` to the site's address. Push notifications are not available on the web; in-app notifications are.
 
 ## Repository layout
 

@@ -64,6 +64,7 @@ Följ **Del 4** i [SETUP_GUIDE_SV.md](SETUP_GUIDE_SV.md). Där godkänner du nya
 4. Klicka **Deploy**. Efter ett par minuter får du en adress som slutar på `.vercel.app`. Öppna den och kontrollera att startsidan visas.
 5. Koppla domänen under **Settings → Domains**: lägg till `cutline.se` och `www.cutline.se`, och lägg in DNS-posterna som Vercel visar hos din domänleverantör.
 6. Gå till **Deployments** och klicka **Redeploy**, så att sitemap och delningslänkar får rätt adress.
+7. Kontrollera att `https://cutline.se/frisor` visar dina områden och att `https://cutline.se/sitemap.xml` listar frisörerna. Visar `/frisor` bara appen, kontrollera att `EXPO_PUBLIC_DATA_SOURCE` är `supabase`.
 
 Varje gång du skickar ny kod till GitHub uppdateras webbsidan automatiskt.
 
@@ -74,14 +75,32 @@ Varje gång du skickar ny kod till GitHub uppdateras webbsidan automatiskt.
 
 ## Steg 6 – Syns på Google
 
+### Det här finns redan på sidan
+
+- **En sida per frisör**, `/barber/...`. Google får namn, område, tjänster med priser, betyg och de senaste recensionerna som vanlig text, plus strukturerad data (schema.org `HairSalon`). Det gör att Google kan visa stjärnor och prisnivå i sökresultatet. Sidans titel blir till exempel "Adam Lindqvist – frisör i Södermalm | Cutline".
+- **En sida per område**, till exempel `/frisor/sodermalm` med titeln "Frisör Södermalm – 4 frisörer att boka | Cutline". Det är sidorna som kan synas när någon söker "frisör Södermalm". `/frisor` listar alla områden.
+- **Sitemap**, `/sitemap.xml`. Den uppdateras av sig själv när frisörer godkänns, ändrar profilen eller stängs av. Google behöver inte vänta på ny kod.
+- Frisörer som väntar på godkännande eller är avstängda syns inte. Deras adress svarar "finns inte" och ska inte indexeras.
+
+Allt läses med den publika nyckeln och databasens regler, alltså samma uppgifter som vem som helst kan se i appen. Inga hemliga nycklar används.
+
+### Så kommer du in på Google
+
 1. Gå till **Google Search Console** på search.google.com/search-console.
 2. Lägg till domänen `cutline.se` och bekräfta den med DNS-posten som Google visar.
 3. Gå till **Sitemaps** och skicka in `https://cutline.se/sitemap.xml`.
-4. Det tar oftast några dagar till ett par veckor innan sidan dyker upp när man söker. Sök på `site:cutline.se` för att se vad Google har hittat.
+4. Testa en frisörsida med **Rich Results Test** på search.google.com/test/rich-results. Den ska hitta "Local business" och, om frisören har recensioner, betyget.
+5. Det tar oftast några dagar till ett par veckor innan sidorna dyker upp när man söker. Sök på `site:cutline.se` för att se vad Google har hittat. Under **Indexering → Sidor** i Search Console ser du vilka sidor som är med.
 
-Om sökningar på "Cutline" ger andra träffar först beror det på att namnet är vanligt. Länkar från Instagram, frisörernas egna sidor och Google Företagsprofil hjälper.
+### Tips för bättre placering
 
-**Delningsbild:** när någon delar länken i Messenger, iMessage eller på LinkedIn visas Cutlines bild och text. Frisörprofiler får egen titel, till exempel "Adam Lindqvist – frisör i Södermalm | Cutline".
+- **Fyll i områden konsekvent.** "Södermalm" och "Söder" blir två olika områdessidor. Du ser området på frisören i adminpanelen när du godkänner, och frisören rättar det själv i sin profil.
+- **Bra profiler rankar bättre.** Be frisörerna skriva en riktig beskrivning, lägga upp bilder och ha flera tjänster med priser.
+- **Recensioner gör skillnad**, både för stjärnorna i sökresultatet och för att kunder klickar.
+- **Länka till frisörernas sidor.** Be frisörerna länka till sin Cutline-sida från Instagram och Google Företagsprofil. Varje länk hjälper.
+- Om sökningar på "Cutline" ger andra träffar först beror det på att namnet är vanligt.
+
+**Delningsbild:** när någon delar en frisörlänk i Messenger, iMessage eller på LinkedIn visas frisörens bild, namn och område.
 
 ## Steg 7 – Testa innan du sprider länken
 
@@ -107,7 +126,3 @@ Gör testerna på en telefon i Safari och i Chrome:
 ## När det är dags för appen
 
 Fortsätt med Del 1, 6 och 7 i [SETUP_GUIDE_SV.md](SETUP_GUIDE_SV.md). Databasen, adminpanelen, villkoren och alla konton är redan på plats, så det som återstår är att bygga apparna och skicka in dem till butikerna. Webbsidan kan fortsätta finnas kvar bredvid.
-
-## Nästa steg jag kan bygga
-
-- **Sökbara frisörsidor**, så att varje frisörprofil kan hittas direkt på Google, till exempel vid sökningen "frisör Södermalm".

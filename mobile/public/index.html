@@ -4,17 +4,18 @@
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Cutline – boka frisör nära dig</title>
-    <meta name="description" content="Hitta fristående frisörer nära dig, jämför priser och läs recensioner från riktiga bokningar. Boka din nästa klippning på några sekunder." />
     <meta name="theme-color" content="#0A0A0B" />
     <meta name="color-scheme" content="dark" />
-    <link rel="canonical" href="__SITE_URL__/" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Cutline" />
+    <!--seo:start-->
+    <title>Cutline – boka frisör nära dig</title>
+    <meta name="description" content="Hitta fristående frisörer nära dig, jämför priser och läs recensioner från riktiga bokningar. Boka din nästa klippning på några sekunder." />
+    <link rel="canonical" href="__SITE_URL__/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Cutline" />
@@ -26,6 +27,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!--seo:end-->
 
     <!-- The react-native-web style reset, plus the app's dark background so nothing flashes white. -->
     <style id="expo-reset">
@@ -36,18 +38,27 @@
       .boot { margin: auto; max-width: 420px; padding: 24px; text-align: center; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
       .boot img { width: 64px; height: 64px; }
       .boot h1 { font-size: 26px; margin: 20px 0 8px; }
-      .boot p { color: #A1A1AA; line-height: 1.5; margin: 0; }
+      .boot p { color: #A1A1AA; line-height: 1.5; margin: 0 0 8px; }
+      .boot a { color: #E8D5B0; }
+      .boot.page { text-align: left; max-width: 560px; overflow: auto; }
+      .boot.page h2 { font-size: 18px; margin: 20px 0 8px; }
+      .boot.page ul { color: #A1A1AA; padding-left: 20px; line-height: 1.6; }
+      .boot .crumb { font-size: 14px; }
+      .boot img.avatar { width: 88px; height: 88px; border-radius: 20px; object-fit: cover; }
     </style>
   </head>
 
   <body>
     <div id="root">
+      <!--boot:start-->
       <main class="boot">
         <img src="/icon-192.png" alt="Cutline" />
         <h1>Boka frisör nära dig</h1>
         <p>Hitta fristående frisörer, jämför priser och läs recensioner från riktiga bokningar. Boka din nästa klippning på några sekunder.</p>
-        <noscript><p>Cutline behöver JavaScript. Slå på det i webbläsaren för att fortsätta.</p></noscript>
+        <p><a href="/frisor">Frisörer per område</a></p>
       </main>
+      <!--boot:end-->
     </div>
+    <noscript><p class="boot">Cutline behöver JavaScript för bokning. Slå på det i webbläsaren för att fortsätta.</p></noscript>
   </body>
 </html>

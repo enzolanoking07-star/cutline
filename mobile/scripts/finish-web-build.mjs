@@ -1,7 +1,7 @@
 // Runs after `expo export --platform web`: turns the exported app into a website.
 //  - fills in the site address in index.html (canonical link, share image)
 //  - publishes the legal texts in docs/legal as plain HTML pages
-//  - writes robots.txt and sitemap.xml
+//  - writes robots.txt (sitemap.xml and the barber/area pages are Vercel functions in api/)
 // Usage: node scripts/finish-web-build.mjs [distDir]
 // The site address comes from EXPO_PUBLIC_SITE_URL, or on Vercel from the production domain.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -75,17 +75,21 @@ export function robotsTxt(site) {
   return `User-agent: *\nAllow: /\n${site ? `Sitemap: ${site}/sitemap.xml\n` : ''}`;
 }
 
-export function sitemapXml(site) {
-  const paths = ['/', '/explore', ...LEGAL_PAGES.map((p) => `/${p.slug}`)];
-  const urls = paths.map((p) => `  <url><loc>${site}${p}</loc></url>`).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+/** The search-engine functions (api/) fill in these blocks of index.html. */
+export const TEMPLATE_BLOCKS = ['seo', 'boot'];
+
+export function missingBlocks(html) {
+  return TEMPLATE_BLOCKS.filter((b) => !html.includes(`<!--${b}:start-->`) || !html.includes(`<!--${b}:end-->`));
 }
 
 function main() {
   const indexPath = join(dist, 'index.html');
   if (!existsSync(indexPath)) throw new Error(`No ${indexPath}: run expo export first.`);
   const site = siteUrl();
-  writeFileSync(indexPath, readFileSync(indexPath, 'utf8').replaceAll('__SITE_URL__', site));
+  const index = readFileSync(indexPath, 'utf8');
+  const missing = missingBlocks(index);
+  if (missing.length) throw new Error(`index.html lost its ${missing.join(' and ')} block markers; the search pages need them.`);
+  writeFileSync(indexPath, index.replaceAll('__SITE_URL__', site));
 
   let placeholders = 0;
   for (const p of LEGAL_PAGES) {
@@ -101,8 +105,7 @@ function main() {
   if (placeholders) console.warn(`warning: the legal texts still have ${placeholders} [PLACEHOLDERS] to fill in (docs/legal).`);
 
   writeFileSync(join(dist, 'robots.txt'), robotsTxt(site));
-  if (site) writeFileSync(join(dist, 'sitemap.xml'), sitemapXml(site));
-  else console.warn('warning: no site address (EXPO_PUBLIC_SITE_URL), so no sitemap.xml was written.');
+  if (!site) console.warn('warning: no site address (EXPO_PUBLIC_SITE_URL): links in the sitemap and share previews use the request address.');
   console.log(`web build finished${site ? ` for ${site}` : ''}`);
 }
 

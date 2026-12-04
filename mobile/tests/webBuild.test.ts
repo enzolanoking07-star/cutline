@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { legalPage, robotsTxt, siteUrl, sitemapXml } from '../scripts/finish-web-build.mjs';
+import { legalPage, missingBlocks, robotsTxt, siteUrl } from '../scripts/finish-web-build.mjs';
+import { readFileSync } from 'node:fs';
 
 test('siteUrl takes an https address, or the Vercel production domain', () => {
   assert.equal(siteUrl({ EXPO_PUBLIC_SITE_URL: 'https://cutline.se/' }), 'https://cutline.se');
@@ -18,10 +19,12 @@ test('legal pages get a title, escaped, and links between the texts point to the
   assert.match(html, /<html lang="sv">/);
 });
 
-test('robots.txt and sitemap.xml use the site address', () => {
+test('robots.txt points to the sitemap', () => {
   assert.equal(robotsTxt(''), 'User-agent: *\nAllow: /\n');
   assert.match(robotsTxt('https://cutline.se'), /Sitemap: https:\/\/cutline.se\/sitemap.xml/);
-  const xml = sitemapXml('https://cutline.se');
-  assert.match(xml, /<loc>https:\/\/cutline.se\/<\/loc>/);
-  assert.match(xml, /<loc>https:\/\/cutline.se\/frisorvillkor<\/loc>/);
+});
+
+test('index.html keeps the blocks the search pages fill in', () => {
+  assert.deepEqual(missingBlocks(readFileSync(new URL('../public/index.html', import.meta.url), 'utf8')), []);
+  assert.deepEqual(missingBlocks('<html></html>'), ['seo', 'boot']);
 });
