@@ -9,6 +9,14 @@ export const features = {
   bankid: process.env.EXPO_PUBLIC_BANKID_ENABLED === 'true',
 };
 
+/** Stripe publishable key (pk_…; public by design). Card payments need it plus `payments`. */
+export const stripePublishableKey = /^pk_(test|live)_[A-Za-z0-9]+$/.test(process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '')
+  ? (process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY as string)
+  : '';
+
+/** Customers can pay bookings by card in the app. */
+export const cardPaymentsEnabled = features.payments && stripePublishableKey !== '';
+
 /** Public support address (Phase 12). Empty until set for the launch build. */
 export const supportEmail = (process.env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '').trim();
 

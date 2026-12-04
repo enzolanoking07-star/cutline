@@ -8,6 +8,7 @@ import type {
   BarberService,
   BarberImageKind,
   Booking,
+  BookingPaymentIntent,
   LocalImage,
   NewBarberProfile,
   PortfolioItem,
@@ -83,6 +84,8 @@ export interface DataSource {
   startPayoutOnboarding(): Promise<string>;
   /** Any user: identity provider URL for BankID verification. */
   startIdentityVerification(): Promise<string>;
+  /** Creates (or reuses) the Stripe PaymentIntent for the customer's confirmed booking. */
+  createBookingPayment(bookingId: string): Promise<BookingPaymentIntent>;
 
   // Booking outcome (barber, after the appointment started)
   setBookingOutcome(bookingId: string, outcome: 'completed' | 'no_show'): Promise<Booking>;

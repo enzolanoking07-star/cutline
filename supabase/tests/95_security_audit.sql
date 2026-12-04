@@ -19,7 +19,7 @@ begin
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prosecdef
      and has_function_privilege('anon', p.oid, 'execute')
-     and p.proname not in ('barber_has_customer', 'get_available_slots', 'increment_profile_view', 'is_admin',
+     and p.proname not in ('barber_has_customer', 'get_available_slots', 'is_admin',
                            'is_conversation_participant', 'is_public_barber', 'next_available_slot',
                            'owns_barber', 'search_barbers');
   if exposed is not null then raise exception 'definer functions callable by anon: %', exposed; end if;
@@ -29,7 +29,8 @@ begin
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public'
      and (p.proname like 'admin\_%' or p.proname in ('record_identity_verification', 'sync_payment_account',
-                                                       'purge_bankid_sessions', 'run_scheduled_jobs'))
+                                                       'purge_bankid_sessions', 'run_scheduled_jobs', 'storage_orphans',
+                                                       'increment_profile_view', 'has_admin_role'))
      and has_function_privilege('anon', p.oid, 'execute');
   if exposed is not null then raise exception 'privileged functions callable by anon: %', exposed; end if;
 
@@ -37,7 +38,8 @@ begin
   select string_agg(p.proname, ', ') into exposed
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public'
-     and p.proname in ('record_identity_verification', 'sync_payment_account', 'purge_bankid_sessions', 'run_scheduled_jobs')
+     and p.proname in ('record_identity_verification', 'sync_payment_account', 'purge_bankid_sessions', 'run_scheduled_jobs',
+                       'storage_orphans')
      and has_function_privilege('authenticated', p.oid, 'execute');
   if exposed is not null then raise exception 'service functions callable by authenticated: %', exposed; end if;
 end $$;

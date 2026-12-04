@@ -46,6 +46,14 @@
         {
           "color": "#0A0A0B"
         }
+      ],
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": [],
+          "enableGooglePay": false,
+          "disableSPM": true
+        }
       ]
     ],
     "scheme": "cutline",

@@ -31,6 +31,8 @@
 
 **Testing & launch readiness (Phase 12):** Playwright end-to-end tests (`e2e/`) drive the web build in demo mode through the main flows: guest browsing; request → barber accepts from a notification → customer sees the confirmation; review → report → barber reply. A GitHub Actions workflow runs mobile typecheck/lint/unit tests, all database tests on PostGIS, Edge Function tests and type checks, the admin build and the e2e suite on every push. A database test checks schema-wide security rules (every table has RLS; no admin or service-only function is callable by signed-out users). "Help & support" now opens an email to the address set in `EXPO_PUBLIC_SUPPORT_EMAIL`. What remains before launch is listed in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
 
+**Launch hardening (after Phase 12):** card payment in the app with Stripe's PaymentSheet (Pay button on confirmed bookings, "Paid by card" for both sides, refund notice when cancelling), automatic full refunds when a paid booking is cancelled (`stripe-refund`), two-step verification required for admin rights (enforced in the database; enrolment and code entry in the dashboard), nightly removal of unreferenced photos (`storage-cleanup`), and profile views counted once per signed-in viewer per day.
+
 **BankID & Stripe Connect (Phase 11, prepared):** server functions for BankID verification (OIDC with PKCE through a provider such as Criipto) and Stripe Connect Express (barber onboarding, PaymentIntents with a 15% application fee, signed webhooks). They stay switched off until real credentials are added; the app then shows "Verify with BankID" (profile settings) and "Payouts" (barber profile). Verified barbers get a green shield on their public profile. In the demo these rows say "Coming soon". Customers still pay at the appointment.
 
 Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@example.com` (barber), `admin@example.com` (admin). The demo verification/reset code is `123456`.
@@ -52,6 +54,6 @@ Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@
 - Push notifications need a development or store build with an EAS project ID (not Expo Go on iOS, not the web preview). In-app notifications work everywhere.
 - Reminders and request expiry run only in Supabase (scheduled job); demo mode has no background jobs.
 - Card payment in the app (Stripe PaymentSheet) is the remaining step before charging cards; the server side is ready.
-- No card payments yet. Customers "pay at appointment"; no fake payment flow exists.
-- The profile-view counter can be called without signing in and is not rate-limited (it only affects that statistic).
-- Admin MFA is a Supabase Auth setting to turn on at launch; the dashboard does not yet require `aal2`.
+- Card payments are built but off until Stripe keys are added; until then customers pay at the appointment. No fake payment flow exists. Apple Pay / Google Pay need a merchant id first.
+- Cancelled paid bookings are always refunded in full (no late-cancellation fee).
+- Profile views count signed-in viewers only (once per day each).

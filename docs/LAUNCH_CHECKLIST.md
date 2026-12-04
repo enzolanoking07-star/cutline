@@ -27,12 +27,13 @@ Legend: 🔑 needs a credential or account · ⚖️ legal/business decision · 
 - [ ] App icon, splash screen, store screenshots and descriptions (sv + en).
 - [ ] `eas build` for both platforms, test on real devices (push, camera/library permissions, location permission texts, deep links `cutline://verify`).
 - [ ] Location and photo permission strings reviewed in Swedish and English.
-- [ ] Crash reporting (e.g. Sentry via `sentry-expo`) — not yet added. 🛠
+- [ ] 🔑 Crash reporting: create a Sentry project and add `@sentry/react-native` (needs a DSN; not added yet).
+- [ ] First EAS build: confirm the iOS build links Stripe with CocoaPods (`disableSPM` in `app.json`); if Stripe drops CocoaPods support, switch to Swift Package Manager with `expo-build-properties` (`useFrameworks: "dynamic"`).
 
 ## 3. Admin dashboard
 
 - [ ] Deploy `admin/` (Vercel or similar) with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` only ([admin/README.md](../admin/README.md)).
-- [ ] Turn on MFA (TOTP) for every admin account in Supabase Auth, and restrict admin sign-up to known people. 🛠 Enforcing `aal2` in `requireAdmin` is a small follow-up.
+- [ ] Check that TOTP MFA is enabled in Supabase Auth. Admin rights already require it (built: database `is_admin()` needs `aal2`; the dashboard enrols each admin at first sign-in).
 - [ ] Put the dashboard on its own subdomain; optionally restrict by IP or SSO.
 
 ## 4. Payments and BankID (when ready)
@@ -40,8 +41,10 @@ Legend: 🔑 needs a credential or account · ⚖️ legal/business decision · 
 The server side is built (Phase 11) and switched off. Before turning on:
 
 - [ ] 🔑 Stripe account with Connect (Express), Swedish business details; set the Stripe secrets and webhook ([Stripe Connect](../supabase/README.md#stripe-connect-express-destination-charges-15-commission)).
-- [ ] 🛠 Add Stripe PaymentSheet to the booking flow in the app (`@stripe/stripe-react-native`) — the last missing piece before card payments. Until then, customers pay at the appointment.
-- [ ] ⚖️ Decide refund and cancellation rules for paid bookings (no-show fee?) and write them into the terms.
+- [ ] Deploy `stripe-refund` and its database webhook (cancelled paid bookings are refunded in full automatically).
+- [ ] Set `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` (pk_…) in EAS. Card payment in the app is built (Stripe PaymentSheet) and appears when payments are enabled.
+- [ ] Do a test-mode payment and a cancellation-refund on a real device before going live (Stripe test card 4242 4242 4242 4242).
+- [ ] ⚖️ Decide whether late cancellations or no-shows should cost anything (today: full refund on any cancellation) and write it into the terms.
 - [ ] 🔑 BankID through an OIDC provider (e.g. Criipto) with a production agreement; set the `BANKID_*` secrets ([BankID](../supabase/README.md#bankid-through-an-oidc-identity-provider)).
 - [ ] Build with `EXPO_PUBLIC_PAYMENTS_ENABLED=true` / `EXPO_PUBLIC_BANKID_ENABLED=true` only after the functions answer without `not_configured`.
 
@@ -57,8 +60,7 @@ The server side is built (Phase 11) and switched off. Before turning on:
 
 - [ ] 🔑 Support inbox; set `EXPO_PUBLIC_SUPPORT_EMAIL` (the app's "Help & support" opens a mail to it).
 - [ ] Moderation routine for the reports queue (who, how often, response time).
-- [ ] 🛠 Storage cleanup job for files no longer referenced (photos removed by admins or replaced by users).
-- [ ] 🛠 Rate-limit `increment_profile_view` (callable without sign-in; only affects the profile-view counter).
+- [ ] Deploy `storage-cleanup` and schedule it nightly ([Storage clean-up](../supabase/README.md#storage-clean-up)).
 - [ ] Uptime monitoring for the Edge Functions and the admin dashboard.
 - [ ] CI is green on `main` (`.github/workflows/ci.yml`); protect the branch and require the checks.
 

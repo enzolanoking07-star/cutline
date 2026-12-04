@@ -19,3 +19,10 @@
 - `supabase/tests/95_security_audit.sql` fails the build if any table in `public` lacks RLS, if a new SECURITY DEFINER function becomes callable without signing in, or if admin/service-only functions are callable by the wrong role.
 - CI (`.github/workflows/ci.yml`) runs every test suite on each push; the workflow has read-only repository permissions and uses no secrets.
 - Before launch, also run Supabase's security advisor and `git grep` for secret patterns; see [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md).
+
+## Launch hardening
+
+- **Admin MFA in the database.** `is_admin()` requires the JWT's `aal` claim to be `aal2`. A stolen admin password alone gives no admin rights through any client.
+- **Refunds are server-side.** Cancelling a paid booking triggers `stripe-refund` from a database webhook (shared secret, idempotency key per booking). The app never decides amounts or refunds.
+- **Card data never touches Cutline.** The PaymentSheet sends it straight to Stripe; the app only receives a PaymentIntent client secret for the customer's own confirmed booking, created by the server from the database price.
+- **No anonymous writes left.** `increment_profile_view` now requires sign-in; the security audit test allows signed-out users only a fixed list of read-only functions.

@@ -1,5 +1,5 @@
 import { resolveMediaUrl } from '@/lib/mediaRules';
-import type { Barber, BarberService, Booking, PortfolioItem, Profile, Review, WorkingHours } from '@/types/models';
+import type { Barber, BarberService, Booking, PaymentStatus, PortfolioItem, Profile, Review, WorkingHours } from '@/types/models';
 
 /**
  * Row shapes returned by PostgREST (snake_case) and mappers to app models.
@@ -67,8 +67,9 @@ export interface BookingRow {
   note: string | null;
   created_at: string;
   customer?: { full_name: string } | null;
-  barber?: { display_name: string; avatar_url: string | null } | null;
+  barber?: { display_name: string; avatar_url: string | null; card_payments_enabled?: boolean } | null;
   review?: { id: string; rating: number } | { id: string; rating: number }[] | null;
+  payment?: { status: PaymentStatus } | { status: PaymentStatus }[] | null;
 }
 export interface ReviewRow {
   id: string;
@@ -106,7 +107,7 @@ export interface SearchRow {
 /** PostgREST select for a full barber with related rows. */
 export const BARBER_SELECT = '*, barber_services(*), barber_portfolio(*), availability(weekday, start_time, end_time)';
 export const BOOKING_SELECT =
-  '*, customer:profiles!bookings_customer_id_fkey(full_name), barber:barbers!bookings_barber_id_fkey(display_name, avatar_url), review:reviews(id, rating)';
+  '*, customer:profiles!bookings_customer_id_fkey(full_name), barber:barbers!bookings_barber_id_fkey(display_name, avatar_url, card_payments_enabled), review:reviews(id, rating), payment:payments(status)';
 
 const hhmm = (t: string) => t.slice(0, 5);
 
@@ -182,6 +183,8 @@ export const mapBooking = (r: BookingRow): Booking => ({
   barberName: r.barber?.display_name,
   barberAvatarUrl: media(r.barber?.avatar_url) || undefined,
   review: (Array.isArray(r.review) ? r.review[0] : r.review) ?? undefined,
+  barberAcceptsCards: !!r.barber?.card_payments_enabled,
+  payment: (Array.isArray(r.payment) ? r.payment[0] : r.payment) ?? undefined,
 });
 
 export const mapReview = (r: ReviewRow): Review => ({

@@ -128,6 +128,26 @@ export interface Booking {
   barberAvatarUrl?: string;
   /** The customer's review of this booking, if written. */
   review?: { id: ID; rating: number };
+  /** Whether the barber can take card payments (Stripe Connect ready). */
+  barberAcceptsCards?: boolean;
+  /** Card payment for this booking, if one was started. */
+  payment?: { status: PaymentStatus };
+}
+
+/** Mirrors public.payment_status (Stripe PaymentIntent states, plus refunded). */
+export type PaymentStatus =
+  | 'requires_payment_method'
+  | 'requires_confirmation'
+  | 'requires_action'
+  | 'processing'
+  | 'succeeded'
+  | 'canceled'
+  | 'refunded';
+
+/** What the app needs to open Stripe's PaymentSheet for a booking. */
+export interface BookingPaymentIntent {
+  clientSecret: string;
+  amountMinor: number;
 }
 
 /** What the app needs to know about the signed-in user, resolved server-side. */

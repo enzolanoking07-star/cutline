@@ -15,7 +15,8 @@ supabase/
 │   ├── …08_notifications.sql    notifications + push tokens, booking/review triggers, scheduled jobs
 │   ├── …09_reviews.sql          barber replies to reviews, report_content() with checks and rate limit
 │   ├── …10_admin.sql            audit_log + admin_* functions (is_admin() checked server-side)
-│   └── …11_payments_identity.sql  BankID verification flag, Stripe Connect accounts, payments, webhook idempotency
+│   ├── …11_payments_identity.sql  BankID verification flag, Stripe Connect accounts, payments, webhook idempotency
+│   └── …12_hardening.sql        admin rights need MFA (aal2), deduplicated profile views, unreferenced-upload listing
 ├── functions/
 │   ├── _shared/                 helpers shared by functions (+ Deno unit tests)
 │   ├── delete-account/          Edge Function: verified user deletes their own account
@@ -23,6 +24,8 @@ supabase/
 │   ├── stripe-connect-onboarding/     barber → Stripe Express onboarding link
 │   ├── stripe-create-payment-intent/  customer → PaymentIntent with 15% application fee
 │   ├── stripe-webhook/          signed Stripe events → payment / payout status
+│   ├── stripe-refund/           database webhook: cancelled paid booking → full refund
+│   ├── storage-cleanup/         scheduled: deletes photos nothing references any more
 │   ├── bankid-start/            starts BankID verification (OIDC + PKCE)
 │   └── bankid-callback/         verifies the ID token, stores only "verified"
 ├── seed.sql                     demo data (local/staging only, never production)
@@ -36,7 +39,9 @@ supabase/
 │   ├── 60_notifications.sql         who gets notified, privacy, push tokens, reminders, expiry
 │   ├── 70_reviews.sql               one review per completed booking, replies, reports
 │   ├── 80_admin.sql                 admin-only functions, required reasons, audit trail
-│   └── 90_payments_identity.sql     server-only writes, who can read payments / payout status
+│   ├── 90_payments_identity.sql     server-only writes, who can read payments / payout status
+│   ├── 95_security_audit.sql        schema-wide: RLS on every table, no privileged function open to anon
+│   └── 96_hardening.sql             profile-view dedup, orphaned uploads
 └── run-local-tests.sh           migrations + seed + tests on a throwaway database
 ```
 
@@ -137,7 +142,13 @@ Both are **off** until you add real provider credentials. Without them the funct
    ```
 3. Stripe → Developers → Webhooks → add endpoint `https://<project>.supabase.co/functions/v1/stripe-webhook`, listening to **your account and connected accounts**, events `account.updated`, `payment_intent.succeeded`, `payment_intent.processing`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`. Then `supabase secrets set STRIPE_WEBHOOK_SECRET=whsec_...`.
 4. How money flows: the customer pays the booking price (read from the database, never from the app) to Cutline's platform account; Stripe transfers it to the barber's Express account minus `application_fee_amount` = 15% (`_shared/fees.ts`, integer öre, rounded half up). Card data goes only to Stripe. `payments.status` changes only through verified webhooks, each processed once (`stripe_events`).
-5. Remaining app work before charging cards: add Stripe's PaymentSheet (`@stripe/stripe-react-native`, publishable key as `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`) on confirmed bookings, using the `clientSecret` from `stripe-create-payment-intent`; decide the refund/late-cancellation policy. Barber payout onboarding already works from **My profile → Payouts**.
+5. **Refunds.** Deploy the refund function and connect it to booking updates:
+   ```bash
+   supabase secrets set REFUND_WEBHOOK_SECRET=$(openssl rand -hex 32)   # keep the value for the webhook header
+   supabase functions deploy stripe-refund --no-verify-jwt
+   ```
+   Dashboard → Database → Webhooks → *Create*: table `bookings`, event **Update**, type *Supabase Edge Function* → `stripe-refund`, header `x-webhook-secret: <the same value>`. When a paid booking is cancelled (by either side) or rejected, the customer gets a **full refund**, including Cutline's fee and the transfer to the barber; an unpaid open PaymentIntent is cancelled so it cannot be paid later. Each refund uses an idempotency key per booking, so retries never refund twice. Late-cancellation fees are a business decision that is not implemented.
+6. **App.** Set `EXPO_PUBLIC_PAYMENTS_ENABLED=true` and `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…` (publishable key only). Customers then see **Pay 350 kr** on confirmed upcoming bookings at barbers whose Stripe account can take charges; Stripe's PaymentSheet collects the card (on iOS/Android; the web preview pays at the appointment). Paid bookings show "Paid by card" to both sides; cancelling one says that the payment will be refunded. Apple Pay / Google Pay are off: add a merchant id to the `@stripe/stripe-react-native` plugin in `app.json` to turn them on. Barber payout onboarding works from **My profile → Payouts**.
 
 ### BankID (through an OIDC identity provider)
 
@@ -159,6 +170,36 @@ Register the redirect URI with the provider. The flow: app → `bankid-start` (s
 ```sql
 select cron.schedule('cutline-bankid-purge', '7 * * * *', 'select public.purge_bankid_sessions()');
 ```
+
+## Admin accounts need two-step verification
+
+Admin rights require a session with a second factor (`aal2`): `is_admin()` is false for a password-only session, so every admin policy and `admin_*` function refuses it, whatever client is used. Turn on **Authentication → Multi-Factor → TOTP** (enabled by default on new projects). The admin dashboard walks a new admin through enrolment (QR code for an authenticator app) at first sign-in and asks for a code at every sign-in after that. To reset a lost authenticator: Dashboard → Authentication → Users → the admin → delete the factor; the next sign-in enrols again.
+
+## Storage clean-up
+
+Photos that nothing references any more (replaced avatars and covers, portfolio photos removed by a barber or an admin) are listed by `storage_orphans()` (files older than one day only) and deleted through the Storage API by the `storage-cleanup` function:
+
+```bash
+supabase secrets set CLEANUP_CRON_SECRET=$(openssl rand -hex 32)
+supabase functions deploy storage-cleanup --no-verify-jwt
+```
+
+Schedule it nightly with `pg_cron` + `pg_net` (enable both extensions). Keep the secret in Vault rather than in the job text:
+
+```sql
+select vault.create_secret('<the same value>', 'cleanup_cron_secret');
+select cron.schedule('cutline-storage-cleanup', '23 3 * * *', $$
+  select net.http_post(
+    url := 'https://<project>.supabase.co/functions/v1/storage-cleanup',
+    headers := jsonb_build_object('x-cron-secret',
+      (select decrypted_secret from vault.decrypted_secrets where name = 'cleanup_cron_secret'))
+  );
+$$);
+```
+
+## Profile views
+
+`increment_profile_view()` counts a view once per signed-in viewer, barber and day; guests and barbers viewing their own profile are not counted, so the counter cannot be inflated by repeated calls.
 
 ## Run the database tests
 

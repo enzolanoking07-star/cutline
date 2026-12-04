@@ -445,6 +445,11 @@ export const mockDataSource: DataSource = {
     throw new DataSourceError('not_configured', 'BankID needs a live Cutline backend. Not available in the demo.');
   },
 
+  async createBookingPayment() {
+    mockSession.requireUser();
+    throw new DataSourceError('not_configured', 'Card payments need a live Cutline backend with Stripe connected. Not available in the demo.');
+  },
+
   async setBookingOutcome(bookingId, outcome) {
     await delay(250);
     if (outcome !== 'completed' && outcome !== 'no_show') throw new DataSourceError('invalid_input', 'Please choose completed or no-show.');

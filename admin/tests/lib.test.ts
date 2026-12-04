@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commissionMinor, formatSek, mediaUrl } from '../lib/format';
-import { ActionInputError, cleanQuery, dbErrorMessage, pageNumber, pick, readEnum, readId, readReason, BARBER_STATUSES } from '../lib/validation';
+import { ActionInputError, cleanQuery, dbErrorMessage, pageNumber, pick, readEnum, readId, readReason, readTotpCode, qrDataUrl, BARBER_STATUSES } from '../lib/validation';
 
 const form = (o: Record<string, string>) => {
   const f = new FormData();
@@ -46,4 +46,26 @@ test('query helpers', () => {
   assert.equal(pick('nope', BARBER_STATUSES), null);
   assert.equal(dbErrorMessage('reason_required').startsWith('Please give'), true);
   assert.equal(dbErrorMessage('duplicate key value violates unique constraint "x"'), 'Something went wrong. Please try again.');
+});
+
+test('readTotpCode accepts 6 digits only', () => {
+  const f = (v: string) => {
+    const d = new FormData();
+    d.set('code', v);
+    return readTotpCode(d);
+  };
+  assert.equal(f('123456'), '123456');
+  assert.equal(f('123 456'), '123456');
+  assert.equal(f('12345'), null);
+  assert.equal(f('12345a'), null);
+  assert.equal(f(''), null);
+});
+
+test('qrDataUrl re-encodes SVG data URLs and rejects anything else', () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>';
+  assert.equal(qrDataUrl(`data:image/svg+xml;utf-8,${svg}`), `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+  assert.equal(qrDataUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`), `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+  assert.equal(qrDataUrl('https://evil.example/qr.svg'), undefined);
+  assert.equal(qrDataUrl('data:image/svg+xml,<svg onload="alert(1)"></svg>'), undefined);
+  assert.equal(qrDataUrl('data:text/html,<svg></svg>'), undefined);
 });

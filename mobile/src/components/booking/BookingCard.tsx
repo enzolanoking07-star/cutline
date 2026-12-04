@@ -53,6 +53,7 @@ export function BookingCard({ booking, counterpartName, counterpartAvatar, actio
           </View>
           <AppText variant="caption" color="textMuted">
             {formatDuration(booking.durationMinutes)} · {formatPrice(booking.priceMinor)}
+            {booking.payment?.status === 'succeeded' ? ' · Paid by card' : booking.payment?.status === 'refunded' ? ' · Refunded' : ''}
           </AppText>
         </View>
       </View>

@@ -392,6 +392,23 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       return invokeForUrl('bankid-start');
     },
 
+    async createBookingPayment(bookingId) {
+      await requireUser();
+      const { data, error } = await db.functions.invoke<{ clientSecret?: string; amountMinor?: number }>('stripe-create-payment-intent', {
+        method: 'POST',
+        body: { bookingId },
+      });
+      if (error) {
+        const ctx = (error as { context?: { json?: () => Promise<{ error?: string }> } }).context;
+        const body = await ctx?.json?.().catch(() => undefined);
+        throw toDataSourceError({ message: body?.error ?? 'unknown' });
+      }
+      if (!data?.clientSecret || !/^pi_[A-Za-z0-9]+_secret_[A-Za-z0-9]+$/.test(data.clientSecret) || typeof data.amountMinor !== 'number') {
+        throw new DataSourceError('unknown', 'Something went wrong. Please try again.');
+      }
+      return { clientSecret: data.clientSecret, amountMinor: data.amountMinor };
+    },
+
     async setBookingOutcome(bookingId, outcome) {
       return mapBooking(unwrap<BookingRow>(await db.rpc('set_booking_outcome', { p_booking_id: bookingId, p_outcome: outcome })));
     },

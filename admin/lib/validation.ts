@@ -57,3 +57,21 @@ const DB_ERRORS: Record<string, string> = {
 export function dbErrorMessage(message: string | undefined): string {
   return (message && DB_ERRORS[message]) || 'Something went wrong. Please try again.';
 }
+
+/** A 6-digit TOTP code from an authenticator app (spaces allowed while typing). */
+export function readTotpCode(form: FormData, key = 'code'): string | null {
+  const v = String(form.get(key) ?? '').replace(/\s+/g, '');
+  return /^\d{6}$/.test(v) ? v : null;
+}
+
+/**
+ * Supabase returns the TOTP QR code as "data:image/svg+xml;utf-8,<svg …>" with raw markup,
+ * which some browsers refuse. Re-encode it; anything that is not an SVG data URL is dropped.
+ */
+export function qrDataUrl(value: string): string | undefined {
+  const m = /^data:image\/svg\+xml(?:;[\w=-]+)*,([\s\S]*)$/.exec(value);
+  if (!m) return undefined;
+  const raw = m[1].startsWith('<') ? m[1] : decodeURIComponent(m[1]);
+  if (!raw.trimStart().startsWith('<svg') || /<script|on\w+=/i.test(raw)) return undefined;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}`;
+}

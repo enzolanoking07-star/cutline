@@ -72,7 +72,15 @@ begin
 
   -- ---------------------------------------------------------------- admin
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated')::text, true);
+  -- Password-only session (aal1): admin role, but no admin rights until MFA.
+  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  if public.is_admin() then raise exception 'aal1 admin must not be admin'; end if;
+  if not public.has_admin_role() then raise exception 'has_admin_role should see the role'; end if;
+  begin
+    perform public.admin_stats();
+    raise exception 'aal1 admin ran admin_stats';
+  exception when others then if sqlerrm <> 'forbidden' then raise; end if; end;
+  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
 
   stats := public.admin_stats();
   if (stats->>'barbers_active')::int < 1 or stats->>'gmv_30d_minor' is null then raise exception 'stats: %', stats; end if;
@@ -110,7 +118,7 @@ begin
   insert into public.barbers (id, profile_id, display_name, area, city, address, latitude, longitude)
   values ('b0000000-0000-4000-8000-0000000000ff', admin, 'Empty Shop', 'Vasastan', 'Stockholm', 'Testgatan 1', 59.34, 18.05);
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   begin
     perform public.admin_set_barber_status('b0000000-0000-4000-8000-0000000000ff', 'active');
     raise exception 'activated barber without services';
@@ -123,7 +131,7 @@ begin
   select * into rv from public.reviews where barber_id = adam_barber and not is_hidden order by rating limit 1;
   select rating_count into before_count from public.barbers where id = adam_barber;
   set local role authenticated;
-  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   begin
     perform public.admin_set_review_hidden(rv.id, true, null);
     raise exception 'hid review without reason';
@@ -142,7 +150,7 @@ begin
   set local role authenticated;
   perform set_config('request.jwt.claims', json_build_object('sub', oskar, 'role', 'authenticated')::text, true);
   rep_id := public.report_content('barber', adam_barber, 'scam', 'Asked for payment upfront');
-  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', admin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   select count(*) into n from public.admin_list_reports() r where r.id = rep_id and r.target_label = 'Barber Adam Lindqvist' and r.reporter_name = 'Oskar Holm';
   if n <> 1 then raise exception 'report not listed with context'; end if;
   begin

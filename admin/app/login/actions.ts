@@ -21,11 +21,12 @@ export async function signIn(_: LoginState, form: FormData): Promise<LoginState>
   const { error } = await db.auth.signInWithPassword({ email, password });
   if (error) return { error: 'Wrong email or password.', email };
 
-  // Only admins may use this app. Checked in the database (profiles.role via is_admin()).
-  const { data: isAdmin } = await db.rpc('is_admin');
-  if (isAdmin !== true) {
+  // Only admins may use this app (profiles.role, checked in the database). Admin rights
+  // themselves need a second factor: the next step is /mfa (enrol or enter a code).
+  const { data: hasRole } = await db.rpc('has_admin_role');
+  if (hasRole !== true) {
     await db.auth.signOut();
     return { error: 'This account does not have admin access.', email };
   }
-  redirect('/');
+  redirect('/mfa');
 }

@@ -6,7 +6,8 @@ Next.js 16 (App Router) web app for Cutline staff: approve and verify barbers, s
 
 - **No service-role key.** The app uses the public anon/publishable key and the signed-in admin's own session (HTTP-only cookies via `@supabase/ssr`). It never reads `SUPABASE_SERVICE_ROLE_KEY`; don't add it to this app's environment.
 - **Authorised in the database.** Every admin read with joins and every admin action is a Postgres function (`admin_*`, migration `…10_admin.sql`) that calls `public.is_admin()` first and raises `forbidden` otherwise. A stolen admin page or a crafted request cannot do more than the database allows for that user.
-- **Checked again on the server.** `proxy.ts` sends signed-out visitors to `/login`; every page and server action calls `requireAdmin()` (`lib/dal.ts`), which verifies the JWT (`getClaims`) and asks the database `is_admin()`. Non-admin accounts are signed out at login.
+- **Two-step verification required.** Admin rights need a session at assurance level `aal2` (password + TOTP code). The database enforces it (`is_admin()` is false otherwise), and the dashboard sends a password-only session to `/mfa`, which enrols an authenticator app on first sign-in (QR code or key) and asks for a code afterwards.
+- **Checked again on the server.** `proxy.ts` sends signed-out visitors to `/login`; every page and server action calls `requireAdmin()` (`lib/dal.ts`), which verifies the JWT (`getClaims`), requires `aal2` and asks the database `is_admin()`. Non-admin accounts are signed out at login.
 - **Audited.** Admin functions write `audit_log` in the same transaction (who, what, target, reason). Suspending a barber, hiding a review and removing a photo require a reason. Admins can read the log; nobody can edit it through the API.
 - **Input validation** in server actions (UUIDs, allowed statuses, reason length), repeated in the database.
 - **Headers:** `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS, `noindex`. Responses are `private, no-store`.
@@ -26,7 +27,7 @@ Make someone an admin (SQL editor, as the project owner; admin cannot be self-as
 update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'you@yourcompany.se');
 ```
 
-Strongly recommended before launch: turn on MFA for admin accounts in Supabase Auth and use a password manager. See `docs/LAUNCH_CHECKLIST.md`.
+At first sign-in the new admin sets up two-step verification (TOTP must be enabled in Supabase → Authentication → Multi-Factor). Lost authenticator: delete the admin's factor in the Supabase dashboard (Authentication → Users) and sign in again to re-enrol.
 
 ## Checks
 
