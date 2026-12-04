@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FormMessage, SignInPrompt } from '@/components/auth';
 import { AvatarEditor } from '@/components/media/PhotoEditors';
+import { PushToggle } from '@/components/notifications/PushToggle';
 import { AppText, Button, Card, EmptyState, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
 import { isUpcoming } from '@/lib/bookingRules';
 import { confirm, notify } from '@/lib/confirm';
@@ -110,10 +111,14 @@ function CustomerProfile() {
         </ListGroup>
 
         <ListGroup title="Settings">
-          <ListRow icon="notifications-outline" label="Notifications" onPress={soon('Notifications', 'a later phase')} />
+          <ListRow icon="notifications-outline" label="Notifications" onPress={() => router.push('/notifications')} />
           <ListRow icon="card-outline" label="Payment methods" value="Not available yet" onPress={soon('Payments', 'Phase 11 (Stripe)')} />
           <ListRow icon="help-circle-outline" label="Help & support" last onPress={soon('Support', 'a later phase')} />
         </ListGroup>
+
+        <Card>
+          <PushToggle />
+        </Card>
 
         <ListGroup title="Account">
           <ListRow

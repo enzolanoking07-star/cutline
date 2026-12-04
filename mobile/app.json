@@ -40,6 +40,12 @@
         {
           "locationWhenInUsePermission": "Cutline uses your location to show barbers near you and how far away they are."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0A0A0B"
+        }
       ]
     ],
     "scheme": "cutline",

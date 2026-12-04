@@ -61,6 +61,8 @@ All tables use `uuid` primary keys (`gen_random_uuid()`), `created_at` / `update
 | `reviews` | `booking_id unique` FK, `author_name` ("Erik S.") for public display. Created only via `submit_review()`: own `completed` booking, once, within 60 days. Rating aggregates on `barbers` are maintained by trigger. |
 | `conversations`, `messages` | Customer ↔ barber messaging tied to a booking. |
 | `reports` | Reported users / reviews / profiles for admin moderation. |
+| `notifications` | Per-user inbox (type, title, body, booking/barber link, `read_at`). Inserted only by triggers on bookings, reviews and barber status; a database webhook forwards new rows to the `send-push` Edge Function. |
+| `push_tokens` | Expo push tokens per device. No client read access; registered/removed through RPCs. |
 | *(Phase 11)* `payments`, `payouts` | Stripe PaymentIntent / transfer IDs and status only. No card data is ever stored. |
 
 ## Admin dashboard (`admin/`, Phase 10)

@@ -13,6 +13,7 @@ import { useAsync } from '@/lib/useAsync';
 import { api } from '@/services';
 import { useAppState } from '@/state/AppState';
 import { LocationButton } from '@/components/navigation/LocationButton';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useUserLocation } from '@/state/Location';
 import { useSession } from '@/state/Session';
 import { colors, radius, screenPadding, spacing } from '@/theme';
@@ -77,9 +78,12 @@ export default function CustomerHome() {
           <AppText variant="title">{name ? name.split(' ')[0] : 'Find your barber'}</AppText>
         </View>
         {name ? (
-          <PressableScale onPress={() => router.push('/profile')} accessibilityLabel="Profile">
-            <Avatar name={name} size={44} />
-          </PressableScale>
+          <View style={styles.headerActions}>
+            <NotificationBell />
+            <PressableScale onPress={() => router.push('/profile')} accessibilityLabel="Profile">
+              <Avatar name={name} size={44} />
+            </PressableScale>
+          </View>
         ) : (
           <PressableScale onPress={() => router.push('/sign-in')} accessibilityLabel="Sign in" style={styles.signIn}>
             <AppText variant="caption" style={{ fontWeight: '600' }}>
@@ -162,6 +166,7 @@ export default function CustomerHome() {
 const styles = StyleSheet.create({
   signIn: { paddingHorizontal: spacing.lg, height: 36, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.borderStrong, justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: screenPadding, paddingTop: spacing.md, paddingBottom: spacing.xl },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   location: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: spacing.xs },
   nextCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   nextIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BookingAction } from '@/components/booking/BookingCard';
 import { canCancel } from '@/lib/bookingRules';
+import { canRecordOutcome } from '@/lib/notifications';
 import { confirm, notify } from '@/lib/confirm';
 import { api } from '@/services';
 import { useAppState } from '@/state/AppState';
@@ -37,6 +38,21 @@ export function useBarberBookingActions() {
           },
         },
         { label: 'Accept', variant: 'primary', loading: busy === `${b.id}:accept`, onPress: () => run(`${b.id}:accept`, () => api.respondToBooking(b.id, true)) },
+      ];
+    }
+    if (canRecordOutcome(b)) {
+      return [
+        {
+          label: 'No-show',
+          variant: 'ghost',
+          loading: busy === `${b.id}:no_show`,
+          onPress: async () => {
+            if (await confirm('Mark as no-show?', `Only do this if ${b.customerName} did not come. This cannot be undone.`, 'Mark no-show', true)) {
+              run(`${b.id}:no_show`, () => api.setBookingOutcome(b.id, 'no_show'));
+            }
+          },
+        },
+        { label: 'Completed', variant: 'primary', loading: busy === `${b.id}:completed`, onPress: () => run(`${b.id}:completed`, () => api.setBookingOutcome(b.id, 'completed')) },
       ];
     }
     if (b.status === 'confirmed' && canCancel(b, 'barber').allowed) {

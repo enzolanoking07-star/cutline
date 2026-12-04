@@ -1,4 +1,5 @@
 import type {
+  AppNotification,
   Barber,
   BarberSearchFilters,
   BarberService,
@@ -63,6 +64,17 @@ export interface DataSource {
   setBarberImage(barberId: string, kind: BarberImageKind, image: LocalImage | null): Promise<Barber>;
   addPortfolioPhoto(barberId: string, image: LocalImage, caption?: string): Promise<PortfolioItem>;
   removePortfolioPhoto(barberId: string, itemId: string): Promise<void>;
+
+  // Booking outcome (barber, after the appointment started)
+  setBookingOutcome(bookingId: string, outcome: 'completed' | 'no_show'): Promise<Booking>;
+
+  // Notifications (created server-side by triggers; the app only reads and marks read)
+  getNotifications(): Promise<AppNotification[]>;
+  getUnreadCount(): Promise<number>;
+  /** Marks the given notifications, or all, as read. */
+  markNotificationsRead(ids?: string[]): Promise<void>;
+  registerPushToken(token: string, platform: 'ios' | 'android' | 'web'): Promise<void>;
+  unregisterPushToken(token: string): Promise<void>;
 }
 
 export type DataSourceErrorCode =

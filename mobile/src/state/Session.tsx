@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { pushPreference } from '@/services/pushTokens';
 import { api } from '@/services';
 import { auth, AuthUser } from '@/services/auth';
 import type { SessionContext, UserRole } from '@/types/models';
@@ -81,6 +82,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => load(state.user, true), [load, state.user]);
   const completeSignIn = useCallback((u: AuthUser) => load(u), [load]);
   const signOut = useCallback(async () => {
+    await pushPreference.detach();
     await auth.signOut();
     await load(null);
   }, [load]);

@@ -6,7 +6,8 @@ import { canCancel } from '@/lib/bookingRules';
 import { distanceKm } from '@/lib/geo';
 import { bayesianRating, isNewBarber, relevanceScore } from '@/lib/ranking';
 import { PORTFOLIO_LIMIT, MEDIA_RULES } from '@/lib/mediaRules';
-import type { Barber, BarberListItem, Booking, GeoPoint, LocalImage } from '@/types/models';
+import type { AppNotification, Barber, BarberListItem, Booking, GeoPoint, LocalImage, NotificationType } from '@/types/models';
+import { notificationCopy } from '@/lib/notifications';
 import { DataSource, DataSourceError } from './dataSource';
 import { mockProfiles, mockSession } from './mock/session';
 
@@ -71,10 +72,49 @@ function toListItem(b: Barber, near: GeoPoint): BarberListItem {
   };
 }
 
+/** In-memory notifications, mirroring the database triggers in migration 008. */
+let notifications: (AppNotification & { userId: string })[] = [];
+const pushTokens = new Map<string, string>();
+
+function notifyUser(userId: string, type: NotificationType, bk?: Booking, barberId?: string) {
+  const barber = barberId ? barbers.find((x) => x.id === barberId) : bk ? barbers.find((x) => x.id === bk.barberId) : undefined;
+  const { title, body } = notificationCopy(type, { booking: bk, barberName: barber?.displayName, customerName: bk?.customerName });
+  notifications = [
+    { id: `nt-${++seq}`, userId, type, title, body, bookingId: bk?.id, barberId: barber?.id, createdAt: new Date().toISOString() },
+    ...notifications,
+  ];
+}
+
+function onBookingChange(bk: Booking) {
+  const barber = barbers.find((x) => x.id === bk.barberId);
+  const barberUser = barber?.profileId;
+  switch (bk.status) {
+    case 'pending':
+      if (barberUser) notifyUser(barberUser, 'booking_requested', bk);
+      break;
+    case 'confirmed':
+      notifyUser(bk.customerId, 'booking_confirmed', bk);
+      break;
+    case 'rejected':
+      notifyUser(bk.customerId, 'booking_declined', bk);
+      break;
+    case 'cancelled_by_customer':
+      if (barberUser) notifyUser(barberUser, 'booking_cancelled', bk);
+      break;
+    case 'cancelled_by_barber':
+      notifyUser(bk.customerId, 'booking_cancelled', bk);
+      break;
+    case 'completed':
+      notifyUser(bk.customerId, 'review_request', bk);
+      break;
+  }
+}
+
 function updateBooking(id: string, patch: Partial<Booking>): Booking {
   const i = bookings.findIndex((b) => b.id === id);
   if (i < 0) throw new DataSourceError('not_found', 'Booking not found');
   bookings[i] = { ...bookings[i], ...patch };
+  if (patch.status) onBookingChange(bookings[i]);
   return clone(bookings[i]);
 }
 
@@ -234,6 +274,7 @@ export const mockDataSource: DataSource = {
       createdAt: new Date().toISOString(),
     };
     bookings = [...bookings, booking];
+    onBookingChange(booking);
     return clone(withBarber(booking));
   },
 
@@ -326,11 +367,52 @@ export const mockDataSource: DataSource = {
     if (!b.portfolio.some((p) => p.id === itemId)) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
     b.portfolio = b.portfolio.filter((p) => p.id !== itemId);
   },
+
+  async setBookingOutcome(bookingId, outcome) {
+    await delay(250);
+    if (outcome !== 'completed' && outcome !== 'no_show') throw new DataSourceError('invalid_input', 'Please choose completed or no-show.');
+    const b = bookings.find((x) => x.id === bookingId);
+    if (b) requireOwnBarber(b.barberId);
+    if (!b || b.status !== 'confirmed' || new Date(b.startsAt).getTime() > Date.now()) {
+      throw new DataSourceError('forbidden', 'This booking can no longer be changed.');
+    }
+    return updateBooking(bookingId, { status: outcome });
+  },
+
+  async getNotifications() {
+    await delay(150);
+    const me = mockSession.requireUser();
+    return clone(notifications.filter((n) => n.userId === me.id).slice(0, 50)).map(({ userId: _u, ...n }) => n);
+  },
+
+  async getUnreadCount() {
+    const me = mockSession.userId;
+    return me ? notifications.filter((n) => n.userId === me && !n.readAt).length : 0;
+  },
+
+  async markNotificationsRead(ids) {
+    const me = mockSession.requireUser();
+    const now = new Date().toISOString();
+    notifications = notifications.map((n) => (n.userId === me.id && !n.readAt && (!ids || ids.includes(n.id)) ? { ...n, readAt: now } : n));
+  },
+
+  async registerPushToken(token) {
+    const me = mockSession.requireUser();
+    if (!/^(Expo|Exponent)PushToken\[[A-Za-z0-9_-]{10,100}\]$/.test(token)) throw new DataSourceError('invalid_input', 'Please check your input.');
+    pushTokens.set(token, me.id);
+  },
+
+  async unregisterPushToken(token) {
+    const me = mockSession.requireUser();
+    if (pushTokens.get(token) === me.id) pushTokens.delete(token);
+  },
 };
 
 /** Test helper: reset in-memory state. */
 export function __resetMockData() {
   barbers = clone(seedBarbers);
   bookings = clone(initialBookings);
+  notifications = [];
+  pushTokens.clear();
   mockSession.set(null);
 }

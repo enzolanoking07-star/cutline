@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { PushToggle } from '@/components/notifications/PushToggle';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Switch, TextInput, View } from 'react-native';
@@ -182,6 +183,15 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
             );
           })}
         </Card>
+      </Section>
+
+      <Section title="Notifications">
+        <Card>
+          <PushToggle />
+        </Card>
+        <ListGroup>
+          <ListRow icon="notifications-outline" label="All notifications" last onPress={() => router.push('/notifications')} />
+        </ListGroup>
       </Section>
 
       <Section title="Account">

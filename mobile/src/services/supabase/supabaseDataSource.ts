@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decodeBase64 } from '@/lib/base64';
 import { bucketForBarberImage, MediaKind, MEDIA_RULES, ownStoragePath, storagePath } from '@/lib/mediaRules';
-import type { BarberListItem, GeoPoint, LocalImage, SessionContext } from '@/types/models';
+import type { AppNotification, BarberListItem, GeoPoint, LocalImage, SessionContext } from '@/types/models';
 import type { DataSource } from '../dataSource';
 import { DataSourceError } from '../dataSource';
 import { toDataSourceError } from '../errors';
@@ -39,6 +39,27 @@ interface Options {
   /** Project URL, used to build public image URLs from Storage paths. */
   supabaseUrl?: string;
 }
+
+interface NotificationRow {
+  id: string;
+  type: AppNotification['type'];
+  title: string;
+  body: string;
+  booking_id: string | null;
+  barber_id: string | null;
+  read_at: string | null;
+  created_at: string;
+}
+const mapNotification = (r: NotificationRow): AppNotification => ({
+  id: r.id,
+  type: r.type,
+  title: r.title,
+  body: r.body,
+  bookingId: r.booking_id ?? undefined,
+  barberId: r.barber_id ?? undefined,
+  readAt: r.read_at ?? undefined,
+  createdAt: r.created_at,
+});
 
 function toStorageError(e: { message?: string; statusCode?: string | number } | null): DataSourceError {
   const msg = (e?.message ?? '').toLowerCase();
@@ -328,6 +349,39 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       const rows = (res.data ?? []) as { image_url: string }[];
       if (!rows.length) throw new DataSourceError('forbidden', 'You are not allowed to do that.');
       removeQuietly('portfolio', ownStoragePath(rows[0].image_url, 'portfolio', user.id));
+    },
+
+    async setBookingOutcome(bookingId, outcome) {
+      return mapBooking(unwrap<BookingRow>(await db.rpc('set_booking_outcome', { p_booking_id: bookingId, p_outcome: outcome })));
+    },
+
+    async getNotifications() {
+      await requireUser();
+      const rows = unwrap<NotificationRow[]>(await db.from('notifications').select('*').order('created_at', { ascending: false }).limit(50));
+      return rows.map(mapNotification);
+    },
+
+    async getUnreadCount() {
+      const { data } = await db.auth.getSession();
+      if (!data.session) return 0;
+      const res = await db.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+      if (res.error) throw toDataSourceError(res.error);
+      return res.count ?? 0;
+    },
+
+    async markNotificationsRead(ids) {
+      const res = await db.rpc('mark_notifications_read', { p_ids: ids ?? null });
+      if (res.error) throw toDataSourceError(res.error);
+    },
+
+    async registerPushToken(token, platform) {
+      const res = await db.rpc('register_push_token', { p_token: token, p_platform: platform });
+      if (res.error) throw toDataSourceError(res.error);
+    },
+
+    async unregisterPushToken(token) {
+      const res = await db.rpc('unregister_push_token', { p_token: token });
+      if (res.error) throw toDataSourceError(res.error);
     },
   };
 }

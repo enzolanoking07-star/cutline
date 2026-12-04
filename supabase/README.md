@@ -11,9 +11,12 @@ supabase/
 │   ├── …04_storage.sql          avatar/portfolio buckets + per-user folder policies
 │   ├── …05_auth.sql             get_my_context(), account deletion support
 │   ├── …06_media.sql            photos only via set_my_avatar / set_barber_image / add_portfolio_photo
-│   └── …07_search.sql           PostGIS location + index, accent-insensitive search, paging
+│   ├── …07_search.sql           PostGIS location + index, accent-insensitive search, paging
+│   └── …08_notifications.sql    notifications + push tokens, booking/review triggers, scheduled jobs
 ├── functions/
-│   └── delete-account/          Edge Function: verified user deletes their own account
+│   ├── _shared/                 helpers shared by functions (+ Deno unit tests)
+│   ├── delete-account/          Edge Function: verified user deletes their own account
+│   └── send-push/               Edge Function: database webhook → Expo push service
 ├── seed.sql                     demo data (local/staging only, never production)
 ├── tests/
 │   ├── 00_local_supabase_stub.sql   stand-in for Supabase auth/storage on plain Postgres
@@ -21,7 +24,8 @@ supabase/
 │   ├── 20_bookings.sql              booking rules, double-booking, reviews, search
 │   ├── 30_auth.sql                  sign-up roles, onboarding, account deletion
 │   ├── 40_media.sql                 uploads: own folder only, no external URLs, portfolio limit
-│   └── 50_search.sql                distances, accents/typos, multi-word, paging, input checks
+│   ├── 50_search.sql                distances, accents/typos, multi-word, paging, input checks
+│   └── 60_notifications.sql         who gets notified, privacy, push tokens, reminders, expiry
 └── run-local-tests.sh           migrations + seed + tests on a throwaway database
 ```
 
@@ -79,6 +83,31 @@ supabase functions deploy delete-account
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions automatically; don't set them yourself and never commit them. The function verifies the caller's JWT, cancels their future bookings and hides a barber profile (`prepare_account_deletion`), deletes their files in Storage and then the auth user. Booking history is kept without the person's identity.
 
+## Notifications and push (Phase 8)
+
+Notifications are rows in `public.notifications`, written only by database triggers (booking status changes, new reviews, barber approval). Users can read and mark their own as read; nobody can insert or edit them from the app.
+
+**1. Scheduled jobs (reminders, expiring requests).** Enable the `pg_cron` extension (Dashboard → Database → Extensions), then in the SQL editor:
+
+```sql
+select cron.schedule('cutline-jobs', '*/15 * * * *', 'select public.run_scheduled_jobs()');
+```
+
+`run_scheduled_jobs()` (callable only by `service_role` / `postgres`) releases pending requests whose start time has passed (the customer is told the request expired) and sends one reminder 2 to 24 hours before each confirmed appointment.
+
+**2. Push delivery (optional).** Deploy the function without JWT verification (it is called by the database, authenticated with a shared secret instead):
+
+```bash
+openssl rand -hex 32                                   # make a secret, keep it out of git
+supabase secrets set PUSH_WEBHOOK_SECRET=<that value>
+supabase secrets set EXPO_ACCESS_TOKEN=<token>         # optional, if "enhanced push security" is on in Expo
+supabase functions deploy send-push --no-verify-jwt
+```
+
+Then Dashboard → Database → Webhooks → *Create*: table `notifications`, event **Insert**, type *Supabase Edge Function* → `send-push`, method POST, add HTTP header `x-webhook-secret: <the same value>`. The function checks the secret in constant time, looks up the recipient's Expo push tokens with the service role, sends title/body only (no extra personal data), and deletes tokens Expo reports as `DeviceNotRegistered`.
+
+**3. App side.** Push tokens are only issued to builds with an EAS project ID (`eas init` adds `extra.eas.projectId` to `app.json`) running on a real device. Without it the app shows that push is unavailable and keeps in-app notifications.
+
 ## Run the database tests
 
 On any machine with PostgreSQL 15+ **and PostGIS** (e.g. `apt install postgresql-16-postgis-3`; no Docker needed):
@@ -95,4 +124,5 @@ PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh
 - **Verified reviews.** `submit_review` accepts only the customer's own `completed` booking, once, within 60 days. Public reviews show a short name ("Erik S."); customer profiles stay private.
 - **Search.** `search_barbers` uses a PostGIS `geography` column with a GiST index (`ST_DWithin` for the distance filter), validates its input, caps page size at 50, and only returns active barbers. Extensions (`postgis`, `unaccent`, `pg_trgm`) are created in the `extensions` schema, as on Supabase.
 - **Roles.** The role is set server-side at sign-up (customer or barber only) and cannot be changed by the user; `get_my_context()` tells the app who is signed in.
+- **Notifications.** Written only by `security definer` triggers; users can read and mark their own as read (`mark_notifications_read`) and nothing else. Push tokens (`push_tokens`) are not readable by any client role; the app can only register (format-checked) or remove its own token. Notification texts use short names ("Erik S.") and never phone numbers or emails.
 - **Storage.** Users can only write to `<their user id>/…`; JPEG/PNG/WebP only; 2 MB (avatars) / 5 MB (portfolio). Image columns cannot be written directly: `set_my_avatar`, `set_barber_image` and `add_portfolio_photo` only accept a file that already exists in the caller's own folder (no external URLs), and the portfolio is capped at 24 photos. Stored values are Storage paths (`portfolio/<user>/<file>.jpg`) that the app turns into public URLs.

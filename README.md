@@ -38,6 +38,8 @@ npm test            # unit tests: booking/ranking/earnings rules, Supabase data 
 
 Database tests (needs a local PostgreSQL 15+ with PostGIS): `PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh`
 
+Edge Function helpers (needs Deno): `cd supabase/functions && deno test _shared/`
+
 To use a real Supabase project, follow [supabase/README.md](supabase/README.md).
 
 ## Documentation

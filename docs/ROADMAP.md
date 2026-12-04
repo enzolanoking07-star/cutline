@@ -9,8 +9,8 @@
 | 5 | Auth & roles (email + password, 6-digit email codes; profiles.role) | ✅ Done (demo accounts + Supabase Auth; delete-account Edge Function written, not yet deployed) |
 | 6 | Profile & portfolio uploads (Supabase Storage) | ✅ Done (profile photo, barber avatar, cover, portfolio; tested in demo mode and on local Postgres) |
 | 7 | Search & filtering (PostGIS distance, device location) | ✅ Done (device location or chosen area, PostGIS distances, accent-insensitive multi-word search, paging) |
-| 8 | Booking (server-side RPC, exclusion constraint) | ⏳ Next: server functions + constraint done and tested; app flow works signed in; notifications pending |
-| 9 | Verified reviews | 🟡 Display done; `submit_review` exists server-side; review UI pending |
+| 8 | Booking lifecycle & notifications | ✅ Done (completed / no-show, in-app notifications, push via Expo, reminders and request expiry via a scheduled job) |
+| 9 | Verified reviews | ⏳ Next: display done; `submit_review` exists server-side; review UI pending |
 | 10 | Admin dashboard (Next.js) | ⏳ |
 | 11 | BankID + Stripe Connect preparation | ⏳ Earnings preview shows the 15% commission |
 | 12 | End-to-end testing | ⏳ Unit tests exist for core rules |
@@ -22,6 +22,8 @@
 **Photos (Phase 6):** customers can add/remove a profile photo; barbers manage their avatar, a 16:9 cover photo and a portfolio of up to 24 photos (add from camera or library, tap to remove). Photos are cropped, resized (640 px avatars, 1600 px covers, 1440 px portfolio) and re-encoded as JPEG on the device before upload, which also strips location metadata.
 
 **Search & location (Phase 7):** "Near …" on Home and Explore opens a location picker: use the device location (asked only when you tap it; rounded to ~100 m, never stored on the server) or pick a Stockholm area. The choice is remembered. Distances, "Nearest" and the distance filter follow it. Search ignores case and accents ("sodermalm" finds Södermalm), requires every word to match, and tolerates one missing or extra letter. Explore loads results 20 at a time while scrolling and shows the total. Barbers can set their shop's map position from their phone.
+
+**Booking lifecycle & notifications (Phase 8):** after an appointment has started, the barber marks it **Completed** or **No-show** (dashboard "How did it go?" and the Bookings tab). Every booking event notifies the other party: new request → barber; confirmed / declined / cancelled → the other side; completed → "How was your cut?" to the customer; new review → barber; profile approved or paused → barber. A bell with an unread badge sits on Home and the barber dashboard; the Notifications screen lists them, opens the related screen on tap and has "Mark all read". Unread counts refresh when the app comes to the foreground, every minute and after any change. On a phone build with an EAS project the app also registers for push notifications (asked only when the user turns them on; can be turned off in profile settings; removed on sign-out). In Supabase, a scheduled job sends reminders 2 to 24 hours before confirmed appointments and releases unanswered requests once their start time has passed.
 
 Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@example.com` (barber), `admin@example.com` (admin). The demo verification/reset code is `123456`.
 
@@ -38,4 +40,6 @@ Demo accounts (password `demo1234`): `oskar.holm@example.com` (customer), `adam@
 - Ranking computes each barber's next free slot per search; fine for launch volumes, to be cached when the catalogue grows.
 - No social login or BankID yet (BankID in Phase 11). Barber approval is done in the admin dashboard (Phase 10); until then, activate with SQL (see `supabase/README.md`).
 - The `delete-account` Edge Function has not been executed here (no Deno runtime in the build environment); its database part is tested.
+- Push notifications need a development or store build with an EAS project ID (not Expo Go on iOS, not the web preview). In-app notifications work everywhere.
+- Reminders and request expiry run only in Supabase (scheduled job); demo mode has no background jobs.
 - No payments. Customers "pay at appointment"; no fake payment flow exists.

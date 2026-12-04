@@ -4,9 +4,11 @@ import { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { BookingCard } from '@/components/booking/BookingCard';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { AppText, Avatar, Card, EmptyState, Screen, SectionHeader, StatCard } from '@/components/ui';
 import { useBarberBookingActions } from '@/hooks/useBarberBookingActions';
 import { isUpcoming } from '@/lib/bookingRules';
+import { canRecordOutcome } from '@/lib/notifications';
 import { monthlyEarnings, PLATFORM_COMMISSION_RATE } from '@/lib/earnings';
 import { formatPrice } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
@@ -31,7 +33,8 @@ export default function BarberDashboard() {
     const upcoming = list.filter((b) => b.status === 'confirmed' && isUpcoming(b)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const requests = list.filter((b) => b.status === 'pending' && isUpcoming(b)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const total = list.filter((b) => ['confirmed', 'completed'].includes(b.status)).length;
-    return { upcoming, requests, total, earnings: monthlyEarnings(list) };
+    const awaitingOutcome = list.filter((b) => canRecordOutcome(b)).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+    return { upcoming, requests, total, awaitingOutcome, earnings: monthlyEarnings(list) };
   }, [bookings]);
 
   const monthName = new Date().toLocaleString('en', { month: 'long' });
@@ -43,7 +46,10 @@ export default function BarberDashboard() {
           <AppText color="textSecondary">Welcome back,</AppText>
           <AppText variant="title">{barber?.displayName.split(' ')[0] ?? ' '}</AppText>
         </View>
-        {barber && <Avatar uri={barber.avatarUrl} name={barber.displayName} size={44} />}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <NotificationBell />
+          {barber && <Avatar uri={barber.avatarUrl} name={barber.displayName} size={44} />}
+        </View>
       </View>
 
       {(pending || suspended) && (
@@ -97,6 +103,15 @@ export default function BarberDashboard() {
             <View style={{ gap: spacing.md }}>
               <SectionHeader inset={false} title="New requests" subtitle="Reply quickly to rank higher in search" />
               {stats.requests.map((b) => (
+                <BookingCard key={b.id} booking={b} counterpartName={b.customerName} actions={actionsFor(b)} />
+              ))}
+            </View>
+          )}
+
+          {stats.awaitingOutcome.length > 0 && (
+            <View style={{ gap: spacing.md }}>
+              <SectionHeader inset={false} title="How did it go?" subtitle="Mark finished appointments so customers can leave a review" />
+              {stats.awaitingOutcome.slice(0, 5).map((b) => (
                 <BookingCard key={b.id} booking={b} counterpartName={b.customerName} actions={actionsFor(b)} />
               ))}
             </View>

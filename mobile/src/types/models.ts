@@ -184,3 +184,27 @@ export interface LocalImage {
 }
 
 export type BarberImageKind = 'avatar' | 'cover';
+
+export type NotificationType =
+  | 'booking_requested'
+  | 'booking_confirmed'
+  | 'booking_declined'
+  | 'booking_expired'
+  | 'booking_cancelled'
+  | 'booking_reminder'
+  | 'review_request'
+  | 'review_received'
+  | 'review_reply'
+  | 'barber_approved'
+  | 'barber_suspended';
+
+export interface AppNotification {
+  id: ID;
+  type: NotificationType;
+  title: string;
+  body: string;
+  bookingId?: ID;
+  barberId?: ID;
+  readAt?: ISODateString;
+  createdAt: ISODateString;
+}

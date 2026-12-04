@@ -23,6 +23,7 @@ const SERVER_ERRORS: Record<string, [DataSourceErrorCode, string]> = {
   invalid_hours: ['invalid_input', 'Please check your working hours.'],
   forbidden: ['forbidden', 'You are not allowed to do that.'],
   invalid_input: ['invalid_input', 'Please check your input.'],
+  invalid_outcome: ['invalid_input', 'Please choose completed or no-show.'],
   invalid_image: ['invalid_input', 'That image could not be used. Please try another photo.'],
   portfolio_full: ['invalid_input', 'Your portfolio is full (24 photos). Remove one to add another.'],
 };
