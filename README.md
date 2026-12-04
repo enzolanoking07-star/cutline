@@ -2,11 +2,15 @@
 
 Cutline is a mobile marketplace that connects customers with independent barbers. Customers discover, compare and book affordable haircuts. Barbers run their own profile, prices, portfolio and calendar.
 
-> **Status:** All 12 phases are built. The app runs on **demo data and demo accounts** by default and switches to a **Supabase** backend with one setting. Card payments and BankID are prepared server-side and stay off until provider credentials are added. What is left before launch: [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md). Step-by-step setup guide in Swedish: [docs/SETUP_GUIDE_SV.md](docs/SETUP_GUIDE_SV.md). Phase status: [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** All 12 phases are built. The app runs on **demo data and demo accounts** by default and switches to a **Supabase** backend with one setting. Card payments and BankID are prepared server-side and stay off until provider credentials are added. What is left before launch: [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md). Step-by-step setup guide in Swedish: [docs/SETUP_GUIDE_SV.md](docs/SETUP_GUIDE_SV.md). To launch as a website first (no app stores): [docs/WEBB_LANSERING_SV.md](docs/WEBB_LANSERING_SV.md). Phase status: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Language
 
 The mobile app's interface is in Swedish (screens, errors, dates, prices and in-app notifications; the database writes notification titles in Swedish too). Code, comments and docs stay in English. The admin dashboard is still in English.
+
+## Website
+
+The same app runs as a website. `cd mobile && npm run build:web` builds it into `mobile/dist` (the exported app plus the legal pages from `docs/legal`, `robots.txt` and `sitemap.xml`); `mobile/vercel.json` deploys it on Vercel with Root Directory `mobile`. Set `EXPO_PUBLIC_SITE_URL` to the site's address. Push notifications are not available on the web; in-app notifications are.
 
 ## Repository layout
 

@@ -1,6 +1,7 @@
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { WebFrame } from '@/components/navigation/WebFrame';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppStateProvider } from '@/state/AppState';
@@ -40,6 +41,7 @@ export default function RootLayout() {
       <LocationProvider>
         <ThemeProvider value={navTheme}>
           <StatusBar style="light" />
+          <WebFrame>
           <Stack
             screenOptions={{
               headerShown: false,
@@ -65,6 +67,7 @@ export default function RootLayout() {
             <Stack.Screen name="barber/[id]" />
             <Stack.Screen name="book/[barberId]" options={{ headerShown: true, title: 'Boka tid', headerBackTitle: 'Tillbaka' }} />
           </Stack>
+          </WebFrame>
         </ThemeProvider>
       </LocationProvider>
       </NotificationsProvider>

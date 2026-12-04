@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
+import Head from 'expo-router/head';
 import { useEffect } from 'react';
-import { ActivityIndicator, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PortfolioGrid } from '@/components/barber/PortfolioGrid';
@@ -12,6 +13,7 @@ import { AppText, Avatar, Button, Card, Chip, Divider, EmptyState, IconButton, P
 import { findNextAvailable, getSlotsForDay } from '@/lib/availability';
 import { distanceKm } from '@/lib/geo';
 import { formatDistance, formatPrice, formatTime, relativeDay } from '@/lib/format';
+import { notify } from '@/lib/confirm';
 import { useAsync } from '@/lib/useAsync';
 import { api } from '@/services';
 import { useAppState } from '@/state/AppState';
@@ -57,8 +59,17 @@ export default function BarberProfile() {
   const nextAvailable = bookings ? findNextAvailable({ durationMinutes: shortest, workingHours: barber.workingHours, bookings }) : undefined;
   const book = (serviceId?: string) => router.push({ pathname: '/book/[barberId]', params: { barberId: barber.id, ...(serviceId ? { serviceId } : {}) } });
 
+  const pageTitle = `${barber.displayName} – frisör i ${barber.area} | Cutline`;
+  const pageDescription = `Se priser, lediga tider och recensioner för ${barber.displayName} i ${barber.area}, ${barber.city}. Boka direkt på Cutline.`;
+
   return (
     <View style={styles.root}>
+      <Head>
+        <title>{pageTitle}</title>
+        <meta name="description" content={pageDescription} />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={pageDescription} />
+      </Head>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
         <View style={{ height: HERO }}>
           <RemoteImage uri={barber.coverUrl} style={StyleSheet.absoluteFill} fallbackIcon={null} />
@@ -174,7 +185,7 @@ export default function BarberProfile() {
 
       <View style={[styles.topBar, { top: insets.top + spacing.sm }]}>
         <IconButton name="chevron-back" label="Tillbaka" translucent onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
-        <IconButton name="share-outline" label="Dela" translucent onPress={() => Share.share({ message: `${barber.displayName} på Cutline` })} />
+        <IconButton name="share-outline" label="Dela" translucent onPress={() => shareBarber(barber.displayName)} />
       </View>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
@@ -224,3 +235,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPadding, paddingTop: spacing.md, backgroundColor: colors.background, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border,
   },
 });
+
+/** Native share sheet in the apps; on the website the profile's own address, with a fallback for browsers without sharing. */
+function shareBarber(name: string) {
+  const message = `${name} på Cutline`;
+  if (Platform.OS !== 'web') return Share.share({ message }).catch(() => undefined);
+  const url = window.location.href;
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    return navigator.share({ title: message, url }).catch(() => undefined);
+  }
+  return notify('Dela', `Kopiera länken: ${url}`);
+}
