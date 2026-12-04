@@ -6,9 +6,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BarberRow } from '@/components/barber/BarberRow';
 import { AppText, Chip, EmptyState, SearchBar } from '@/components/ui';
 import { formatPrice } from '@/lib/format';
-import { useAsync } from '@/lib/useAsync';
-import { api } from '@/services';
+import { LocationButton } from '@/components/navigation/LocationButton';
+import { useBarberSearch } from '@/hooks/useBarberSearch';
 import { useAppState } from '@/state/AppState';
+import { useUserLocation } from '@/state/Location';
 import { colors, screenPadding, spacing } from '@/theme';
 import type { BarberSearchFilters, SortOption } from '@/types/models';
 
@@ -38,9 +39,11 @@ export default function Explore() {
   const { dataVersion } = useAppState();
   const [query, setQuery] = useState(params.q ?? '');
   const [filters, setFilters] = useState<BarberSearchFilters>({ sort: 'recommended' });
-  const q = useDebounced(query);
+  const q = useDebounced(query.slice(0, 100), 300);
+  const { point } = useUserLocation();
 
-  const { data, loading, error, reload } = useAsync(() => api.searchBarbers({ ...filters, query: q }), [filters, q, dataVersion]);
+  const search = useBarberSearch({ ...filters, query: q.trim() || undefined, near: point }, dataVersion);
+  const { items, total, loading, loadingMore, error, reload } = search;
   const set = (patch: Partial<BarberSearchFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const activeCount = [filters.maxPriceMinor, filters.minRating, filters.maxDistanceKm, filters.availableToday].filter(Boolean).length;
 
@@ -49,6 +52,7 @@ export default function Explore() {
       <View style={{ paddingHorizontal: screenPadding, gap: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm }}>
         <AppText variant="title">Explore</AppText>
         <SearchBar value={query} onChangeText={setQuery} placeholder="Area, barber or style (e.g. Södermalm, fade)" />
+        <LocationButton />
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
@@ -76,14 +80,17 @@ export default function Explore() {
 
       <View style={styles.countRow}>
         <AppText variant="caption" color="textSecondary">
-          {data ? `${data.length} barber${data.length === 1 ? '' : 's'}` : ' '}
+          {total != null && !loading ? `${total} barber${total === 1 ? '' : 's'}` : ' '}
           {activeCount > 0 ? ` · ${activeCount} filter${activeCount > 1 ? 's' : ''}` : ''}
         </AppText>
         {loading && <ActivityIndicator size="small" color={colors.textSecondary} />}
       </View>
 
       <FlatList
-        data={data ?? []}
+        data={loading ? [] : items}
+        onEndReached={search.loadMore}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.textSecondary} style={{ marginVertical: spacing.lg }} /> : undefined}
         keyExtractor={(b) => b.id}
         contentContainerStyle={{ paddingHorizontal: screenPadding, paddingBottom: spacing.huge, gap: spacing.md }}
         keyboardShouldPersistTaps="handled"
@@ -93,7 +100,7 @@ export default function Explore() {
           </Animated.View>
         )}
         ListEmptyComponent={
-          error ? (
+          error && !items.length ? (
             <EmptyState icon="cloud-offline-outline" title="Couldn't load barbers" message={error.message} actionLabel="Try again" onAction={reload} />
           ) : !loading ? (
             <EmptyState

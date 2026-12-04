@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { ServiceRow } from '@/components/barber/ServiceRow';
+import { ShopLocation } from '@/components/barber/ShopLocation';
 import { AvatarEditor, CoverEditor, PortfolioEditor } from '@/components/media/PhotoEditors';
 import { AppText, Button, Card, IconButton, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
 import { notify } from '@/lib/confirm';
@@ -126,9 +127,7 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
       <Section title="Location">
         <TextField label="Street address" value={form.address} onChangeText={set('address')} error={errors.address} maxLength={LIMITS.addressMax} />
         <TextField label="Area / neighbourhood" value={form.area} onChangeText={set('area')} error={errors.area} maxLength={60} />
-        <AppText variant="caption" color="textMuted">
-          Map pin and geocoding are added with search in Phase 7.
-        </AppText>
+        <ShopLocation location={barber.location} onChange={(p) => api.updateBarberProfile(barber.id, { location: p }).then(onSaved)} />
       </Section>
 
       <Section title="Services & prices">

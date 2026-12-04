@@ -150,6 +150,17 @@ export interface BarberSearchFilters {
   maxDistanceKm?: number;
   availableToday?: boolean;
   sort?: SortOption;
+  /** Where distances are measured from. Defaults to Stockholm Central. */
+  near?: GeoPoint;
+  /** Page size (max 50) and offset. */
+  limit?: number;
+  offset?: number;
+}
+
+export interface SearchResult {
+  items: BarberListItem[];
+  /** Matches before pagination. */
+  total: number;
 }
 
 /** Barber enriched with client-side computed fields for listing screens. */

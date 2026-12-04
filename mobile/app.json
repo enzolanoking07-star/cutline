@@ -34,6 +34,12 @@
           "cameraPermission": "Cutline uses the camera so you can take a profile picture or photos of your work.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Cutline uses your location to show barbers near you and how far away they are."
+        }
       ]
     ],
     "scheme": "cutline",

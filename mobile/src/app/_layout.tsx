@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppStateProvider } from '@/state/AppState';
+import { LocationProvider } from '@/state/Location';
 import { SessionProvider } from '@/state/Session';
 import { colors } from '@/theme';
 
@@ -15,6 +16,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
       <AppStateProvider>
+      <LocationProvider>
         <ThemeProvider value={navTheme}>
           <StatusBar style="light" />
           <Stack
@@ -33,10 +35,12 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="barber-onboarding" options={{ headerShown: true, title: '', headerBackVisible: false, headerLeft: () => null, gestureEnabled: false }} />
             <Stack.Screen name="admin-notice" options={{ animation: 'fade' }} />
+            <Stack.Screen name="location" options={{ headerShown: true, title: 'Search location', presentation: 'modal', headerBackTitle: 'Back' }} />
             <Stack.Screen name="barber/[id]" />
             <Stack.Screen name="book/[barberId]" options={{ headerShown: true, title: 'Book appointment', headerBackTitle: 'Back' }} />
           </Stack>
         </ThemeProvider>
+      </LocationProvider>
       </AppStateProvider>
       </SessionProvider>
     </SafeAreaProvider>

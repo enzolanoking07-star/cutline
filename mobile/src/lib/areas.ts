@@ -22,3 +22,6 @@ export const AREAS: Area[] = [
   { name: 'Sundbyberg', city: 'Sundbyberg', location: { latitude: 59.3613, longitude: 17.9719 } },
   { name: 'Nacka', city: 'Nacka', location: { latitude: 59.3105, longitude: 18.1637 } },
 ];
+
+/** Used until the user shares their location or picks an area. */
+export const DEFAULT_PLACE = { label: 'Stockholm Central', location: { latitude: 59.3303, longitude: 18.0586 } };

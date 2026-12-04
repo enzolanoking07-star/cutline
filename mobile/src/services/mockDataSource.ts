@@ -1,10 +1,12 @@
-import { barbers as seedBarbers, DEMO_USER_LOCATION, initialBookings, reviews as seedReviews } from '@/data/mockData';
+import { barbers as seedBarbers, initialBookings, reviews as seedReviews } from '@/data/mockData';
+import { DEFAULT_PLACE } from '@/lib/areas';
+import { searchMatches } from '@/lib/search';
 import { findNextAvailable, getSlotsForDay, overlaps, BLOCKING_STATUSES, MIN_LEAD_TIME_MINUTES } from '@/lib/availability';
 import { canCancel } from '@/lib/bookingRules';
 import { distanceKm } from '@/lib/geo';
 import { bayesianRating, isNewBarber, relevanceScore } from '@/lib/ranking';
 import { PORTFOLIO_LIMIT, MEDIA_RULES } from '@/lib/mediaRules';
-import type { Barber, BarberListItem, Booking, LocalImage } from '@/types/models';
+import type { Barber, BarberListItem, Booking, GeoPoint, LocalImage } from '@/types/models';
 import { DataSource, DataSourceError } from './dataSource';
 import { mockProfiles, mockSession } from './mock/session';
 
@@ -57,12 +59,12 @@ function demoImageUrl(image: LocalImage, kind: keyof typeof MEDIA_RULES): string
   return `data:image/jpeg;base64,${image.base64}`;
 }
 
-function toListItem(b: Barber): BarberListItem {
+function toListItem(b: Barber, near: GeoPoint): BarberListItem {
   const active = b.services.filter((s) => s.isActive);
   const shortest = Math.min(...active.map((s) => s.durationMinutes));
   return {
     ...b,
-    distanceKm: distanceKm(DEMO_USER_LOCATION, b.location),
+    distanceKm: distanceKm(near, b.location),
     fromPriceMinor: Math.min(...active.map((s) => s.priceMinor)),
     nextAvailable: findNextAvailable({ durationMinutes: shortest, workingHours: b.workingHours, bookings: byBarber(b.id) }),
     isNew: isNewBarber(b.createdAt),
@@ -79,17 +81,16 @@ function updateBooking(id: string, patch: Partial<Booking>): Booking {
 export const mockDataSource: DataSource = {
   async searchBarbers(f) {
     await delay();
-    const q = f.query?.trim().toLowerCase();
+    const q = f.query?.trim() ?? '';
+    if (q.length > 100) throw new DataSourceError('invalid_input', 'Please check your input.');
+    const near = f.near ?? DEFAULT_PLACE.location;
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
 
-    let list = barbers.filter((b) => isPublic(b) && b.services.some((s) => s.isActive)).map(toListItem);
+    let list = barbers.filter((b) => isPublic(b) && b.services.some((s) => s.isActive)).map((b) => toListItem(b, near));
     if (q) {
       list = list.filter((b) =>
-        [b.displayName, b.area, b.city, b.address, ...b.specialties, ...b.services.map((s) => s.name)]
-          .join(' ')
-          .toLowerCase()
-          .includes(q),
+        searchMatches([b.displayName, b.area, b.city, b.address, ...b.specialties, ...b.services.filter((s) => s.isActive).map((s) => s.name)].join(' '), q),
       );
     }
     if (f.maxPriceMinor != null) list = list.filter((b) => b.fromPriceMinor <= f.maxPriceMinor!);
@@ -98,16 +99,23 @@ export const mockDataSource: DataSource = {
     if (f.maxDistanceKm != null) list = list.filter((b) => b.distanceKm <= f.maxDistanceKm!);
     if (f.availableToday) list = list.filter((b) => b.nextAvailable && new Date(b.nextAvailable) <= endOfToday);
 
+    const byId = (a: BarberListItem, b: BarberListItem) => a.id.localeCompare(b.id);
     switch (f.sort ?? 'recommended') {
       case 'distance':
-        return list.sort((a, b) => a.distanceKm - b.distanceKm);
+        list.sort((a, b) => a.distanceKm - b.distanceKm || byId(a, b));
+        break;
       case 'price_low':
-        return list.sort((a, b) => a.fromPriceMinor - b.fromPriceMinor);
+        list.sort((a, b) => a.fromPriceMinor - b.fromPriceMinor || relevanceScore(b) - relevanceScore(a) || byId(a, b));
+        break;
       case 'rating':
-        return list.sort((a, b) => bayesianRating(b.ratingAverage, b.ratingCount) - bayesianRating(a.ratingAverage, a.ratingCount));
+        list.sort((a, b) => bayesianRating(b.ratingAverage, b.ratingCount) - bayesianRating(a.ratingAverage, a.ratingCount) || byId(a, b));
+        break;
       default:
-        return list.sort((a, b) => relevanceScore(b) - relevanceScore(a));
+        list.sort((a, b) => relevanceScore(b) - relevanceScore(a) || byId(a, b));
     }
+    const limit = Math.min(Math.max(f.limit ?? 20, 1), 50);
+    const offset = Math.min(Math.max(f.offset ?? 0, 0), 1000);
+    return { items: list.slice(offset, offset + limit), total: list.length };
   },
 
   async getBarber(id) {
@@ -259,7 +267,7 @@ export const mockDataSource: DataSource = {
   async updateBarberProfile(barberId, patch) {
     await delay(250);
     const b = requireOwnBarber(barberId);
-    Object.assign(b, patch);
+    Object.assign(b, clone(patch));
     return clone(b);
   },
 

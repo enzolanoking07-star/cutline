@@ -108,7 +108,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
 
   return {
     async searchBarbers(f) {
-      const here = opts.getUserLocation();
+      const here = f.near ?? opts.getUserLocation();
       const ranked = unwrap<SearchRow[]>(
         await db.rpc('search_barbers', {
           p_lat: here.latitude,
@@ -119,17 +119,20 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
           p_max_distance_km: f.maxDistanceKm ?? null,
           p_available_today: f.availableToday ?? false,
           p_sort: f.sort ?? 'recommended',
+          p_limit: f.limit ?? 20,
+          p_offset: f.offset ?? 0,
         }),
       );
-      if (ranked.length === 0) return [];
+      if (ranked.length === 0) return { items: [], total: 0 };
       const rows = unwrap<BarberRow[]>(await db.from('barbers').select(BARBER_SELECT).in('id', ranked.map((r) => r.barber_id)));
       const byId = new Map(rows.map((r) => [r.id, mapBarber(r)]));
-      return ranked.flatMap((r): BarberListItem[] => {
+      const items = ranked.flatMap((r): BarberListItem[] => {
         const b = byId.get(r.barber_id);
         if (!b) return [];
         b.services = b.services.filter((s) => s.isActive);
         return [{ ...b, distanceKm: r.distance_km, fromPriceMinor: r.from_price_minor, nextAvailable: r.next_available ?? undefined, isNew: r.is_new }];
       });
+      return { items, total: Number(ranked[0].total_count ?? items.length) };
     },
 
     async getBarber(id) {
@@ -246,6 +249,11 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       if (patch.area !== undefined) row.area = patch.area;
       if (patch.specialties !== undefined) row.specialties = patch.specialties;
       if (patch.yearsExperience !== undefined) row.years_experience = patch.yearsExperience;
+      if (patch.city !== undefined) row.city = patch.city;
+      if (patch.location !== undefined) {
+        row.latitude = patch.location.latitude;
+        row.longitude = patch.location.longitude;
+      }
       const res = await db.from('barbers').update(row).eq('id', barberId).select(BARBER_SELECT).maybeSingle();
       if (res.error) throw toDataSourceError(res.error);
       // RLS filters rows you do not own: zero rows updated means not allowed.

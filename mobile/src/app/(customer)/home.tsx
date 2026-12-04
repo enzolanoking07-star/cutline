@@ -12,6 +12,8 @@ import { bayesianRating } from '@/lib/ranking';
 import { useAsync } from '@/lib/useAsync';
 import { api } from '@/services';
 import { useAppState } from '@/state/AppState';
+import { LocationButton } from '@/components/navigation/LocationButton';
+import { useUserLocation } from '@/state/Location';
 import { useSession } from '@/state/Session';
 import { colors, radius, screenPadding, spacing } from '@/theme';
 import type { BarberListItem } from '@/types/models';
@@ -43,7 +45,12 @@ export default function CustomerHome() {
   const session = useSession();
   const signedIn = session.status === 'signedIn';
   const name = session.context?.fullName;
-  const { data: barbers, loading, error, reload } = useAsync(() => api.searchBarbers({ sort: 'recommended' }), [dataVersion]);
+  const { point } = useUserLocation();
+  const { data: result, loading, error, reload } = useAsync(
+    () => api.searchBarbers({ sort: 'recommended', near: point, limit: 50 }),
+    [point.latitude, point.longitude, dataVersion],
+  );
+  const barbers = result?.items;
   const { data: bookings } = useAsync(() => (signedIn ? api.getMyBookings() : Promise.resolve([])), [signedIn, dataVersion]);
 
   const sections = useMemo(() => {
@@ -84,12 +91,7 @@ export default function CustomerHome() {
 
       <View style={{ paddingHorizontal: screenPadding, gap: spacing.md }}>
         <SearchBar onPress={() => router.push('/explore')} />
-        <View style={styles.location}>
-          <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
-          <AppText variant="caption" color="textSecondary">
-            Near Stockholm Central
-          </AppText>
-        </View>
+        <LocationButton />
       </View>
 
       {next && (

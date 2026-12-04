@@ -94,6 +94,7 @@ export interface SearchRow {
   next_available: string | null;
   is_new: boolean;
   score: number;
+  total_count?: number | string;
 }
 
 /** PostgREST select for a full barber with related rows. */

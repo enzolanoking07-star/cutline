@@ -1,6 +1,5 @@
 import type {
   Barber,
-  BarberListItem,
   BarberSearchFilters,
   BarberService,
   BarberImageKind,
@@ -10,6 +9,7 @@ import type {
   PortfolioItem,
   Profile,
   Review,
+  SearchResult,
   SessionContext,
   TimeSlot,
   WorkingHours,
@@ -25,7 +25,7 @@ import type {
  */
 export interface DataSource {
   // Discovery
-  searchBarbers(filters: BarberSearchFilters): Promise<BarberListItem[]>;
+  searchBarbers(filters: BarberSearchFilters): Promise<SearchResult>;
   getBarber(id: string): Promise<Barber | undefined>;
   getReviews(barberId: string): Promise<Review[]>;
   /** `date` is interpreted as a local calendar day. */
@@ -49,7 +49,7 @@ export interface DataSource {
   respondToBooking(bookingId: string, accept: boolean): Promise<Booking>;
   updateBarberProfile(
     barberId: string,
-    patch: Partial<Pick<Barber, 'displayName' | 'bio' | 'address' | 'area' | 'specialties' | 'yearsExperience'>>,
+    patch: Partial<Pick<Barber, 'displayName' | 'bio' | 'address' | 'area' | 'city' | 'location' | 'specialties' | 'yearsExperience'>>,
   ): Promise<Barber>;
   upsertService(barberId: string, service: Omit<BarberService, 'barberId'>): Promise<BarberService>;
   removeService(barberId: string, serviceId: string): Promise<void>;

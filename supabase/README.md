@@ -10,7 +10,8 @@ supabase/
 │   ├── …03_functions.sql        bookings, slots, reviews, search, working hours (server-side rules)
 │   ├── …04_storage.sql          avatar/portfolio buckets + per-user folder policies
 │   ├── …05_auth.sql             get_my_context(), account deletion support
-│   └── …06_media.sql            photos only via set_my_avatar / set_barber_image / add_portfolio_photo
+│   ├── …06_media.sql            photos only via set_my_avatar / set_barber_image / add_portfolio_photo
+│   └── …07_search.sql           PostGIS location + index, accent-insensitive search, paging
 ├── functions/
 │   └── delete-account/          Edge Function: verified user deletes their own account
 ├── seed.sql                     demo data (local/staging only, never production)
@@ -19,7 +20,8 @@ supabase/
 │   ├── 10_rls.sql                   who can read/write what
 │   ├── 20_bookings.sql              booking rules, double-booking, reviews, search
 │   ├── 30_auth.sql                  sign-up roles, onboarding, account deletion
-│   └── 40_media.sql                 uploads: own folder only, no external URLs, portfolio limit
+│   ├── 40_media.sql                 uploads: own folder only, no external URLs, portfolio limit
+│   └── 50_search.sql                distances, accents/typos, multi-word, paging, input checks
 └── run-local-tests.sh           migrations + seed + tests on a throwaway database
 ```
 
@@ -79,7 +81,7 @@ supabase functions deploy delete-account
 
 ## Run the database tests
 
-On any machine with PostgreSQL 15+ (no Docker needed):
+On any machine with PostgreSQL 15+ **and PostGIS** (e.g. `apt install postgresql-16-postgis-3`; no Docker needed):
 
 ```bash
 PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh
@@ -91,5 +93,6 @@ PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh
 - **Server-owned fields.** `profiles.role`, barber `status` / `is_verified` / rating aggregates / view counts and booking `status` cannot be written by clients.
 - **Bookings only through functions.** `create_booking` validates service, working hours (in the barber's timezone), the 15-minute grid, 60-minute lead time, 90-day horizon and a cap of 5 open requests. An `EXCLUDE USING gist` constraint makes overlapping active bookings impossible even under concurrency.
 - **Verified reviews.** `submit_review` accepts only the customer's own `completed` booking, once, within 60 days. Public reviews show a short name ("Erik S."); customer profiles stay private.
+- **Search.** `search_barbers` uses a PostGIS `geography` column with a GiST index (`ST_DWithin` for the distance filter), validates its input, caps page size at 50, and only returns active barbers. Extensions (`postgis`, `unaccent`, `pg_trgm`) are created in the `extensions` schema, as on Supabase.
 - **Roles.** The role is set server-side at sign-up (customer or barber only) and cannot be changed by the user; `get_my_context()` tells the app who is signed in.
 - **Storage.** Users can only write to `<their user id>/…`; JPEG/PNG/WebP only; 2 MB (avatars) / 5 MB (portfolio). Image columns cannot be written directly: `set_my_avatar`, `set_barber_image` and `add_portfolio_photo` only accept a file that already exists in the caller's own folder (no external URLs), and the portfolio is capped at 24 photos. Stored values are Storage paths (`portfolio/<user>/<file>.jpg`) that the app turns into public URLs.

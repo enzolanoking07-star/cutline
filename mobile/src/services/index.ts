@@ -1,4 +1,4 @@
-import { DEMO_USER_LOCATION } from '@/data/mockData';
+import { DEFAULT_PLACE } from '@/lib/areas';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type { DataSource } from './dataSource';
 import { mockDataSource } from './mockDataSource';
@@ -20,7 +20,7 @@ export const dataSourceName: 'mock' | 'supabase' = requested === 'supabase' && s
 
 export const api: DataSource =
   dataSourceName === 'supabase' && supabase
-    ? createSupabaseDataSource(supabase, { getUserLocation: () => DEMO_USER_LOCATION, supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL })
+    ? createSupabaseDataSource(supabase, { getUserLocation: () => DEFAULT_PLACE.location, supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL })
     : mockDataSource;
 
 export { DataSourceError } from './dataSource';

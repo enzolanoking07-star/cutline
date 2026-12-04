@@ -9,13 +9,13 @@ import { PortfolioGrid } from '@/components/barber/PortfolioGrid';
 import { ReviewItem } from '@/components/barber/ReviewItem';
 import { ServiceRow } from '@/components/barber/ServiceRow';
 import { AppText, Avatar, Button, Card, Chip, Divider, EmptyState, IconButton, RatingBadge, RemoteImage } from '@/components/ui';
-import { DEMO_USER_LOCATION } from '@/data/mockData';
 import { findNextAvailable, getSlotsForDay } from '@/lib/availability';
 import { distanceKm } from '@/lib/geo';
 import { formatDistance, formatPrice, formatTime, relativeDay } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
 import { api } from '@/services';
 import { useAppState } from '@/state/AppState';
+import { useUserLocation } from '@/state/Location';
 import { colors, radius, screenPadding, spacing } from '@/theme';
 
 const HERO = 300;
@@ -24,6 +24,7 @@ export default function BarberProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { markViewed, dataVersion } = useAppState();
+  const { point } = useUserLocation();
   const { data: barber, loading } = useAsync(() => api.getBarber(id), [id]);
   const { data: reviews } = useAsync(() => api.getReviews(id), [id]);
   const { data: bookings } = useAsync(() => api.getBarberBookings(id), [id, dataVersion]);
@@ -74,7 +75,7 @@ export default function BarberProfile() {
               <View style={styles.row}>
                 <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
                 <AppText variant="caption" color="textSecondary">
-                  {barber.address}, {barber.area} · {formatDistance(distanceKm(DEMO_USER_LOCATION, barber.location))}
+                  {barber.address}, {barber.area} · {formatDistance(distanceKm(point, barber.location))}
                 </AppText>
               </View>
               <RatingBadge average={barber.ratingAverage} count={barber.ratingCount} />

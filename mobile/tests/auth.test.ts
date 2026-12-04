@@ -114,7 +114,7 @@ test('demo sign-up: verification code, onboarding creates a hidden pending profi
   assert.ok(await api.getBarber(b.id));
   await mockAuth.signOut();
   assert.equal(await api.getBarber(b.id), undefined);
-  assert.ok(!(await api.searchBarbers({ query: 'New Barber' })).some((x) => x.id === b.id));
+  assert.ok(!(await api.searchBarbers({ query: 'New Barber' })).items.some((x) => x.id === b.id));
 
   await assert.rejects(
     mockAuth.signUp({ email: 'NEW.barber@example.com', password: 'letters123', fullName: 'Dup', role: 'customer' }),

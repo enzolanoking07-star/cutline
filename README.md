@@ -2,7 +2,7 @@
 
 Cutline is a mobile marketplace that connects customers with independent barbers. Customers discover, compare and book affordable haircuts. Barbers run their own profile, prices, portfolio and calendar.
 
-> **Status:** Phases 1–6. The app runs on **demo data and demo accounts** by default and can be switched to a **Supabase** backend (schema, security rules, server functions and auth are in `supabase/`). Payments are not built yet. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** Phases 1–7. The app runs on **demo data and demo accounts** by default and can be switched to a **Supabase** backend (schema, security rules, server functions and auth are in `supabase/`). Payments are not built yet. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Repository layout
 
@@ -36,7 +36,7 @@ npm run lint        # ESLint (eslint-config-expo)
 npm test            # unit tests: booking/ranking/earnings rules, Supabase data layer, auth & roles
 ```
 
-Database tests (needs a local PostgreSQL 15+): `PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh`
+Database tests (needs a local PostgreSQL 15+ with PostGIS): `PGHOST=localhost PGUSER=postgres ./supabase/run-local-tests.sh`
 
 To use a real Supabase project, follow [supabase/README.md](supabase/README.md).
 
