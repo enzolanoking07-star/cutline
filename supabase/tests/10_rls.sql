@@ -190,8 +190,8 @@ rollback;
 
 -- ---- messages: participants only -------------------------------------------
 begin;
-insert into public.conversations (id, customer_id, barber_id)
-values ('e0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001');
+insert into public.conversations (id, customer_id, barber_id, status)
+values ('e0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'accepted');
 insert into public.messages (conversation_id, sender_id, body)
 values ('e0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'Hi Adam!');
 set local role authenticated;

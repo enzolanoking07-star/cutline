@@ -35,6 +35,14 @@ const SERVER_ERRORS: Record<string, [DataSourceErrorCode, string]> = {
   invalid_input: ['invalid_input', 'Kontrollera dina uppgifter.'],
   invalid_outcome: ['invalid_input', 'Välj genomförd eller uteblivet.'],
   invalid_image: ['invalid_input', 'Bilden kunde inte användas. Prova en annan bild.'],
+  chat_message_too_long: ['invalid_input', 'Meddelandet får vara högst 500 tecken.'],
+  message_too_long: ['invalid_input', 'Meddelandet får vara högst 2 000 tecken.'],
+  barber_unavailable: ['not_found', 'Frisören tar inte emot meddelanden just nu.'],
+  cannot_chat_self: ['forbidden', 'Du kan inte chatta med dig själv.'],
+  chat_request_pending: ['forbidden', 'Du har redan skickat en förfrågan. Vänta på frisörens svar.'],
+  chat_request_declined: ['forbidden', 'Frisören har tackat nej till att chatta. Du kan fortfarande boka en tid.'],
+  too_many_chat_requests: ['forbidden', 'Du har skickat många chattförfrågningar idag. Försök igen imorgon.'],
+  chat_closed: ['forbidden', 'Chatten är stängd.'],
   portfolio_full: ['invalid_input', 'Din portfolio är full (24 bilder). Ta bort en för att lägga till en ny.'],
 };
 

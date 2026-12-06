@@ -2,7 +2,8 @@
 import type { NotificationRecord } from './push.ts';
 
 /**
- * Notification types that are also emailed. Reviews and replies stay in the app.
+ * Notification types that are also emailed. Reviews, replies and declined chat requests stay in the app.
+ * A chat sends at most one message email until the recipient has read it (see migration 016).
  * Account notices about a barber profile are sent even when booking emails are off.
  */
 export const EMAIL_TYPES = new Set([
@@ -15,6 +16,9 @@ export const EMAIL_TYPES = new Set([
   'review_request',
   'barber_approved',
   'barber_suspended',
+  'chat_request',
+  'chat_accepted',
+  'chat_message',
 ]);
 const ACCOUNT_NOTICES = new Set(['barber_approved', 'barber_suspended']);
 
@@ -49,6 +53,9 @@ const BUTTON: Record<string, string> = {
   review_request: 'Lämna en recension',
   barber_approved: 'Öppna Cutline',
   barber_suspended: 'Öppna Cutline',
+  chat_request: 'Svara på förfrågan',
+  chat_accepted: 'Öppna chatten',
+  chat_message: 'Svara',
 };
 
 export function buildEmail(n: NotificationRecord, opts: { name?: string; site?: string }): Email {
@@ -56,11 +63,12 @@ export function buildEmail(n: NotificationRecord, opts: { name?: string; site?: 
   const subject = oneLine(n.title).slice(0, 120) || 'Cutline';
   const firstName = oneLine(opts.name ?? '').split(' ')[0];
   const greeting = firstName ? `Hej ${firstName}!` : 'Hej!';
-  const link = site ? `${site}/notifications` : '';
+  const chat = n.type.startsWith('chat_') && n.conversation_id && /^[0-9a-f-]{36}$/i.test(n.conversation_id);
+  const link = site ? (chat ? `${site}/chat/${n.conversation_id}` : `${site}/notifications`) : '';
   const button = BUTTON[n.type] ?? 'Visa bokningen';
   const footer = ACCOUNT_NOTICES.has(n.type)
     ? 'Du får det här mejlet eftersom det gäller ditt konto på Cutline.'
-    : 'Du får det här mejlet om dina bokningar på Cutline. Du kan stänga av e-postnotiser under Profil.';
+    : 'Du får det här mejlet om dina bokningar och meddelanden på Cutline. Du kan stänga av e-postnotiser under Profil.';
 
   const text = [greeting, '', subject, oneLine(n.body), ...(link ? ['', `${button}: ${link}`] : []), '', '—', footer].join('\n');
 

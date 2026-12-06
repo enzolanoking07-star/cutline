@@ -6,8 +6,9 @@ import { canCancel } from '@/lib/bookingRules';
 import { distanceKm } from '@/lib/geo';
 import { bayesianRating, isNewBarber, relevanceScore } from '@/lib/ranking';
 import { PORTFOLIO_LIMIT, MEDIA_RULES } from '@/lib/mediaRules';
-import type { AppNotification, Barber, Review, BarberListItem, Booking, GeoPoint, LocalImage, NotificationType } from '@/types/models';
-import { notificationCopy, shortName } from '@/lib/notifications';
+import type { AppNotification, Barber, ChatMessage, ChatStatus, Conversation, Review, BarberListItem, Booking, GeoPoint, LocalImage, NotificationType } from '@/types/models';
+import { messagePreview, notificationCopy, shortName } from '@/lib/notifications';
+import { CHAT_MESSAGE_MAX, CHAT_REQUEST_MAX } from '@/lib/chat';
 import { DataSource, DataSourceError } from './dataSource';
 import { mockProfiles, mockSession } from './mock/session';
 
@@ -86,6 +87,71 @@ function notifyUser(userId: string, type: NotificationType, bk?: Booking, barber
     { id: `nt-${++seq}`, userId, type, title, body, bookingId: bk?.id, barberId: barber?.id, createdAt: new Date().toISOString() },
     ...notifications,
   ];
+}
+
+/** In-memory chats, mirroring migration 016. */
+interface MockConversation {
+  id: string;
+  customerId: string;
+  barberId: string;
+  status: ChatStatus;
+  createdAt: string;
+  lastMessageAt?: string;
+}
+let conversations: MockConversation[] = [];
+let messages: (Omit<ChatMessage, 'mine'>)[] = [];
+
+function notifyChat(userId: string, type: NotificationType, c: MockConversation, message = '') {
+  const barber = barbers.find((x) => x.id === c.barberId);
+  const customer = mockProfiles.get(c.customerId);
+  const fromCustomer = type === 'chat_request' || (type === 'chat_message' && userId === barber?.profileId);
+  const { title, body } = notificationCopy(type, {
+    barberName: barber?.displayName,
+    customerName: fromCustomer ? customer?.fullName || 'En kund' : undefined,
+    message,
+  });
+  notifications = [
+    { id: `nt-${++seq}`, userId, type, title, body, barberId: c.barberId, conversationId: c.id, createdAt: new Date().toISOString() },
+    ...notifications,
+  ];
+}
+
+function chatView(c: MockConversation, me: string): Conversation {
+  const barber = barbers.find((x) => x.id === c.barberId);
+  const customer = mockProfiles.get(c.customerId);
+  const mine = messages.filter((m) => m.conversationId === c.id);
+  const last = mine[mine.length - 1];
+  const isCustomer = c.customerId === me;
+  return {
+    id: c.id,
+    barberId: c.barberId,
+    customerId: c.customerId,
+    status: c.status,
+    mySide: isCustomer ? 'customer' : 'barber',
+    otherName: isCustomer ? barber?.displayName ?? '' : shortName(customer?.fullName || 'Kund'),
+    otherAvatarUrl: isCustomer ? barber?.avatarUrl ?? '' : customer?.avatarUrl ?? '',
+    lastMessage: last?.body,
+    lastMessageAt: c.lastMessageAt ?? c.createdAt,
+    lastSenderIsMe: last?.senderId === me,
+    unreadCount: mine.filter((m) => !m.readAt && m.senderId !== me).length,
+    createdAt: c.createdAt,
+  };
+}
+
+/** Mirrors RLS: only the customer and the barber of a chat can see it. */
+function myConversation(id: string): MockConversation {
+  const me = mockSession.requireUser();
+  const c = conversations.find((x) => x.id === id);
+  const barber = c && barbers.find((x) => x.id === c.barberId);
+  if (!c || (c.customerId !== me.id && barber?.profileId !== me.id)) throw new DataSourceError('not_found', 'Chatten hittades inte.');
+  return c;
+}
+
+function addMessage(c: MockConversation, senderId: string, body: string): Omit<ChatMessage, 'mine'> {
+  const m = { id: `msg-${++seq}`, conversationId: c.id, senderId, body, createdAt: new Date(Date.now() + seq).toISOString() };
+  messages.push(m);
+  c.lastMessageAt = m.createdAt;
+  return m;
 }
 
 function onBookingChange(bk: Booking) {
@@ -413,6 +479,97 @@ export const mockDataSource: DataSource = {
     return clone(reviews[i]);
   },
 
+  async getConversations() {
+    await delay(120);
+    const me = mockSession.userId;
+    if (!me) return [];
+    const mine = myBarber();
+    return conversations
+      .filter((c) => c.customerId === me || c.barberId === mine?.id)
+      .map((c) => chatView(c, me))
+      .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
+  },
+
+  async getConversation(id) {
+    await delay(80);
+    const me = mockSession.requireUser();
+    try {
+      return chatView(myConversation(id), me.id);
+    } catch {
+      return undefined;
+    }
+  },
+
+  async getMessages(conversationId) {
+    await delay(80);
+    const me = mockSession.requireUser();
+    const c = myConversation(conversationId);
+    return clone(messages.filter((m) => m.conversationId === c.id).slice(-200)).map((m) => ({ ...m, mine: m.senderId === me.id }));
+  },
+
+  async requestChat(barberId, message) {
+    await delay(250);
+    const me = mockSession.requireUser();
+    const text = message.trim();
+    if (!text) throw new DataSourceError('invalid_input', 'Kontrollera dina uppgifter.');
+    if (text.length > CHAT_REQUEST_MAX) throw new DataSourceError('invalid_input', 'Meddelandet får vara högst 500 tecken.');
+    const barber = barbers.find((x) => x.id === barberId);
+    if (!barber || !isPublic(barber)) throw new DataSourceError('not_found', 'Frisören tar inte emot meddelanden just nu.');
+    if (barber.profileId === me.id) throw new DataSourceError('forbidden', 'Du kan inte chatta med dig själv.');
+    if (me.role !== 'customer') throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
+    const existing = conversations.find((c) => c.customerId === me.id && c.barberId === barberId);
+    if (existing?.status === 'accepted') return chatView(existing, me.id);
+    if (existing?.status === 'pending') throw new DataSourceError('forbidden', 'Du har redan skickat en förfrågan. Vänta på frisörens svar.');
+    if (existing) throw new DataSourceError('forbidden', 'Frisören har tackat nej till att chatta. Du kan fortfarande boka en tid.');
+    if (conversations.filter((c) => c.customerId === me.id && Date.parse(c.createdAt) > Date.now() - 86_400_000).length >= 10) {
+      throw new DataSourceError('forbidden', 'Du har skickat många chattförfrågningar idag. Försök igen imorgon.');
+    }
+    const c: MockConversation = { id: `chat-${++seq}`, customerId: me.id, barberId, status: 'pending', createdAt: new Date().toISOString() };
+    conversations.push(c);
+    addMessage(c, me.id, text);
+    notifyChat(barber.profileId, 'chat_request', c, text);
+    return chatView(c, me.id);
+  },
+
+  async respondToChat(conversationId, accept) {
+    await delay(200);
+    const me = mockSession.requireUser();
+    const c = myConversation(conversationId);
+    if (c.barberId !== myBarber()?.id) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
+    const next: ChatStatus = accept ? 'accepted' : 'declined';
+    if (c.status !== next) {
+      const was = c.status;
+      c.status = next;
+      if (accept) notifyChat(c.customerId, 'chat_accepted', c);
+      else if (was === 'pending') notifyChat(c.customerId, 'chat_declined', c);
+    }
+    return chatView(c, me.id);
+  },
+
+  async sendMessage(conversationId, body) {
+    await delay(120);
+    const me = mockSession.requireUser();
+    const c = myConversation(conversationId);
+    const text = body.trim();
+    if (!text || text.length > CHAT_MESSAGE_MAX) throw new DataSourceError('invalid_input', 'Meddelandet får vara högst 2 000 tecken.');
+    if (c.status !== 'accepted') throw new DataSourceError('forbidden', 'Chatten är stängd.');
+    const m = addMessage(c, me.id, text);
+    const barberUser = barbers.find((x) => x.id === c.barberId)?.profileId;
+    const recipient = me.id === c.customerId ? barberUser : c.customerId;
+    if (recipient && !notifications.some((n) => n.userId === recipient && n.conversationId === c.id && n.type === 'chat_message' && !n.readAt)) {
+      notifyChat(recipient, 'chat_message', c, messagePreview(text));
+    }
+    return { ...clone(m), mine: true };
+  },
+
+  async markConversationRead(conversationId) {
+    const me = mockSession.requireUser();
+    const c = myConversation(conversationId);
+    const now = new Date().toISOString();
+    messages = messages.map((m) => (m.conversationId === c.id && !m.readAt && m.senderId !== me.id ? { ...m, readAt: now } : m));
+    notifications = notifications.map((n) => (n.userId === me.id && n.conversationId === c.id && !n.readAt ? { ...n, readAt: now } : n));
+  },
+
   async reportContent({ targetType, targetId, reason, details }) {
     await delay(250);
     const me = mockSession.requireUser();
@@ -422,7 +579,21 @@ export const mockDataSource: DataSource = {
     const own =
       (targetType === 'review' && reviews.find((r) => r.id === targetId)?.customerId === me.id) ||
       (targetType === 'barber' && myBarber()?.id === targetId);
-    const exists = targetType === 'review' ? reviews.some((r) => r.id === targetId) : targetType === 'barber' ? barbers.some((b) => b.id === targetId) : true;
+    const message = targetType === 'message' ? messages.find((m) => m.id === targetId) : undefined;
+    const canSeeMessage = (() => {
+      if (!message || message.senderId === me.id) return false;
+      try {
+        myConversation(message.conversationId);
+        return true;
+      } catch {
+        return false;
+      }
+    })();
+    const exists =
+      targetType === 'review' ? reviews.some((r) => r.id === targetId)
+      : targetType === 'barber' ? barbers.some((b) => b.id === targetId)
+      : targetType === 'message' ? canSeeMessage
+      : true;
     if (own || !exists) throw new DataSourceError('not_found', 'Innehållet kan inte längre anmälas.');
     if (reports.some((r) => r.reporterId === me.id && r.targetType === targetType && r.targetId === targetId)) return;
     if (reports.filter((r) => r.reporterId === me.id && r.createdAt > Date.now() - 86_400_000).length >= 20) {
@@ -496,6 +667,8 @@ export function __resetMockData() {
   barbers = clone(seedBarbers);
   bookings = clone(initialBookings);
   notifications = [];
+  conversations = [];
+  messages = [];
   reviews = clone(seedReviews);
   reports.length = 0;
   pushTokens.clear();

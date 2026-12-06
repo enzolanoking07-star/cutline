@@ -232,7 +232,11 @@ export type NotificationType =
   | 'review_received'
   | 'review_reply'
   | 'barber_approved'
-  | 'barber_suspended';
+  | 'barber_suspended'
+  | 'chat_request'
+  | 'chat_accepted'
+  | 'chat_declined'
+  | 'chat_message';
 
 export interface AppNotification {
   id: ID;
@@ -241,6 +245,41 @@ export interface AppNotification {
   body: string;
   bookingId?: ID;
   barberId?: ID;
+  conversationId?: ID;
+  readAt?: ISODateString;
+  createdAt: ISODateString;
+}
+
+/**
+ * A chat between a customer and a barber. The customer asks with a first message;
+ * the barber accepts or declines. Only accepted chats take more messages, and the
+ * barber can close a chat again (declined).
+ */
+export type ChatStatus = 'pending' | 'accepted' | 'declined';
+
+export interface Conversation {
+  id: ID;
+  barberId: ID;
+  customerId: ID;
+  status: ChatStatus;
+  /** Which side the signed-in user is on. */
+  mySide: 'customer' | 'barber';
+  /** The other party: the barber's name, or the customer's short name ("Erik S."). */
+  otherName: string;
+  otherAvatarUrl: string;
+  lastMessage?: string;
+  lastMessageAt: ISODateString;
+  lastSenderIsMe: boolean;
+  unreadCount: number;
+  createdAt: ISODateString;
+}
+
+export interface ChatMessage {
+  id: ID;
+  conversationId: ID;
+  senderId: ID;
+  body: string;
+  mine: boolean;
   readAt?: ISODateString;
   createdAt: ISODateString;
 }

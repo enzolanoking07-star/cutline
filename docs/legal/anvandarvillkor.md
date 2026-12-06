@@ -58,11 +58,13 @@ Vi kan komma att införa avgifter för sena avbokningar eller uteblivna besök. 
 Du får inte:
 
 - boka tider du inte tänker använda, eller boka åt någon annan utan deras tillåtelse
-- trakassera frisörer eller andra användare
+- trakassera frisörer eller andra användare, till exempel genom att skicka chattmeddelanden som frisören inte vill ha
 - försöka komma åt andras konton eller uppgifter, störa tjänsten eller använda automatiska verktyg för att hämta innehåll
 - använda Cutline för reklam eller för att värva frisörer till andra tjänster.
 
-Du kan anmäla profiler och recensioner som bryter mot reglerna direkt i appen. Vårt team granskar anmälningarna, oftast inom 24 timmar.
+**Chatt.** Du kan be en frisör om att få chatta. Frisören väljer själv om hen vill godkänna förfrågan, och kan stänga chatten när som helst. Tackar frisören nej kan du fortfarande boka en tid.
+
+Du kan anmäla profiler, recensioner och chattmeddelanden som bryter mot reglerna direkt i appen. Vårt team granskar anmälningarna, oftast inom 24 timmar.
 
 ## 8. Om reglerna bryts
 

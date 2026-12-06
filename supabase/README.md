@@ -142,6 +142,19 @@ Then a second Database Webhook, like the push one: table `notifications`, event 
 `send-email`, header `x-webhook-secret: <EMAIL_WEBHOOK_SECRET>`. The sender domain must be verified in Resend.
 Without `RESEND_API_KEY` the function answers `503 email_not_configured` and nothing is sent.
 
+## Chat requests
+
+Migration `016_chat_requests` adds the customer ↔ barber chat:
+
+- A customer calls `request_chat(barber, message)`. It creates a `pending` conversation with the first message (at most 500 characters, 10 new requests per customer per day) and notifies the barber (`chat_request`).
+- The barber calls `respond_chat_request(conversation, accept)`. `accepted` opens the chat (`chat_accepted` to the customer); `declined` refuses a request (`chat_declined`) or closes an open chat silently. The barber can reopen it later.
+- RLS lets participants insert messages only while the chat is `accepted`; clients can no longer insert conversations directly.
+- A new message notifies the other party (`chat_message`), once until they read the chat (`mark_conversation_read`), so push and email do not repeat for every line.
+- `get_my_conversations()` returns the inbox with the other party's display name (customers appear as "Erik S.") and unread counts.
+- Messages can be reported (`report_content('message', …)`); admins can read messages for moderation.
+
+`send-email` emails `chat_request`, `chat_accepted` and `chat_message` with a button to `/chat/<id>`.
+
 ## Payments and BankID (Phase 11, prepared)
 
 Both are **off** until you add real provider credentials. Without them the functions answer `503 …_not_configured`, and the app (flags `EXPO_PUBLIC_PAYMENTS_ENABLED` / `EXPO_PUBLIC_BANKID_ENABLED`, default `false`) shows "Coming soon". Nothing is simulated.

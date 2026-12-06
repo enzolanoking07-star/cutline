@@ -52,3 +52,18 @@ Deno.test('account notices say why they are sent', () => {
   assert.match(e.text, /gäller ditt konto/);
   assert.match(e.text, /^Hej!/);
 });
+
+Deno.test('chat emails link to the chat', () => {
+  const n = {
+    id: 'n2', user_id: 'u1', type: 'chat_message', title: 'Nytt meddelande från Adam Lindqvist', body: 'Ja, absolut!',
+    booking_id: null, barber_id: 'x1', conversation_id: '11111111-1111-4111-8111-111111111111',
+  };
+  assert.equal(shouldEmail('chat_message', true), true);
+  assert.equal(shouldEmail('chat_request', false), false);
+  assert.equal(shouldEmail('chat_declined', true), false);
+  const e = buildEmail(n, { site: 'https://cutline.se' });
+  assert.ok((e.html).includes('https://cutline.se/chat/11111111-1111-4111-8111-111111111111'));
+  assert.ok((e.text).includes('Svara: https://cutline.se/chat/'));
+  // A malformed id falls back to the notifications page.
+  assert.ok((buildEmail({ ...n, conversation_id: '../x' }, { site: 'https://cutline.se' }).text).includes('/notifications'));
+});

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decodeBase64 } from '@/lib/base64';
 import { bucketForBarberImage, MediaKind, MEDIA_RULES, ownStoragePath, storagePath } from '@/lib/mediaRules';
-import type { AppNotification, BarberListItem, GeoPoint, LocalImage, SessionContext } from '@/types/models';
+import type { AppNotification, BarberListItem, ChatMessage, Conversation, GeoPoint, LocalImage, SessionContext } from '@/types/models';
 import type { DataSource } from '../dataSource';
 import { DataSourceError } from '../dataSource';
 import { toDataSourceError } from '../errors';
@@ -11,6 +11,7 @@ import {
   BarberRow,
   BookingRow,
   localDay,
+  media,
   mapBarber,
   mapBooking,
   mapPortfolio,
@@ -47,6 +48,7 @@ interface NotificationRow {
   body: string;
   booking_id: string | null;
   barber_id: string | null;
+  conversation_id?: string | null;
   read_at: string | null;
   created_at: string;
 }
@@ -57,9 +59,33 @@ const mapNotification = (r: NotificationRow): AppNotification => ({
   body: r.body,
   bookingId: r.booking_id ?? undefined,
   barberId: r.barber_id ?? undefined,
+  conversationId: r.conversation_id ?? undefined,
   readAt: r.read_at ?? undefined,
   createdAt: r.created_at,
 });
+
+interface ConversationRow {
+  id: string;
+  barber_id: string;
+  customer_id: string;
+  status: Conversation['status'];
+  my_side: Conversation['mySide'];
+  other_name: string | null;
+  other_avatar_url: string | null;
+  last_message: string | null;
+  last_message_at: string;
+  last_sender_is_me: boolean | null;
+  unread_count: number;
+  created_at: string;
+}
+interface MessageRow {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  body: string;
+  read_at: string | null;
+  created_at: string;
+}
 
 function toStorageError(e: { message?: string; statusCode?: string | number } | null): DataSourceError {
   const msg = (e?.message ?? '').toLowerCase();
@@ -70,6 +96,31 @@ function toStorageError(e: { message?: string; statusCode?: string | number } | 
   if (msg.includes('network') || msg.includes('fetch')) return new DataSourceError('network', 'Ingen anslutning. Kontrollera internet och försök igen.');
   return new DataSourceError('unknown', 'Bilden kunde inte laddas upp. Försök igen.');
 }
+
+const mapConversation = (r: ConversationRow): Conversation => ({
+  id: r.id,
+  barberId: r.barber_id,
+  customerId: r.customer_id,
+  status: r.status,
+  mySide: r.my_side,
+  otherName: r.other_name ?? '',
+  otherAvatarUrl: media(r.other_avatar_url),
+  lastMessage: r.last_message ?? undefined,
+  lastMessageAt: r.last_message_at,
+  lastSenderIsMe: !!r.last_sender_is_me,
+  unreadCount: r.unread_count ?? 0,
+  createdAt: r.created_at,
+});
+
+const mapMessage = (r: MessageRow, me: string): ChatMessage => ({
+  id: r.id,
+  conversationId: r.conversation_id,
+  senderId: r.sender_id,
+  body: r.body,
+  mine: r.sender_id === me,
+  readAt: r.read_at ?? undefined,
+  createdAt: r.created_at,
+});
 
 /** Unwraps a Supabase response, converting errors to DataSourceError. */
 function unwrap<T>(res: { data: T | null; error: unknown }): T {
@@ -134,6 +185,16 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       removeQuietly(up.bucket, up.path);
       throw e;
     }
+  }
+
+  async function loadConversation(id: string): Promise<Conversation | undefined> {
+    const rows = unwrap<ConversationRow[]>(await db.rpc('get_my_conversations', { p_id: id }));
+    return rows[0] ? mapConversation(rows[0]) : undefined;
+  }
+  async function requireConversation(id: string): Promise<Conversation> {
+    const c = await loadConversation(id);
+    if (!c) throw new DataSourceError('not_found', 'Chatten hittades inte.');
+    return c;
   }
 
   async function fetchBarber(id: string) {
@@ -371,6 +432,50 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
 
     async replyToReview(reviewId, reply) {
       return mapReview(unwrap<ReviewRow>(await db.rpc('reply_to_review', { p_review_id: reviewId, p_reply: reply })));
+    },
+
+    async getConversations() {
+      const { data } = await db.auth.getSession();
+      if (!data.session) return [];
+      const rows = unwrap<ConversationRow[]>(await db.rpc('get_my_conversations'));
+      return rows.map(mapConversation);
+    },
+
+    getConversation: loadConversation,
+
+    async getMessages(conversationId) {
+      const user = await requireUser();
+      const rows = unwrap<MessageRow[]>(
+        await db.from('messages').select('id, conversation_id, sender_id, body, read_at, created_at')
+          .eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(200),
+      );
+      return rows.reverse().map((r) => mapMessage(r, user.id));
+    },
+
+    async requestChat(barberId, message) {
+      const id = unwrap<string>(await db.rpc('request_chat', { p_barber_id: barberId, p_message: message }));
+      return requireConversation(id);
+    },
+
+    async respondToChat(conversationId, accept) {
+      unwrap<string>(await db.rpc('respond_chat_request', { p_conversation_id: conversationId, p_accept: accept }));
+      return requireConversation(conversationId);
+    },
+
+    async sendMessage(conversationId, body) {
+      const user = await requireUser();
+      const text = body.trim();
+      if (!text || text.length > 2000) throw new DataSourceError('invalid_input', 'Meddelandet får vara högst 2 000 tecken.');
+      const res = await db.from('messages').insert({ conversation_id: conversationId, body: text })
+        .select('id, conversation_id, sender_id, body, read_at, created_at').single();
+      // RLS refuses messages in chats that are not open.
+      if (res.error && (res.error as { code?: string }).code === '42501') throw new DataSourceError('forbidden', 'Chatten är stängd.');
+      return mapMessage(unwrap<MessageRow>(res), user.id);
+    },
+
+    async markConversationRead(conversationId) {
+      const res = await db.rpc('mark_conversation_read', { p_conversation_id: conversationId });
+      if (res.error) throw toDataSourceError(res.error);
     },
 
     async reportContent({ targetType, targetId, reason, details }) {

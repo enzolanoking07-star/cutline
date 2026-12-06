@@ -64,9 +64,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (Platform.OS === 'web' || !role) return;
     const sub = Notifications.addNotificationResponseReceivedListener((res) => {
-      const data = res.notification.request.content.data as Partial<{ type: AppNotification['type']; bookingId: string; barberId: string }>;
+      const data = res.notification.request.content.data as Partial<{ type: AppNotification['type']; bookingId: string; barberId: string; conversationId: string }>;
       if (!data?.type) return;
-      const target = notificationTarget({ type: data.type, bookingId: data.bookingId, barberId: data.barberId }, role);
+      const target = notificationTarget({ type: data.type, bookingId: data.bookingId, barberId: data.barberId, conversationId: data.conversationId }, role);
       refreshUnread();
       if (target) router.push(target);
     });

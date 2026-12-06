@@ -25,6 +25,10 @@ Cutline är en marknadsplats. När du bokar en frisör får frisören de uppgift
 - Bokningens status, till exempel bekräftad, avbokad, genomförd eller utebliven.
 - Ett meddelande till frisören, om du skriver ett.
 
+**Chatt**
+- Dina chattförfrågningar och meddelanden till och från frisörer, när de skickades och om de har lästs.
+- Om frisören har godkänt, nekat eller stängt chatten.
+
 **Recensioner och anmälningar**
 - Betyg, recensionstext och frisörens svar.
 - Anmälningar av innehåll: vad som anmäldes, varför, och hur ärendet hanterades.
@@ -77,6 +81,7 @@ Vi använder inte reklam, säljer inga uppgifter och spårar dig inte mellan and
 | --- | --- |
 | Konto och profil | Tills du raderar kontot |
 | Bokningar | [3 år] efter besöket, för frågor, reklamationer och statistik. Därefter tas kopplingen till dig och ditt meddelande bort, och bokningen finns bara kvar som anonym statistik. Raderar du kontot tas kopplingen bort direkt |
+| Chattmeddelanden | Tills du eller frisören raderar kontot. Då tas hela chatten bort |
 | Recensioner | Tills du raderar kontot eller frisörprofilen tas bort. Raderar du kontot tas dina recensioner bort |
 | Anmälningar | [12 månader] efter att ärendet avslutats |
 | Notiser i appen | [12 månader] |
@@ -96,6 +101,10 @@ Gallringen sker automatiskt varje natt.
 - Ser ditt telefonnummer och din stad, om du har angett dem.
 - Ser bokningen och ditt meddelande.
 - Ser dina recensioner av hen.
+- Ser din chattförfrågan och era meddelanden, om du skriver till hen.
+
+**Cutlines administratörer**
+- Kan läsa ett chattmeddelande när det behövs för att hantera en anmälan eller stoppa missbruk. Vi läser inte chattar i andra fall.
 
 **Andra användare**
 - Ser frisörprofiler och recensioner.

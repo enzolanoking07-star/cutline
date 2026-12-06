@@ -8,6 +8,7 @@ export interface NotificationRecord {
   body: string;
   booking_id: string | null;
   barber_id: string | null;
+  conversation_id?: string | null;
 }
 
 export interface ExpoMessage {
@@ -16,7 +17,7 @@ export interface ExpoMessage {
   body: string;
   sound: 'default';
   channelId: 'default';
-  data: { notificationId: string; type: string; bookingId?: string; barberId?: string };
+  data: { notificationId: string; type: string; bookingId?: string; barberId?: string; conversationId?: string };
 }
 
 /** Accepts only the payload of a Database Webhook for INSERT on public.notifications. */
@@ -33,6 +34,7 @@ export function parseWebhook(payload: unknown): NotificationRecord | null {
     body: String(r.body ?? '').slice(0, 300),
     booking_id: r.booking_id ?? null,
     barber_id: r.barber_id ?? null,
+    conversation_id: typeof r.conversation_id === 'string' ? r.conversation_id : null,
   };
 }
 
@@ -43,7 +45,7 @@ export function buildMessages(n: NotificationRecord, tokens: string[]): ExpoMess
     body: n.body,
     sound: 'default',
     channelId: 'default',
-    data: { notificationId: n.id, type: n.type, ...(n.booking_id && { bookingId: n.booking_id }), ...(n.barber_id && { barberId: n.barber_id }) },
+    data: { notificationId: n.id, type: n.type, ...(n.booking_id && { bookingId: n.booking_id }), ...(n.barber_id && { barberId: n.barber_id }), ...(n.conversation_id && { conversationId: n.conversation_id }) },
   }));
 }
 

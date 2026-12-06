@@ -5,7 +5,7 @@ import { timingSafeEqual } from './security.ts';
 const record = { id: 'n1', user_id: 'u1', type: 'booking_confirmed', title: 'Booking confirmed', body: 'Adam confirmed', booking_id: 'b1', barber_id: null };
 
 Deno.test('accepts only notification INSERT webhooks', () => {
-  assert.deepEqual(parseWebhook({ type: 'INSERT', table: 'notifications', schema: 'public', record }), record);
+  assert.deepEqual(parseWebhook({ type: 'INSERT', table: 'notifications', schema: 'public', record }), { ...record, conversation_id: null });
   assert.equal(parseWebhook({ type: 'UPDATE', table: 'notifications', record }), null);
   assert.equal(parseWebhook({ type: 'INSERT', table: 'bookings', record }), null);
   assert.equal(parseWebhook({ type: 'INSERT', table: 'notifications', record: { id: 1 } }), null);
@@ -28,4 +28,10 @@ Deno.test('secret comparison', () => {
   assert.ok(timingSafeEqual('s3cret', 's3cret'));
   assert.ok(!timingSafeEqual('s3cret', 's3cre'));
   assert.ok(!timingSafeEqual('', 'x'));
+});
+
+Deno.test('chat notifications carry the conversation id', () => {
+  const n = parseWebhook({ type: 'INSERT', table: 'notifications', record: { id: 'n3', user_id: 'u1', type: 'chat_request', title: 'Ny chattförfrågan', body: 'Oskar H.: Hej', conversation_id: 'c1' } });
+  assert.equal(n?.conversation_id, 'c1');
+  assert.equal(buildMessages(n!, ['ExponentPushToken[abc]'])[0].data.conversationId, 'c1');
 });

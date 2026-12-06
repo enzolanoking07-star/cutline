@@ -65,6 +65,8 @@ export default function RootLayout() {
             <Stack.Screen name="report" options={{ headerShown: true, title: 'Anmäl', presentation: 'modal', headerBackTitle: 'Tillbaka' }} />
             <Stack.Screen name="verify" options={{ animation: 'fade' }} />
             <Stack.Screen name="barber/[id]" />
+            <Stack.Screen name="chat/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="chat/request/[barberId]" options={{ headerShown: true, title: 'Chatta med frisören', presentation: 'modal', headerBackTitle: 'Tillbaka' }} />
             <Stack.Screen name="book/[barberId]" options={{ headerShown: true, title: 'Boka tid', headerBackTitle: 'Tillbaka' }} />
           </Stack>
           </WebFrame>

@@ -16,6 +16,7 @@ export const tabScreenOptions = {
   },
   tabBarLabelStyle: { fontSize: 11, lineHeight: 15, fontWeight: '600' as const },
   sceneStyle: { backgroundColor: colors.background },
+  tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.textInverse, fontSize: 10, fontWeight: '700' as const },
 };
 
 /** Tab bar icon factory. */

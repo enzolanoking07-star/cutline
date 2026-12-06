@@ -9,6 +9,8 @@ import type {
   BarberImageKind,
   Booking,
   BookingPaymentIntent,
+  ChatMessage,
+  Conversation,
   LocalImage,
   NewBarberProfile,
   PortfolioItem,
@@ -73,6 +75,20 @@ export interface DataSource {
   submitReview(bookingId: string, rating: number, comment: string): Promise<Review>;
   /** Empty text removes the reply. */
   replyToReview(reviewId: string, reply: string): Promise<Review>;
+
+  // Chat. A customer asks with a first message; the barber accepts or declines.
+  getConversations(): Promise<Conversation[]>;
+  getConversation(id: string): Promise<Conversation | undefined>;
+  /** Oldest first, at most the latest 200. */
+  getMessages(conversationId: string): Promise<ChatMessage[]>;
+  /** Customer: asks to chat. Returns the open chat instead if there already is one. */
+  requestChat(barberId: string, message: string): Promise<Conversation>;
+  /** Barber: accept or decline a request; also reopens or closes an earlier chat. */
+  respondToChat(conversationId: string, accept: boolean): Promise<Conversation>;
+  /** Only in accepted chats. */
+  sendMessage(conversationId: string, body: string): Promise<ChatMessage>;
+  /** Marks the other party's messages, and the chat's notifications, as read. */
+  markConversationRead(conversationId: string): Promise<void>;
 
   // Moderation
   reportContent(input: { targetType: ReportTarget; targetId: string; reason: ReportReason; details?: string }): Promise<void>;

@@ -10,7 +10,7 @@ export const UNREAD_POLL_MS = 60_000;
  */
 export function notificationCopy(
   type: NotificationType,
-  ctx: { booking?: Booking; barberName?: string; customerName?: string },
+  ctx: { booking?: Booking; barberName?: string; customerName?: string; message?: string },
 ): { title: string; body: string } {
   const b = ctx.booking;
   const at = b ? formatDateTime(b.startsAt) : '';
@@ -39,7 +39,21 @@ export function notificationCopy(
       return { title: 'Din profil är publicerad', body: 'Kunder kan nu hitta och boka dig på Cutline.' };
     case 'barber_suspended':
       return { title: 'Din profil är pausad', body: 'Din profil är dold för kunder. Kontakta supporten för mer information.' };
+    case 'chat_request':
+      return { title: 'Ny chattförfrågan', body: `${who}: ${messagePreview(ctx.message ?? '')}` };
+    case 'chat_accepted':
+      return { title: 'Chattförfrågan godkänd', body: `${barber} har godkänt din förfrågan. Nu kan ni skriva till varandra.` };
+    case 'chat_declined':
+      return { title: 'Chattförfrågan nekad', body: `${barber} kan inte chatta just nu. Du kan fortfarande boka en tid.` };
+    case 'chat_message':
+      return { title: `Nytt meddelande från ${ctx.customerName ? who : barber}`, body: messagePreview(ctx.message ?? '') };
   }
+}
+
+/** One line, at most 120 characters (matches public._message_preview). */
+export function messagePreview(body: string): string {
+  const t = body.replace(/\s+/g, ' ').trim();
+  return t.length > 120 ? `${t.slice(0, 119)}…` : t;
 }
 
 /** "Erik Svensson" -> "Erik S." (matches public.short_display_name). */
@@ -55,11 +69,21 @@ export type NotificationTarget =
   | { pathname: '/dashboard' }
   | { pathname: '/my-reviews' }
   | { pathname: '/review/[bookingId]'; params: { bookingId: string } }
-  | { pathname: '/barber/[id]'; params: { id: string } };
+  | { pathname: '/barber/[id]'; params: { id: string } }
+  | { pathname: '/chat/[id]'; params: { id: string } }
+  | { pathname: '/messages' };
 
 /** Where tapping a notification (in-app or push) should take the user. */
-export function notificationTarget(n: Pick<AppNotification, 'type' | 'bookingId' | 'barberId'>, role: UserRole): NotificationTarget | null {
+export function notificationTarget(
+  n: Pick<AppNotification, 'type' | 'bookingId' | 'barberId' | 'conversationId'>,
+  role: UserRole,
+): NotificationTarget | null {
   switch (n.type) {
+    case 'chat_request':
+    case 'chat_accepted':
+    case 'chat_declined':
+    case 'chat_message':
+      return n.conversationId ? { pathname: '/chat/[id]', params: { id: n.conversationId } } : { pathname: '/messages' };
     case 'review_request':
       return n.bookingId ? { pathname: '/review/[bookingId]', params: { bookingId: n.bookingId } } : { pathname: '/bookings' };
     case 'review_reply':
@@ -94,6 +118,12 @@ export function notificationIcon(type: NotificationType): string {
       return 'sparkles-outline';
     case 'barber_suspended':
       return 'pause-circle-outline';
+    case 'chat_request':
+    case 'chat_accepted':
+    case 'chat_message':
+      return 'chatbubble-ellipses-outline';
+    case 'chat_declined':
+      return 'chatbubble-outline';
   }
 }
 

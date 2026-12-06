@@ -117,7 +117,7 @@ let mediaBaseUrl = '';
 export function setMediaBaseUrl(url: string) {
   mediaBaseUrl = url;
 }
-const media = (v: string | null | undefined) => resolveMediaUrl(v, mediaBaseUrl);
+export const media = (v: string | null | undefined) => resolveMediaUrl(v, mediaBaseUrl);
 
 export const mapService = (r: ServiceRow): BarberService => ({
   id: r.id,

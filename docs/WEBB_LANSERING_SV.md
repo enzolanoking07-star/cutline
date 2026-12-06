@@ -13,6 +13,7 @@ Du behöver **inte** Apple, Google Play, Expo-byggen eller Firebase för det hä
 - Inloggning med kod via e-post.
 - Uppladdning av bilder.
 - Notiser i sidan och **e-postnotiser**.
+- Chatt mellan kund och frisör. Kunden skickar en förfrågan, och frisören väljer om hen vill godkänna den.
 - Radering av konto.
 - Frisörernas verktyg.
 
@@ -112,6 +113,7 @@ Gör testerna på en telefon i Safari och i Chrome:
 - [ ] Godkänn frisören i adminpanelen. Frisören syns nu i sökningen.
 - [ ] Boka som kund. Frisören får ett mejl med en knapp till förfrågan och accepterar. Kunden får ett mejl om bekräftelsen.
 - [ ] Stäng av e-postnotiser under Profil och boka igen. Nu ska inget mejl komma.
+- [ ] Skicka en chattförfrågan som kund. Frisören får en notis, godkänner och svarar. Prova också att neka en förfrågan.
 - [ ] Recensera efter ett genomfört besök, svara som frisör och anmäl en recension. Anmälan syns i adminpanelen.
 - [ ] Länkarna till villkoren öppnas.
 - [ ] Lägg till sidan på hemskärmen. Ikonen och namnet ser rätt ut.

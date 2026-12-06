@@ -52,6 +52,12 @@ De här villkoren gäller dig som har en frisörprofil på Cutline. Användarvil
 - Du kan inte ta bort recensioner. Bryter en recension mot reglerna kan du anmäla den, så granskar vi den.
 - Du får inte erbjuda ersättning för positiva recensioner, recensera dig själv eller be andra skriva falska recensioner.
 
+## 6a. Chatt
+
+- Kunder kan skicka en chattförfrågan till dig. Du väljer själv om du godkänner eller nekar den.
+- Du kan stänga en chatt när som helst, och öppna den igen senare.
+- Chattmeddelanden omfattas av samma regler som kunduppgifter i avsnitt 5 och uppförande i avsnitt 7.
+
 ## 7. Uppförande
 
 Du får inte:

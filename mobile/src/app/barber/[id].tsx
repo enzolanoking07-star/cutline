@@ -195,6 +195,14 @@ export default function BarberProfile() {
           </AppText>
           <AppText variant="heading">{formatPrice(fromPrice)}</AppText>
         </View>
+        {session.role !== 'barber' && session.role !== 'admin' && (
+          <IconButton
+            name="chatbubble-ellipses-outline"
+            label="Chatta med frisören"
+            size={48}
+            onPress={() => router.push({ pathname: '/chat/request/[barberId]', params: { barberId: barber.id } })}
+          />
+        )}
         <Button title="Boka tid" onPress={() => book()} style={{ flex: 1.6 }} />
       </View>
     </View>
