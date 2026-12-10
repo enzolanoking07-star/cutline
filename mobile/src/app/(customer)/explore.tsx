@@ -51,7 +51,7 @@ export default function Explore() {
     <SafeAreaView style={styles.root} edges={['top']}>
       <View style={{ paddingHorizontal: screenPadding, gap: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm }}>
         <AppText variant="title">Utforska</AppText>
-        <SearchBar value={query} onChangeText={setQuery} placeholder="Område, frisör eller stil (t.ex. Södermalm, fade)" />
+        <SearchBar value={query} onChangeText={setQuery} placeholder="Sök frisör, stad eller stil" />
         <LocationButton />
       </View>
 

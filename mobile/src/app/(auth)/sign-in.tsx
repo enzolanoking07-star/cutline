@@ -56,7 +56,7 @@ export default function SignIn() {
       }
     >
       {error && <FormMessage>{error}</FormMessage>}
-      <TextField label="E-post" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="you@example.com" />
+      <TextField label="E-post" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="namn@exempel.se" />
       <View style={{ gap: spacing.sm }}>
         <TextField label="Lösenord" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={submit} placeholder="Ditt lösenord" />
         <Pressable onPress={() => router.push({ pathname: '/forgot-password', params: { email: email.trim() } })} accessibilityRole="link" style={{ alignSelf: 'flex-end' }}>

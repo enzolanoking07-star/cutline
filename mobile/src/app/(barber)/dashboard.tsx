@@ -83,7 +83,7 @@ export default function BarberDashboard() {
             <Card style={{ gap: spacing.md }}>
               <View style={styles.earnHead}>
                 <AppText variant="label" color="textSecondary">
-                  Earnings · {monthName}
+                  Intäkter · {monthName}
                 </AppText>
                 <Ionicons name="trending-up" size={18} color={colors.success} />
               </View>

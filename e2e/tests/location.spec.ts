@@ -6,8 +6,9 @@ test('customer can search from any Swedish city', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Göteborg' })).toBeVisible();
   await page.getByLabel('Sök stad').fill('lun');
   await page.getByRole('button', { name: 'Lund' }).click();
-  await expect(page.getByText('Lund').first()).toBeVisible();
+  await page.waitForURL(/\/home/);
+  await expect(page.getByText('Nära Lund')).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Lund').first()).toBeVisible();
+  await expect(page.getByText('Nära Lund')).toBeVisible();
   if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/location.png` });
 });

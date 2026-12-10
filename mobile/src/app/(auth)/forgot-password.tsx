@@ -29,7 +29,7 @@ export default function ForgotPassword() {
   return (
     <AuthForm title="Återställ lösenord" subtitle="Ange din e-post så skickar vi en sexsiffrig kod.">
       {error && <FormMessage>{error}</FormMessage>}
-      <TextField label="E-post" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="you@example.com" onSubmitEditing={submit} />
+      <TextField label="E-post" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="namn@exempel.se" onSubmitEditing={submit} />
       <Button title="Skicka kod" onPress={submit} loading={busy} size="lg" />
     </AuthForm>
   );

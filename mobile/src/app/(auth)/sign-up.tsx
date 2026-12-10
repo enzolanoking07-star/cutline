@@ -83,7 +83,7 @@ export default function SignUp() {
       </View>
       {error && <FormMessage>{error}</FormMessage>}
       <TextField label="För- och efternamn" value={fullName} onChangeText={setFullName} error={errors.fullName} autoComplete="name" textContentType="name" placeholder="För- och efternamn" />
-      <TextField label="E-post" value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="you@example.com" />
+      <TextField label="E-post" value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="namn@exempel.se" />
       <TextField label="Lösenord" value={password} onChangeText={setPassword} error={errors.password} hint="Minst 8 tecken, bokstäver och siffror" secureTextEntry autoComplete="new-password" textContentType="newPassword" placeholder="Välj ett lösenord" />
       <Button title="Skapa konto" onPress={submit} loading={busy} size="lg" />
     </AuthForm>
