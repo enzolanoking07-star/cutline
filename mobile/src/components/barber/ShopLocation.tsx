@@ -2,9 +2,8 @@ import * as ExpoLocation from 'expo-location';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { AppText, Button } from '@/components/ui';
-import { DEFAULT_PLACE } from '@/lib/areas';
+import { inSweden } from '@/lib/places';
 import { confirm, notify } from '@/lib/confirm';
-import { distanceKm } from '@/lib/geo';
 import { nearestArea } from '@/lib/search';
 import { spacing } from '@/theme';
 import type { GeoPoint } from '@/types/models';
@@ -27,8 +26,8 @@ export function ShopLocation({ location, onChange }: { location: GeoPoint; onCha
       if (!perm.granted) return notify('Platsåtkomst är avstängd', 'Slå på den i Inställningar för att ange salongens position.');
       const pos = await ExpoLocation.getCurrentPositionAsync({ accuracy: ExpoLocation.Accuracy.High });
       const p = { latitude: Math.round(pos.coords.latitude * 1e5) / 1e5, longitude: Math.round(pos.coords.longitude * 1e5) / 1e5 };
-      if (distanceKm(p, DEFAULT_PLACE.location) > 60) {
-        const go = await confirm('Utanför Stockholm', 'Cutline lanseras först i Stockholmsområdet. Spara positionen ändå?', 'Spara');
+      if (!inSweden(p)) {
+        const go = await confirm('Utanför Sverige', 'Positionen ligger utanför Sverige. Spara den ändå?', 'Spara');
         if (!go) return;
       }
       await onChange(p);

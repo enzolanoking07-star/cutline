@@ -38,12 +38,16 @@ export function validateService(input: { name: string; duration: string; price: 
   return { valid: Object.keys(errors).length === 0, errors, value: { name, durationMinutes: duration, priceMinor: Math.round(price * 100) } };
 }
 
-export function validateProfile(input: { displayName: string; bio: string; address: string; area: string; years: string }) {
+export function validateProfile(input: { displayName: string; bio: string; address: string; area: string; years: string; city?: string }) {
   const errors: Partial<Record<keyof typeof input, string>> = {};
   if (input.displayName.trim().length < 2 || input.displayName.length > LIMITS.nameMax) errors.displayName = 'Ange ditt namn';
   if (input.bio.length > LIMITS.bioMax) errors.bio = `Högst ${LIMITS.bioMax} tecken`;
   if (!input.address.trim()) errors.address = 'Krävs för att kunderna ska hitta dig';
-  if (!input.area.trim()) errors.area = 'Obligatoriskt';
+  if (input.area.trim().length > 60) errors.area = 'Högst 60 tecken';
+  if (input.city !== undefined) {
+    if (!input.city.trim()) errors.city = 'Skriv vilken stad salongen ligger i';
+    else if (input.city.trim().length > 60) errors.city = 'Högst 60 tecken';
+  } else if (!input.area.trim()) errors.area = 'Obligatoriskt';
   const y = Number(input.years);
   if (!Number.isInteger(y) || y < 0 || y > 60) errors.years = '0–60';
   return { valid: Object.keys(errors).length === 0, errors };

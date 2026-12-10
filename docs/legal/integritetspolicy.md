@@ -119,6 +119,8 @@ Leverantörerna behandlar uppgifterna bara för vår räkning och enligt avtal m
 - **[VÄRD FÖR ADMINPANELEN, t.ex. Vercel]:** vår interna adminpanel.
 - **Stripe** (när kortbetalning är aktiverad) och **[BANKID-LEVERANTÖR, t.ex. Criipto]** (när BankID är aktiverat).
 
+**OpenStreetMap (Nominatim):** när en frisör sparar salongens adress, eller när du söker efter en stad, skickas adressen eller stadens namn till OpenStreetMaps sökning för att hitta platsen på kartan. Din egen position skickas aldrig dit.
+
 **Apple och Google** levererar pushnotiser till din telefon.
 
 **Myndigheter** får uppgifter om lagen kräver det.

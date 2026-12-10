@@ -12,6 +12,8 @@ import { AppText, Button, Card, IconButton, ListGroup, ListRow, Screen, TextFiel
 import { LegalRows } from '@/components/account/LegalRows';
 import { notify } from '@/lib/confirm';
 import { useAsync } from '@/lib/useAsync';
+import { locateShop } from '@/lib/geocode';
+import { tidyCityName } from '@/lib/places';
 import { LIMITS, validateProfile, validateService, validateTimeRange } from '@/lib/validation';
 import { api } from '@/services';
 import { useBarberId } from '@/hooks/useBarberId';
@@ -42,6 +44,7 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
     bio: barber.bio,
     address: barber.address,
     area: barber.area,
+    city: barber.city,
     years: String(barber.yearsExperience),
     specialties: barber.specialties.join(', '),
   });
@@ -73,12 +76,17 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
     setSaving(true);
     try {
       const specialties = form.specialties.split(',').map((s) => s.trim()).filter(Boolean).slice(0, LIMITS.specialtiesMax);
+      const cityName = tidyCityName(form.city);
+      const changed = form.address.trim() !== barber.address || cityName !== barber.city;
+      const moved = changed ? (await locateShop(form.address, cityName))?.location : undefined;
       const workingHours: WorkingHours[] = WEEK.filter((d) => hours[d].open).map((d) => ({ weekday: d, start: hours[d].start, end: hours[d].end }));
       await api.updateBarberProfile(barber.id, {
         displayName: form.displayName.trim(),
         bio: form.bio.trim(),
         address: form.address.trim(),
-        area: form.area.trim(),
+        area: form.area.trim() || cityName,
+        city: cityName,
+        ...(moved && { location: moved }),
         yearsExperience: Number(form.years),
         specialties,
       });
@@ -130,7 +138,8 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
 
       <Section title="Plats">
         <TextField label="Gatuadress" value={form.address} onChangeText={set('address')} error={errors.address} maxLength={LIMITS.addressMax} />
-        <TextField label="Område / stadsdel" value={form.area} onChangeText={set('area')} error={errors.area} maxLength={60} />
+        <TextField label="Stad" value={form.city} onChangeText={set('city')} error={errors.city} maxLength={60} />
+        <TextField label="Område / stadsdel (valfritt)" value={form.area} onChangeText={set('area')} error={errors.area} maxLength={60} />
         <ShopLocation location={barber.location} onChange={(p) => api.updateBarberProfile(barber.id, { location: p }).then(onSaved)} />
       </Section>
 
