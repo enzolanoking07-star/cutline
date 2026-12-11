@@ -216,8 +216,11 @@ $$);
 1. Gå till **Authentication → Users → Add user → Create new user**. Ange din jobbmejl och ett starkt lösenord, och kryssa i *Auto Confirm User*.
 2. Kör i SQL Editor:
    ```sql
+   begin;
+   select set_config('request.jwt.claims', '{"role":"service_role"}', true);
    update public.profiles set role = 'admin'
     where id = (select id from auth.users where email = 'du@dindomän.se');
+   commit;
    ```
 
 ### 3.9 Spara adressen och nyckeln

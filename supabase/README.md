@@ -80,7 +80,11 @@ Dashboard → **Authentication**:
 Roles: `handle_new_user()` creates the `profiles` row at sign-up and only accepts `customer` or `barber` from the client; anything else becomes `customer`. Admins are promoted manually:
 
 ```sql
-update public.profiles set role = 'admin' where id = '<user uuid>';   -- run in the SQL editor
+-- run in the SQL editor; the role guard only lets service_role (or an admin) change roles
+begin;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+update public.profiles set role = 'admin' where id = '<user uuid>';
+commit;
 ```
 
 New barber profiles start as `pending_review` and are invisible to customers. Until the admin dashboard exists (Phase 10), approve with:

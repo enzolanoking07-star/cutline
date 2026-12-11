@@ -24,7 +24,11 @@ npm run dev                  # http://localhost:3000
 Make someone an admin (SQL editor, as the project owner; admin cannot be self-assigned):
 
 ```sql
+-- run in the SQL editor; the role guard only lets service_role (or an admin) change roles
+begin;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'you@yourcompany.se');
+commit;
 ```
 
 At first sign-in the new admin sets up two-step verification (TOTP must be enabled in Supabase → Authentication → Multi-Factor). Lost authenticator: delete the admin's factor in the Supabase dashboard (Authentication → Users) and sign in again to re-enrol.
