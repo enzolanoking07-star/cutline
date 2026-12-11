@@ -71,7 +71,9 @@ export function readTotpCode(form: FormData, key = 'code'): string | null {
 export function qrDataUrl(value: string): string | undefined {
   const m = /^data:image\/svg\+xml(?:;[\w=-]+)*,([\s\S]*)$/.exec(value);
   if (!m) return undefined;
-  const raw = m[1].startsWith('<') ? m[1] : decodeURIComponent(m[1]);
-  if (!raw.trimStart().startsWith('<svg') || /<script|on\w+=/i.test(raw)) return undefined;
+  const decoded = m[1].startsWith('<') ? m[1] : decodeURIComponent(m[1]);
+  // Supabase's QR code starts with an XML declaration and a generator comment before <svg>.
+  const raw = decoded.replace(/^\s*(<\?xml[^>]*\?>|<!--[\s\S]*?-->|<!DOCTYPE[^>]*>|\s)*/i, '');
+  if (!raw.startsWith('<svg') || /<script|<foreignObject|\son\w+\s*=|javascript:/i.test(raw)) return undefined;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}`;
 }
