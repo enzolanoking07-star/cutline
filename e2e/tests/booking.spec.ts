@@ -54,7 +54,25 @@ test('request → barber accepts → customer is notified', async ({ page }) => 
   await page.locator('[aria-label^="Notiser"]:visible').first().click();
   await page.locator('[aria-label^="Oläst: Ny bokningsförfrågan"]:visible').first().click();
   await page.waitForTimeout(1500);
-  await tap(page, 'Acceptera', { wait: 1500 });
+  // Several demo requests may be pending; accept the one from Oskar (whichever sorts first depends on the time of day).
+  const accept = await page.evaluate(() => {
+    for (const el of document.querySelectorAll<HTMLElement>('[aria-label="Acceptera"]')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width) continue;
+      // The card is the largest ancestor that still holds only this one Acceptera button.
+      let card: HTMLElement = el;
+      while (card.parentElement && card.parentElement.querySelectorAll('[aria-label="Acceptera"]').length === 1) card = card.parentElement;
+      if (card.textContent?.includes('Oskar')) {
+        el.scrollIntoView({ block: 'center' });
+        const b = el.getBoundingClientRect();
+        return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      }
+    }
+    return null;
+  });
+  expect(accept, "Oskar's request with an Acceptera button").not.toBeNull();
+  await page.mouse.click(accept!.x, accept!.y);
+  await page.waitForTimeout(1500);
   await signOutFromProfile(page, 'Min profil');
 
   // Customer gets the confirmation and can mark everything read.

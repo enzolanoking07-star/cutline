@@ -77,11 +77,11 @@ export default function CustomerHome() {
           <AppText color="textSecondary">{name ? `${greeting()},` : greeting()}</AppText>
           <AppText variant="title">{name ? name.split(' ')[0] : 'Hitta din frisör'}</AppText>
         </View>
-        {name ? (
+        {signedIn ? (
           <View style={styles.headerActions}>
             <NotificationBell />
             <PressableScale onPress={() => router.push('/profile')} accessibilityLabel="Profil">
-              <Avatar name={name} size={44} />
+              <Avatar name={name || session.user?.email || 'Du'} size={44} />
             </PressableScale>
           </View>
         ) : (

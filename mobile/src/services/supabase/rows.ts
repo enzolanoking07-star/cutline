@@ -171,7 +171,7 @@ export const mapBooking = (r: BookingRow): Booking => ({
   id: r.id,
   barberId: r.barber_id,
   customerId: r.customer_id ?? '',
-  customerName: r.customer?.full_name ?? (r.customer_id ? '' : 'Raderat konto'),
+  customerName: r.customer?.full_name || (r.customer_id ? 'Kund' : 'Raderat konto'),
   serviceId: r.service_id,
   serviceName: r.service_name,
   priceMinor: r.price_minor,
