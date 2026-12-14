@@ -86,4 +86,4 @@ Du får inte:
 - Svensk lag gäller.
 - Tvister avgörs av allmän domstol, med [ORT] tingsrätt som första instans.
 
-Kontakt: [E-POST FÖR FRISÖRER]
+Kontakt: enzo.lanoking07@gmail.com

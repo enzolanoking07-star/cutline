@@ -89,10 +89,10 @@ Vi kan ändra villkoren. Väsentliga ändringar meddelar vi i appen eller via e-
 
 ## 11. Tillämplig lag och tvister
 
-Svensk lag gäller. Kontakta oss först om du är missnöjd: [E-POST FÖR SUPPORT].
+Svensk lag gäller. Kontakta oss först om du är missnöjd: enzo.lanoking07@gmail.com.
 
 Som konsument kan du också vända dig till Allmänna reklamationsnämnden (ARN), www.arn.se. Tvister som inte löses i samförstånd avgörs av allmän domstol i Sverige.
 
 ## 12. Kontakt
 
-[FÖRETAGSNAMN AB] · [ADRESS] · [E-POST FÖR SUPPORT]
+[FÖRETAGSNAMN AB] · [ADRESS] · enzo.lanoking07@gmail.com

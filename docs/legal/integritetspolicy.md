@@ -7,7 +7,7 @@ Den här policyn förklarar vilka personuppgifter vi behandlar när du använder
 ## 1. Vem är ansvarig?
 
 Personuppgiftsansvarig är [FÖRETAGSNAMN AB], org.nr [ORG.NR], [ADRESS] ("Cutline", "vi").
-Kontakt i integritetsfrågor: [E-POST FÖR INTEGRITET]
+Kontakt i integritetsfrågor: enzo.lanoking07@gmail.com
 
 Cutline är en marknadsplats. När du bokar en frisör får frisören de uppgifter som behövs för att ta emot dig (se avsnitt 5). Frisören driver ett eget företag och är själv ansvarig för hur hen använder uppgifterna i sin egen verksamhet.
 
@@ -115,8 +115,8 @@ Leverantörerna behandlar uppgifterna bara för vår räkning och enligt avtal m
 
 - **Supabase:** databas, inloggning och lagring av bilder. Servrar inom EU ([REGION, t.ex. Stockholm]).
 - **Expo (650 Industries):** skickar pushnotiser vidare till Apple och Google.
-- **[E-POSTLEVERANTÖR, t.ex. Resend]:** inloggningskoder, e-post om kontot och e-postnotiser om bokningar.
-- **[VÄRD FÖR ADMINPANELEN, t.ex. Vercel]:** vår interna adminpanel.
+- **Resend:** inloggningskoder, e-post om kontot och e-postnotiser om bokningar.
+- **Vercel:** webbplatsen och vår interna adminpanel.
 - **Stripe** (när kortbetalning är aktiverad) och **[BANKID-LEVERANTÖR, t.ex. Criipto]** (när BankID är aktiverat).
 
 **OpenStreetMap (Nominatim):** när en frisör sparar salongens adress, eller när du söker efter en stad, skickas adressen eller stadens namn till OpenStreetMaps sökning för att hitta platsen på kartan. Din egen position skickas aldrig dit.
@@ -139,7 +139,7 @@ Du har rätt att:
 - få ut uppgifter du gett oss i ett maskinläsbart format (dataportabilitet)
 - återkalla ett samtycke, till exempel till position eller pushnotiser, när som helst.
 
-Kontakta oss på [E-POST FÖR INTEGRITET]. Vi svarar inom en månad.
+Kontakta oss på enzo.lanoking07@gmail.com. Vi svarar inom en månad.
 
 Om du är missnöjd med hur vi hanterar dina uppgifter kan du klaga hos Integritetsskyddsmyndigheten (IMY), www.imy.se.
 
