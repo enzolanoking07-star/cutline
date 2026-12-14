@@ -73,3 +73,26 @@ test('qrDataUrl re-encodes SVG data URLs and rejects anything else', () => {
   assert.equal(qrDataUrl(`data:image/svg+xml;utf-8,${fromSupabase}`), `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   assert.equal(qrDataUrl(`data:image/svg+xml;utf-8,<?xml version="1.0"?><svg><script>x</script></svg>`), undefined);
 });
+
+test('billing: month, fee and grouping', async () => {
+  const { groupInvoices, monthLabel, parseFeeKr, parseMonth, shiftMonth } = await import('../lib/billing');
+  assert.equal(parseMonth('2026-12'), '2026-12-01');
+  assert.equal(parseMonth('2026-13', new Date('2026-03-15T12:00:00Z')), '2026-03-01');
+  assert.equal(parseMonth('<script>', new Date('2026-12-31T23:30:00Z')), '2027-01-01', 'Swedish time decides the month');
+  assert.equal(shiftMonth('2026-12-01', 1), '2027-01');
+  assert.equal(shiftMonth('2026-01-01', -1), '2025-12');
+  assert.equal(parseFeeKr('75'), 75);
+  assert.equal(parseFeeKr('-5'), 50);
+  assert.equal(parseFeeKr('99999'), 50);
+  assert.equal(parseFeeKr(undefined), 50);
+  assert.equal(monthLabel('2026-12-01'), 'December 2026');
+  const line = (barber: string, id: string) => ({
+    booking_id: id, starts_at: '2026-12-01T10:00:00Z', barber_id: barber, barber_name: barber.toUpperCase(),
+    barber_email: null, customer_name: 'Oskar H.', service_name: 'Klippning', price_minor: 35000,
+  });
+  const inv = groupInvoices([line('a', '1'), line('b', '2'), line('b', '3')], 50);
+  assert.equal(inv.length, 2);
+  assert.equal(inv[0].barberId, 'b');
+  assert.equal(inv[0].newCustomers, 2);
+  assert.equal(inv[0].feeMinor, 10000);
+});
