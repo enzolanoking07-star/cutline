@@ -5,6 +5,7 @@ import { findNextAvailable, getSlotsForDay, overlaps, BLOCKING_STATUSES, MIN_LEA
 import { canCancel } from '@/lib/bookingRules';
 import { distanceKm } from '@/lib/geo';
 import { bayesianRating, isNewBarber, relevanceScore } from '@/lib/ranking';
+import { levelFor, levelPoints, type LevelStats } from '@/lib/levels';
 import { PORTFOLIO_LIMIT, MEDIA_RULES } from '@/lib/mediaRules';
 import type { AppNotification, Barber, ChatMessage, ChatStatus, Conversation, Review, BarberListItem, Booking, GeoPoint, LocalImage, NotificationType } from '@/types/models';
 import { messagePreview, notificationCopy, shortName } from '@/lib/notifications';
@@ -64,11 +65,41 @@ function demoImageUrl(image: LocalImage, kind: keyof typeof MEDIA_RULES): string
   return `data:image/jpeg;base64,${image.base64}`;
 }
 
+/**
+ * Demo stand-in for the server's barber_level_stats: the seed's review count stands for past
+ * visits (the demo has no years of booking history), plus what happens during the session.
+ */
+export function mockLevelStats(b: Barber, allBookings: Booking[], allReviews: Review[]): LevelStats {
+  const mine = allBookings.filter((x) => x.barberId === b.id);
+  const done = mine.filter((x) => x.status === 'completed');
+  const visits = new Map<string, number>();
+  for (const x of done) visits.set(x.customerId, (visits.get(x.customerId) ?? 0) + 1);
+  const sessionReviews = allReviews.filter((r) => r.barberId === b.id && done.some((x) => x.id === r.bookingId));
+  const historic = Math.max(0, b.ratingCount - sessionReviews.length);
+  const fiveShare = Math.min(1, Math.max(0, b.ratingAverage - 4));
+  return {
+    completed: historic + done.length,
+    repeatCustomers: Math.floor(historic / 5) + [...visits.values()].filter((n) => n >= 2).length,
+    fiveStar: Math.round(historic * fiveShare) + sessionReviews.filter((r) => r.rating === 5).length,
+    fourStar: historic - Math.round(historic * fiveShare) + sessionReviews.filter((r) => r.rating === 4).length,
+    lowStar: sessionReviews.filter((r) => r.rating <= 2).length,
+    barberCancellations: mine.filter((x) => x.status === 'cancelled_by_barber').length,
+    upheldReports: 0,
+    ratingAverage: b.ratingAverage,
+    ratingCount: b.ratingCount,
+  };
+}
+
+function withLevel<T extends Barber>(b: T): T {
+  const s = mockLevelStats(b, bookings, reviews);
+  return { ...b, level: levelFor(levelPoints(s), s.ratingAverage, s.ratingCount) };
+}
+
 function toListItem(b: Barber, near: GeoPoint): BarberListItem {
   const active = b.services.filter((s) => s.isActive);
   const shortest = Math.min(...active.map((s) => s.durationMinutes));
   return {
-    ...b,
+    ...withLevel(b),
     distanceKm: distanceKm(near, b.location),
     fromPriceMinor: Math.min(...active.map((s) => s.priceMinor)),
     nextAvailable: findNextAvailable({ durationMinutes: shortest, workingHours: b.workingHours, bookings: byBarber(b.id) }),
@@ -232,7 +263,7 @@ export const mockDataSource: DataSource = {
     const b = barbers.find((x) => x.id === id);
     if (!b || (!isPublic(b) && myBarber()?.id !== id)) return undefined;
     if (isPublic(b)) b.profileViews += 1;
-    return clone(b);
+    return clone(withLevel(b));
   },
 
   async getReviews(barberId) {
@@ -631,6 +662,14 @@ export const mockDataSource: DataSource = {
       throw new DataSourceError('forbidden', 'Bokningen kan inte längre ändras.');
     }
     return updateBooking(bookingId, { status: outcome });
+  },
+
+  async getMyLevelStats() {
+    await delay(150);
+    const me = mockSession.requireUser();
+    const b = barbers.find((x) => x.profileId === me.id);
+    if (!b) throw new DataSourceError('not_found', 'Hittade ingen frisörprofil.');
+    return mockLevelStats(b, bookings, reviews);
   },
 
   async getNotifications() {

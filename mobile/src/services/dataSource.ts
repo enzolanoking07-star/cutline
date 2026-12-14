@@ -21,6 +21,7 @@ import type {
   TimeSlot,
   WorkingHours,
 } from '@/types/models';
+import type { LevelStats } from '@/lib/levels';
 
 /**
  * The single contract between UI and backend.
@@ -102,6 +103,9 @@ export interface DataSource {
   startIdentityVerification(): Promise<string>;
   /** Creates (or reuses) the Stripe PaymentIntent for the customer's confirmed booking. */
   createBookingPayment(bookingId: string): Promise<BookingPaymentIntent>;
+
+  /** Barber: the counts behind the signed-in barber's level (see lib/levels). */
+  getMyLevelStats(): Promise<LevelStats>;
 
   // Booking outcome (barber, after the appointment started)
   setBookingOutcome(bookingId: string, outcome: 'completed' | 'no_show'): Promise<Booking>;

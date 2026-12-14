@@ -519,6 +519,27 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       return mapBooking(unwrap<BookingRow>(await db.rpc('set_booking_outcome', { p_booking_id: bookingId, p_outcome: outcome })));
     },
 
+    async getMyLevelStats() {
+      type Row = {
+        completed: number; repeat_customers: number; five_star: number; four_star: number; low_star: number;
+        barber_cancellations: number; upheld_reports: number; rating_average: number | string; rating_count: number;
+      };
+      const rows = unwrap<Row[]>(await db.rpc('my_barber_level'));
+      const r = rows[0];
+      if (!r) throw new DataSourceError('not_found', 'Hittade ingen frisörprofil.');
+      return {
+        completed: r.completed,
+        repeatCustomers: r.repeat_customers,
+        fiveStar: r.five_star,
+        fourStar: r.four_star,
+        lowStar: r.low_star,
+        barberCancellations: r.barber_cancellations,
+        upheldReports: r.upheld_reports,
+        ratingAverage: Number(r.rating_average),
+        ratingCount: r.rating_count,
+      };
+    },
+
     async getNotifications() {
       await requireUser();
       const rows = unwrap<NotificationRow[]>(await db.from('notifications').select('*').order('created_at', { ascending: false }).limit(50));

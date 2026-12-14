@@ -28,7 +28,8 @@ export function relevanceScore(b: BarberListItem): number {
     : 24 * 14;
   const availability = 1 / (1 + hoursUntilFree / 24);
   const newBoost = b.isNew ? 0.05 : 0;
-  return rating * 0.45 + proximity * 0.3 + availability * 0.2 + newBoost;
+  const level = ((b.level ?? 1) - 1) / 4; // 0..1, see lib/levels
+  return rating * 0.4 + proximity * 0.27 + availability * 0.18 + level * 0.1 + newBoost;
 }
 
 export function isNewBarber(createdAt: string, now = new Date()): boolean {

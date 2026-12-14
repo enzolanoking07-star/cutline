@@ -20,6 +20,7 @@ import { useAppState } from '@/state/AppState';
 import { useSession } from '@/state/Session';
 import { useUserLocation } from '@/state/Location';
 import { colors, radius, screenPadding, spacing } from '@/theme';
+import { LevelPill } from '@/components/barber/LevelPill';
 
 const HERO = 300;
 
@@ -93,7 +94,10 @@ export default function BarberProfile() {
                   {barber.address}, {barber.area} · {formatDistance(distanceKm(point, barber.location))}
                 </AppText>
               </View>
-              <RatingBadge average={barber.ratingAverage} count={barber.ratingCount} />
+              <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
+                <RatingBadge average={barber.ratingAverage} count={barber.ratingCount} />
+                <LevelPill level={barber.level} />
+              </View>
             </View>
           </Animated.View>
 

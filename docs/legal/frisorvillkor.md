@@ -58,6 +58,18 @@ De här villkoren gäller dig som har en frisörprofil på Cutline. Användarvil
 - Du kan stänga en chatt när som helst, och öppna den igen senare.
 - Chattmeddelanden omfattas av samma regler som kunduppgifter i avsnitt 5 och uppförande i avsnitt 7.
 
+## 6b. Nivåer och placering i sökningen
+
+- Varje frisör har en nivå från 1 till 5. Nivån bygger bara på det som sker i Cutline:
+  - genomförda bokningar (+10 poäng) och stamkunder med minst två besök (+20)
+  - recensioner: 5 stjärnor +5, 4 stjärnor +2, 1–2 stjärnor −10
+  - bekräftade tider som du avbokar (−15) och anmälningar mot dig som vi godkänner (−50)
+- Nivåerna kräver 0, 100, 300, 700 och 1 500 poäng. Nivå 4 kräver också minst 5 recensioner med snitt 4,3 eller högre. Nivå 5 kräver minst 15 recensioner med snitt 4,6 eller högre.
+- Från nivå 4 visas märket "Populär" och på nivå 5 "Rekommenderad" på din profil.
+- Ordningen i sökningen ("Rekommenderat") vägs samman av betyg (40 %), avstånd till kunden (27 %), hur snart du har en ledig tid (18 %), nivå (10 %) och en tillfällig skjuts de första 45 dagarna (5 %). Kunden kan också sortera på avstånd, pris eller betyg.
+- Det går inte att betala för en högre nivå. Om vi inför betald synlighet märks den tydligt, till exempel som "Sponsrad".
+- Du ser din nivå, dina poäng och vad som krävs för nästa nivå på din översikt.
+
 ## 7. Uppförande
 
 Du får inte:

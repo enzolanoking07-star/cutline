@@ -44,6 +44,7 @@ export interface BarberRow {
   is_verified: boolean;
   identity_verified_at?: string | null;
   card_payments_enabled?: boolean;
+  level?: number;
   status?: Barber['status'];
   rating_average: number | string;
   rating_count: number;
@@ -160,6 +161,7 @@ export function mapBarber(r: BarberRow): Barber {
     isVerified: r.is_verified,
     identityVerified: !!r.identity_verified_at,
     cardPaymentsEnabled: !!r.card_payments_enabled,
+    level: r.level ?? 1,
     createdAt: r.created_at,
     services: [...(r.barber_services ?? [])].sort(bySort).map(mapService),
     portfolio: [...(r.barber_portfolio ?? [])].sort(bySort).map(mapPortfolio),

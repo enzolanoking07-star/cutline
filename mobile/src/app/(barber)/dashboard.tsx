@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { LevelCard } from '@/components/barber/LevelCard';
 import { BookingCard } from '@/components/booking/BookingCard';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { AppText, Avatar, Card, EmptyState, PressableScale, Screen, SectionHeader, StatCard } from '@/components/ui';
@@ -37,7 +38,7 @@ export default function BarberDashboard() {
     return { upcoming, requests, total, awaitingOutcome, earnings: monthlyEarnings(list) };
   }, [bookings]);
 
-  const monthName = new Date().toLocaleString('en', { month: 'long' });
+  const monthName = new Date().toLocaleString('sv-SE', { month: 'long' });
 
   return (
     <Screen refreshing={loading && !!bookings} onRefresh={reload}>
@@ -78,6 +79,12 @@ export default function BarberDashboard() {
             </PressableScale>
             <StatCard icon="eye-outline" label="Profilvisningar" value={String(barber?.profileViews ?? 0)} />
           </Animated.View>
+
+          {!pending && (
+            <Animated.View entering={FadeInDown.delay(50).duration(400)}>
+              <LevelCard refreshKey={dataVersion} />
+            </Animated.View>
+          )}
 
           <Animated.View entering={FadeInDown.delay(100).duration(400)}>
             <Card style={{ gap: spacing.md }}>

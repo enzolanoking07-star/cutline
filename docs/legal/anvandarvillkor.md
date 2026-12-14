@@ -13,6 +13,8 @@ Cutline är en marknadsplats där du hittar och bokar fristående frisörer.
 - Cutline förmedlar bokningen men är inte part i avtalet om klippningen.
 - Frisören ansvarar för tjänsten, priset och att den utförs fackmässigt.
 
+Frisörer visas i en ordning som vägs samman av betyg, avstånd, lediga tider och frisörens nivå. Nivån (1–5) bygger på genomförda bokningar, stamkunder, recensioner och avbokningar i Cutline och kan inte köpas.
+
 Det kostar ingenting att använda Cutline som kund.
 
 ## 2. Konto

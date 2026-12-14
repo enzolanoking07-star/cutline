@@ -5,7 +5,9 @@ import { StyleSheet, View } from 'react-native';
 import { AppText, PressableScale, RatingBadge, RemoteImage } from '@/components/ui';
 import { formatDistance, formatPrice, formatTime, relativeDay } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
+import { levelBadge } from '@/lib/levels';
 import type { BarberListItem } from '@/types/models';
+import { LevelPill } from './LevelPill';
 
 /** Large photo-led card used in horizontal carousels on Home. */
 export function BarberCard({ barber, width = 260 }: { barber: BarberListItem; width?: number }) {
@@ -13,6 +15,11 @@ export function BarberCard({ barber, width = 260 }: { barber: BarberListItem; wi
     <PressableScale onPress={() => router.push(`/barber/${barber.id}`)} style={[styles.card, { width }]} accessibilityLabel={`Open ${barber.displayName}`}>
       <RemoteImage uri={barber.coverUrl} style={styles.image} />
       <LinearGradient colors={['transparent', 'rgba(10,10,11,0.95)']} style={StyleSheet.absoluteFill} />
+      {!barber.isNew && levelBadge(barber.level) && (
+        <View style={styles.levelTag}>
+          <LevelPill level={barber.level} compact />
+        </View>
+      )}
       {barber.isNew && (
         <View style={styles.newTag}>
           <AppText variant="label" color="textInverse" style={{ fontSize: 10 }}>
@@ -48,5 +55,6 @@ const styles = StyleSheet.create({
   image: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   body: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg, gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  levelTag: { position: 'absolute', top: spacing.md, left: spacing.md },
   newTag: { position: 'absolute', top: spacing.md, left: spacing.md, backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 3 },
 });

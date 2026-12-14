@@ -5,6 +5,7 @@ import { AppText, PressableScale, RatingBadge, RemoteImage } from '@/components/
 import { formatDistance, formatPrice, formatTime, relativeDay } from '@/lib/format';
 import { colors, radius, spacing } from '@/theme';
 import type { BarberListItem } from '@/types/models';
+import { LevelPill } from './LevelPill';
 
 /** Compact list row used in Explore results and "recently viewed". */
 export function BarberRow({ barber }: { barber: BarberListItem }) {
@@ -18,6 +19,7 @@ export function BarberRow({ barber }: { barber: BarberListItem }) {
           </AppText>
           {barber.isVerified && <Ionicons name="checkmark-circle" size={15} color={colors.info} accessibilityLabel="Verifierad" />}
         </View>
+        <LevelPill level={barber.level} compact />
         <AppText variant="caption" color="textSecondary" numberOfLines={1}>
           {barber.specialties.slice(0, 2).join(' · ')}
         </AppText>

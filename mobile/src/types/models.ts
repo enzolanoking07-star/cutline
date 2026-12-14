@@ -95,6 +95,8 @@ export interface Barber {
   identityVerified?: boolean;
   /** Accepts card payments through Stripe Connect (set by the Stripe webhook). */
   cardPaymentsEnabled?: boolean;
+  /** Level 1–5 earned from activity in the app (set server-side, see lib/levels). */
+  level?: number;
   createdAt: ISODateString;
   services: BarberService[];
   portfolio: PortfolioItem[];
