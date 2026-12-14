@@ -8,7 +8,8 @@ import { ActivityIndicator, Platform, StyleSheet, Switch, TextInput, View } from
 import { ServiceRow } from '@/components/barber/ServiceRow';
 import { ShopLocation } from '@/components/barber/ShopLocation';
 import { AvatarEditor, CoverEditor, PortfolioEditor } from '@/components/media/PhotoEditors';
-import { AppText, Button, Card, IconButton, ListGroup, ListRow, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, IconButton, ListGroup, ListRow, PressableScale, Screen, Segmented, TextField } from '@/components/ui';
+import { ManageTab, profileStrength } from '@/lib/profileStrength';
 import { LegalRows } from '@/components/account/LegalRows';
 import { notify } from '@/lib/confirm';
 import { useAsync } from '@/lib/useAsync';
@@ -60,6 +61,15 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
     ),
   );
   const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState<ManageTab>('profile');
+  const strength = profileStrength({
+    ...barber,
+    bio: form.bio,
+    address: form.address,
+    specialties: form.specialties.split(',').map((x) => x.trim()).filter(Boolean),
+    services,
+    workingHours: WEEK.filter((d) => hours[d].open).map((d) => ({ weekday: d, start: hours[d].start, end: hours[d].end })),
+  });
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   async function save() {
@@ -71,7 +81,10 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
       if (err) hourErrors[`h${d}`] = err;
     });
     setErrors({ ...p.errors, ...hourErrors });
-    if (!p.valid || Object.keys(hourErrors).length) return notify('Kontrollera de markerade fälten');
+    if (!p.valid || Object.keys(hourErrors).length) {
+      setTab(!p.valid ? 'profile' : 'services');
+      return notify('Kontrollera de markerade fälten');
+    }
 
     setSaving(true);
     try {
@@ -103,9 +116,11 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
   return (
     <Screen
       footer={
-        <View style={styles.footer}>
-          <Button title="Spara ändringar" onPress={save} loading={saving} fullWidth />
-        </View>
+        tab === 'account' ? undefined : (
+          <View style={styles.footer}>
+            <Button title="Spara ändringar" onPress={save} loading={saving} fullWidth />
+          </View>
+        )
       }
     >
       <View style={styles.titleRow}>
@@ -113,117 +128,167 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
         <Button title="Förhandsvisa" variant="secondary" size="sm" icon="eye-outline" onPress={() => router.push(`/barber/${barber.id}`)} />
       </View>
 
-      <View style={styles.photo}>
-        <AvatarEditor uri={barber.avatarUrl || undefined} name={barber.displayName} onChange={(img) => api.setBarberImage(barber.id, 'avatar', img).then(onSaved)} />
+      {strength.missing.length > 0 && (
+        <Card style={{ gap: spacing.sm, marginTop: spacing.lg }}>
+          <View style={styles.strengthHead}>
+            <AppText style={{ fontWeight: '700' }}>Din profil är {strength.percent} % klar</AppText>
+            <Ionicons name="sparkles-outline" size={18} color={colors.accent} />
+          </View>
+          <View style={styles.strengthBar}>
+            <View style={[styles.strengthFill, { width: `${strength.percent}%` }]} />
+          </View>
+          <AppText variant="caption" color="textSecondary">
+            Kompletta profiler får fler bokningar. Det här saknas:
+          </AppText>
+          {strength.missing.map((m) => (
+            <PressableScale key={m.key} onPress={() => setTab(m.tab)} style={styles.missingRow} accessibilityLabel={m.label}>
+              <Ionicons name="ellipse-outline" size={16} color={colors.textMuted} />
+              <AppText variant="caption" style={{ flex: 1 }}>
+                {m.label}
+              </AppText>
+              <Ionicons name="chevron-forward" size={14} color={colors.textMuted} />
+            </PressableScale>
+          ))}
+        </Card>
+      )}
+
+      <View style={{ marginTop: spacing.lg }}>
+        <Segmented
+          options={[
+            { key: 'profile', label: 'Profil' },
+            { key: 'services', label: 'Tjänster och tider' },
+            { key: 'account', label: 'Konto' },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
       </View>
 
-      <Section title="Omslagsbild" subtitle="Visas överst på din profil och i sökresultaten. Liggande format (16:9).">
-        <CoverEditor uri={barber.coverUrl || undefined} onChange={(img) => api.setBarberImage(barber.id, 'cover', img).then(onSaved)} />
-      </Section>
+      {tab === 'profile' && (
+        <>
+          <View style={styles.photo}>
+            <AvatarEditor uri={barber.avatarUrl || undefined} name={barber.displayName} onChange={(img) => api.setBarberImage(barber.id, 'avatar', img).then(onSaved)} />
+          </View>
 
-      <Section title="Portfolio" subtitle="Visa upp ditt bästa arbete. Bilderna beskärs kvadratiskt och förminskas före uppladdning.">
-        <PortfolioEditor
-          items={barber.portfolio}
-          onAdd={(img) => api.addPortfolioPhoto(barber.id, img).then(onSaved)}
-          onRemove={(item) => api.removePortfolioPhoto(barber.id, item.id).then(onSaved)}
-        />
-      </Section>
+          <Section title="Omslagsbild" subtitle="Visas överst på din profil och i sökresultaten. Liggande format (16:9).">
+            <CoverEditor uri={barber.coverUrl || undefined} onChange={(img) => api.setBarberImage(barber.id, 'cover', img).then(onSaved)} />
+          </Section>
 
-      <Section title="Om dig">
-        <TextField label="Visningsnamn" value={form.displayName} onChangeText={set('displayName')} error={errors.displayName} maxLength={LIMITS.nameMax} />
-        <TextField label="Om mig" value={form.bio} onChangeText={set('bio')} multiline error={errors.bio} hint={`${form.bio.length}/${LIMITS.bioMax}`} maxLength={LIMITS.bioMax} />
-        <TextField label="Års erfarenhet" value={form.years} onChangeText={set('years')} keyboardType="number-pad" error={errors.years} maxLength={2} />
-        <TextField label="Specialiteter" value={form.specialties} onChangeText={set('specialties')} hint={`Separera med kommatecken, högst ${LIMITS.specialtiesMax}`} />
-      </Section>
+          <Section title="Portfolio" subtitle="Visa upp ditt bästa arbete. Bilderna beskärs kvadratiskt och förminskas före uppladdning.">
+            <PortfolioEditor
+              items={barber.portfolio}
+              onAdd={(img) => api.addPortfolioPhoto(barber.id, img).then(onSaved)}
+              onRemove={(item) => api.removePortfolioPhoto(barber.id, item.id).then(onSaved)}
+            />
+          </Section>
 
-      <Section title="Plats">
-        <TextField label="Gatuadress" value={form.address} onChangeText={set('address')} error={errors.address} maxLength={LIMITS.addressMax} />
-        <TextField label="Stad" value={form.city} onChangeText={set('city')} error={errors.city} maxLength={60} />
-        <TextField label="Område / stadsdel (valfritt)" value={form.area} onChangeText={set('area')} error={errors.area} maxLength={60} />
-        <ShopLocation location={barber.location} onChange={(p) => api.updateBarberProfile(barber.id, { location: p }).then(onSaved)} />
-      </Section>
+          <Section title="Om dig">
+            <TextField label="Visningsnamn" value={form.displayName} onChangeText={set('displayName')} error={errors.displayName} maxLength={LIMITS.nameMax} />
+            <TextField label="Om mig" value={form.bio} onChangeText={set('bio')} multiline error={errors.bio} hint={`${form.bio.length}/${LIMITS.bioMax}`} maxLength={LIMITS.bioMax} />
+            <TextField label="Års erfarenhet" value={form.years} onChangeText={set('years')} keyboardType="number-pad" error={errors.years} maxLength={2} />
+            <TextField label="Specialiteter" value={form.specialties} onChangeText={set('specialties')} hint={`Separera med kommatecken, högst ${LIMITS.specialtiesMax}`} />
+          </Section>
 
-      <Section title="Tjänster och priser">
-        {services.map((s) => (
-          <ServiceRow key={s.id} service={s} trailing="book" onPress={() => setEditing(s)} />
-        ))}
-        {editing ? (
-          <ServiceEditor
-            barberId={barber.id}
-            service={editing === 'new' ? undefined : editing}
-            onCancel={() => setEditing(null)}
-            onSaved={(s, removed) => {
-              setServices((list) => (removed ? list.filter((x) => x.id !== s.id) : list.some((x) => x.id === s.id) ? list.map((x) => (x.id === s.id ? s : x)) : [...list, s]));
-              setEditing(null);
-              onSaved();
-            }}
-          />
-        ) : (
-          <Button title="Lägg till tjänst" variant="secondary" icon="add" onPress={() => setEditing('new')} />
-        )}
-      </Section>
+          <Section title="Plats">
+            <TextField label="Gatuadress" value={form.address} onChangeText={set('address')} error={errors.address} maxLength={LIMITS.addressMax} />
+            <TextField label="Stad" value={form.city} onChangeText={set('city')} error={errors.city} maxLength={60} />
+            <TextField label="Område / stadsdel (valfritt)" value={form.area} onChangeText={set('area')} error={errors.area} maxLength={60} />
+            <ShopLocation location={barber.location} onChange={(p) => api.updateBarberProfile(barber.id, { location: p }).then(onSaved)} />
+          </Section>
 
-      <Section title="Arbetstider" subtitle="Kunder kan bara boka inom de här tiderna.">
-        <Card padded={false}>
-          {WEEK.map((d, i) => {
-            const r = hours[d];
-            const update = (patch: Partial<DayRow>) => setHours((h) => ({ ...h, [d]: { ...h[d], ...patch } }));
-            return (
-              <View key={d} style={[styles.dayRow, i < WEEK.length - 1 && styles.dayBorder]}>
-                <Switch
-                  value={r.open}
-                  onValueChange={(open) => update({ open })}
-                  trackColor={{ true: colors.text, false: colors.surfaceHigh }}
-                  thumbColor={r.open ? colors.background : colors.textMuted}
-                  {...(Platform.OS === 'web' ? ({ activeThumbColor: colors.background } as object) : null)}
-                  accessibilityLabel={`${DAY_NAME[d]} öppet`}
-                />
-                <AppText style={{ width: 92 }} color={r.open ? 'text' : 'textMuted'}>
-                  {DAY_NAME[d]}
-                </AppText>
-                {r.open ? (
-                  <View style={styles.times}>
-                    <TimeInput value={r.start} onChange={(start) => update({ start })} label={`${DAY_NAME[d]} öppnar`} />
-                    <AppText color="textMuted">–</AppText>
-                    <TimeInput value={r.end} onChange={(end) => update({ end })} label={`${DAY_NAME[d]} stänger`} />
+        </>
+      )}
+
+      {tab === 'services' && (
+        <>
+          <Section title="Tjänster och priser">
+            {services.map((s) => (
+              <ServiceRow key={s.id} service={s} trailing="book" onPress={() => setEditing(s)} />
+            ))}
+            {editing ? (
+              <ServiceEditor
+                barberId={barber.id}
+                service={editing === 'new' ? undefined : editing}
+                onCancel={() => setEditing(null)}
+                onSaved={(s, removed) => {
+                  setServices((list) => (removed ? list.filter((x) => x.id !== s.id) : list.some((x) => x.id === s.id) ? list.map((x) => (x.id === s.id ? s : x)) : [...list, s]));
+                  setEditing(null);
+                  onSaved();
+                }}
+              />
+            ) : (
+              <Button title="Lägg till tjänst" variant="secondary" icon="add" onPress={() => setEditing('new')} />
+            )}
+          </Section>
+
+          <Section title="Arbetstider" subtitle="Kunder kan bara boka inom de här tiderna.">
+            <Card padded={false}>
+              {WEEK.map((d, i) => {
+                const r = hours[d];
+                const update = (patch: Partial<DayRow>) => setHours((h) => ({ ...h, [d]: { ...h[d], ...patch } }));
+                return (
+                  <View key={d} style={[styles.dayRow, i < WEEK.length - 1 && styles.dayBorder]}>
+                    <Switch
+                      value={r.open}
+                      onValueChange={(open) => update({ open })}
+                      trackColor={{ true: colors.text, false: colors.surfaceHigh }}
+                      thumbColor={r.open ? colors.background : colors.textMuted}
+                      {...(Platform.OS === 'web' ? ({ activeThumbColor: colors.background } as object) : null)}
+                      accessibilityLabel={`${DAY_NAME[d]} öppet`}
+                    />
+                    <AppText style={{ width: 92 }} color={r.open ? 'text' : 'textMuted'}>
+                      {DAY_NAME[d]}
+                    </AppText>
+                    {r.open ? (
+                      <View style={styles.times}>
+                        <TimeInput value={r.start} onChange={(start) => update({ start })} label={`${DAY_NAME[d]} öppnar`} />
+                        <AppText color="textMuted">–</AppText>
+                        <TimeInput value={r.end} onChange={(end) => update({ end })} label={`${DAY_NAME[d]} stänger`} />
+                      </View>
+                    ) : (
+                      <AppText color="textMuted">Stängt</AppText>
+                    )}
+                    {errors[`h${d}`] && <Ionicons name="alert-circle" size={18} color={colors.danger} />}
                   </View>
-                ) : (
-                  <AppText color="textMuted">Stängt</AppText>
-                )}
-                {errors[`h${d}`] && <Ionicons name="alert-circle" size={18} color={colors.danger} />}
-              </View>
-            );
-          })}
-        </Card>
-      </Section>
+                );
+              })}
+            </Card>
+          </Section>
 
-      <Section title="Notiser">
-        <Card>
-          <PushToggle />
-          <EmailToggle />
-        </Card>
-        <ListGroup>
-          <ListRow icon="notifications-outline" label="Alla notiser" onPress={() => router.push('/notifications')} />
-          <ListRow icon="star-outline" label="Recensioner och svar" last onPress={() => router.push('/my-reviews')} />
-        </ListGroup>
-      </Section>
+        </>
+      )}
 
-      <Section title="Konto">
-        <ListGroup>
-          <PayoutsRow barberId={barber.id} />
-          <IdentityRow verified={!!barber.identityVerified} />
-          <LegalRows barber />
-          <ListRow
-            icon="log-out-outline"
-            label="Logga ut"
-            last
-            onPress={() => {
-              onSignOut();
-              router.replace('/');
-            }}
-          />
-        </ListGroup>
-      </Section>
+      {tab === 'account' && (
+        <>
+          <Section title="Notiser">
+            <Card>
+              <PushToggle />
+              <EmailToggle />
+            </Card>
+            <ListGroup>
+              <ListRow icon="notifications-outline" label="Alla notiser" onPress={() => router.push('/notifications')} />
+              <ListRow icon="star-outline" label="Recensioner och svar" last onPress={() => router.push('/my-reviews')} />
+            </ListGroup>
+          </Section>
+
+          <Section title="Konto">
+            <ListGroup>
+              <PayoutsRow barberId={barber.id} />
+              <IdentityRow verified={!!barber.identityVerified} />
+              <LegalRows barber />
+              <ListRow
+                icon="log-out-outline"
+                label="Logga ut"
+                last
+                onPress={() => {
+                  onSignOut();
+                  router.replace('/');
+                }}
+              />
+            </ListGroup>
+          </Section>
+        </>
+      )}
     </Screen>
   );
 }
@@ -314,6 +379,10 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: spacing.md },
   photo: { alignItems: 'center', gap: spacing.md, marginTop: spacing.xl },
+  strengthHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  strengthBar: { height: 8, borderRadius: radius.pill, backgroundColor: colors.surfaceHigh, overflow: 'hidden' },
+  strengthFill: { height: '100%', backgroundColor: colors.accent, borderRadius: radius.pill },
+  missingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6 },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, minHeight: 58 },
   dayBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   times: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1, justifyContent: 'flex-end' },

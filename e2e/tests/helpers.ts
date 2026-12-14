@@ -61,6 +61,8 @@ export async function signIn(page: Page, email: string) {
 
 export async function signOutFromProfile(page: Page, tab: 'Profil' | 'Min profil') {
   await tap(page, tab, { wait: 1000 });
+  // Barbers: sign-out lives on the Konto tab of "Min profil".
+  if (tab === 'Min profil') await tap(page, 'Konto', { wait: 600 });
   await tap(page, 'Logga ut', { wait: 1500 });
 }
 
