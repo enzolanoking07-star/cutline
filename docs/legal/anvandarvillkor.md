@@ -1,6 +1,6 @@
 # Användarvillkor för Cutline
 
-Gäller från: [DATUM]
+Gäller från: 14 december 2026
 
 De här villkoren gäller när du använder appen Cutline som kund. Villkoren är ett avtal mellan dig och Hasan Shwelat, Stockholm ("Cutline", "vi"). Genom att skapa ett konto godkänner du villkoren. Läs också vår [integritetspolicy](integritetspolicy.md).
 

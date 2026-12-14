@@ -1,6 +1,6 @@
 # Villkor för frisörer på Cutline
 
-Gäller från: [DATUM]
+Gäller från: 14 december 2026
 
 De här villkoren gäller dig som har en frisörprofil på Cutline. Användarvillkoren och integritetspolicyn gäller också. Om villkoren säger olika saker gäller de här villkoren för din frisörverksamhet. Avtalet ingås mellan dig och Hasan Shwelat, Stockholm ("Cutline", "vi").
 

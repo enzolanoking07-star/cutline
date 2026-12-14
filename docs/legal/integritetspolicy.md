@@ -1,6 +1,6 @@
 # Integritetspolicy för Cutline
 
-Gäller från: [DATUM]
+Gäller från: 14 december 2026
 
 Den här policyn förklarar vilka personuppgifter vi behandlar när du använder Cutline, varför vi gör det och vilka rättigheter du har. Vi försöker skriva enkelt. Hör av dig om något är oklart.
 
@@ -113,7 +113,7 @@ Gallringen sker automatiskt varje natt.
 **Våra leverantörer (personuppgiftsbiträden)**
 Leverantörerna behandlar uppgifterna bara för vår räkning och enligt avtal med oss:
 
-- **Supabase:** databas, inloggning och lagring av bilder. Servrar inom EU ([REGION, t.ex. Stockholm]).
+- **Supabase:** databas, inloggning och lagring av bilder. Servrar inom EU (Irland).
 - **Expo (650 Industries):** skickar pushnotiser vidare till Apple och Google.
 - **Resend:** inloggningskoder, e-post om kontot och e-postnotiser om bokningar.
 - **Vercel:** webbplatsen och vår interna adminpanel.

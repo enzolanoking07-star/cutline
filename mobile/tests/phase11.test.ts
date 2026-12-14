@@ -56,3 +56,11 @@ test('supabase: server "not configured" and non-https URLs are handled', async (
   const badUrl = createSupabaseDataSource(fakeDb(() => ({ data: { url: 'javascript:alert(1)' }, error: null })), opts);
   await assert.rejects(badUrl.startIdentityVerification(), isCode('unknown'));
 });
+
+test('legal links fall back to the pages on the site', async () => {
+  const { sitePage } = await import('../src/lib/features');
+  assert.equal(sitePage('https://cutline.nu', 'integritetspolicy'), 'https://cutline.nu/integritetspolicy');
+  assert.equal(sitePage('https://cutline.nu/', 'frisorvillkor'), 'https://cutline.nu/frisorvillkor');
+  assert.equal(sitePage('http://cutline.nu', 'anvandarvillkor'), '');
+  assert.equal(sitePage(undefined, 'anvandarvillkor'), '');
+});

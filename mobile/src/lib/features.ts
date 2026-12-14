@@ -37,9 +37,17 @@ export function httpsUrl(value: string | undefined): string {
   }
 }
 
-/** Public pages with the privacy policy and terms. Empty until set for the launch build. */
+/** The site's own copy of a legal page (the web build publishes docs/legal there), or '' without a site address. */
+export function sitePage(site: string | undefined, slug: string): string {
+  const base = httpsUrl(site);
+  return base ? `${new URL(base).origin}/${slug}` : '';
+}
+
+const site = process.env.EXPO_PUBLIC_SITE_URL;
+
+/** Public pages with the privacy policy and terms: an explicit address, else the page on the site. */
 export const legalUrls = {
-  privacy: httpsUrl(process.env.EXPO_PUBLIC_PRIVACY_URL),
-  terms: httpsUrl(process.env.EXPO_PUBLIC_TERMS_URL),
-  barberTerms: httpsUrl(process.env.EXPO_PUBLIC_BARBER_TERMS_URL),
+  privacy: httpsUrl(process.env.EXPO_PUBLIC_PRIVACY_URL) || sitePage(site, 'integritetspolicy'),
+  terms: httpsUrl(process.env.EXPO_PUBLIC_TERMS_URL) || sitePage(site, 'anvandarvillkor'),
+  barberTerms: httpsUrl(process.env.EXPO_PUBLIC_BARBER_TERMS_URL) || sitePage(site, 'frisorvillkor'),
 };
