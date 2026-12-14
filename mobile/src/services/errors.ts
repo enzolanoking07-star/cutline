@@ -43,6 +43,8 @@ const SERVER_ERRORS: Record<string, [DataSourceErrorCode, string]> = {
   chat_request_declined: ['forbidden', 'Frisören har tackat nej till att chatta. Du kan fortfarande boka en tid.'],
   too_many_chat_requests: ['forbidden', 'Du har skickat många chattförfrågningar idag. Försök igen imorgon.'],
   chat_closed: ['forbidden', 'Chatten är stängd.'],
+  has_upcoming_bookings: ['forbidden', 'Du har kommande bokningar. Avboka eller vänta tills de är klara först.'],
+  role_change_forbidden: ['forbidden', 'Kontotypen kan inte ändras för det här kontot.'],
   portfolio_full: ['invalid_input', 'Din portfolio är full (24 bilder). Ta bort en för att lägga till en ny.'],
 };
 

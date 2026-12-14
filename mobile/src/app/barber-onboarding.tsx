@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AuthForm, FormMessage, LoadingScreen } from '@/components/auth';
 import { homeForRole } from '@/components/navigation/roleHome';
+import { useSwitchRole } from '@/components/account/SwitchRoleRow';
 import { AppText, Button, Chip, TextField } from '@/components/ui';
 import { locateShop } from '@/lib/geocode';
 import { suggestCities, tidyCityName } from '@/lib/places';
@@ -23,6 +24,7 @@ export default function BarberOnboarding() {
   const [errors, setErrors] = useState<Partial<Record<'displayName' | 'city' | 'area' | 'address' | 'years' | 'bio', string>>>({});
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const switchToCustomer = useSwitchRole('customer');
 
   const suggestions = suggestCities(city, 5).filter((c) => c.name !== city.trim());
 
@@ -66,9 +68,14 @@ export default function BarberOnboarding() {
       title="Skapa din frisörprofil"
       subtitle="Berätta för kunderna vem du är och var de hittar dig. Vi granskar nya profiler innan de syns i sökningen."
       footer={
-        <Pressable onPress={() => session.signOut()} accessibilityRole="button">
-          <AppText color="textMuted">Logga ut</AppText>
-        </Pressable>
+        <View style={styles.footer}>
+          <Pressable onPress={switchToCustomer.run} accessibilityRole="button">
+            <AppText color="textMuted">{switchToCustomer.busy ? 'Byter…' : 'Jag vill hellre vara kund'}</AppText>
+          </Pressable>
+          <Pressable onPress={() => session.signOut()} accessibilityRole="button">
+            <AppText color="textMuted">Logga ut</AppText>
+          </Pressable>
+        </View>
       }
     >
       {error && <FormMessage>{error}</FormMessage>}
@@ -92,4 +99,7 @@ export default function BarberOnboarding() {
   );
 }
 
-const styles = StyleSheet.create({ chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm } });
+const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  footer: { alignItems: 'center', gap: spacing.md },
+});

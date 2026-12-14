@@ -287,6 +287,27 @@ export const mockDataSource: DataSource = {
     return { userId: p.id, role: p.role, fullName: p.fullName, barberId: b?.id, barberStatus: b ? (b.status ?? 'active') : undefined };
   },
 
+  async switchMyRole(role) {
+    await delay(200);
+    const me = mockSession.requireUser();
+    if (me.role === 'admin') throw new DataSourceError('forbidden', 'Kontotypen kan inte ändras för det här kontot.');
+    if (me.role === role) return;
+    const now = Date.now();
+    const b = myBarber();
+    const busy = bookings.some(
+      (x) =>
+        (me.role === 'customer' ? x.customerId === me.id : x.barberId === b?.id) &&
+        (x.status === 'pending' || x.status === 'confirmed') &&
+        new Date(x.endsAt).getTime() > now,
+    );
+    if (busy) throw new DataSourceError('forbidden', 'Du har kommande bokningar. Avboka eller vänta tills de är klara först.');
+    if (b) {
+      if (me.role === 'barber' && b.status !== 'suspended') Object.assign(b, { status: 'suspended', leftByOwner: true });
+      else if (me.role === 'customer' && (b as { leftByOwner?: boolean }).leftByOwner) Object.assign(b, { status: 'pending_review', leftByOwner: false });
+    }
+    me.role = role;
+  },
+
   async getMyProfile() {
     await delay(80);
     return clone(mockSession.requireUser());

@@ -11,6 +11,7 @@ import { AvatarEditor, CoverEditor, PortfolioEditor } from '@/components/media/P
 import { AppText, Button, Card, IconButton, ListGroup, ListRow, PressableScale, Screen, Segmented, TextField } from '@/components/ui';
 import { ManageTab, profileStrength } from '@/lib/profileStrength';
 import { LegalRows } from '@/components/account/LegalRows';
+import { SwitchRoleRow } from '@/components/account/SwitchRoleRow';
 import { notify } from '@/lib/confirm';
 import { useAsync } from '@/lib/useAsync';
 import { locateShop } from '@/lib/geocode';
@@ -276,6 +277,7 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
               <PayoutsRow barberId={barber.id} />
               <IdentityRow verified={!!barber.identityVerified} />
               <LegalRows barber />
+              <SwitchRoleRow to="customer" />
               <ListRow
                 icon="log-out-outline"
                 label="Logga ut"

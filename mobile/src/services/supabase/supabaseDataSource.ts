@@ -268,6 +268,11 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       };
     },
 
+    async switchMyRole(role) {
+      await requireUser();
+      unwrap(await db.rpc('switch_my_role', { p_role: role }));
+    },
+
     async getMyProfile() {
       const user = await requireUser();
       const row = unwrap<ProfileRow>(await db.from('profiles').select('*').eq('id', user.id).single());

@@ -42,6 +42,8 @@ export interface DataSource {
   // Signed-in user. Identity always comes from the server session, never from arguments.
   /** Role and barber profile of the signed-in user, or null when signed out. */
   getMyContext(): Promise<SessionContext | null>;
+  /** Switch the signed-in account between customer and barber (server-checked). */
+  switchMyRole(role: 'customer' | 'barber'): Promise<void>;
   getMyProfile(): Promise<Profile>;
   updateMyProfile(patch: Partial<Pick<Profile, 'fullName' | 'phone' | 'city' | 'emailNotifications'>>): Promise<Profile>;
   /** Barber onboarding: creates the user's barber profile in `pending_review`. */

@@ -11,6 +11,7 @@ import { isUpcoming } from '@/lib/bookingRules';
 import { confirm, notify } from '@/lib/confirm';
 import { supportEmail, supportMailto } from '@/lib/features';
 import { LegalRows } from '@/components/account/LegalRows';
+import { SwitchRoleRow } from '@/components/account/SwitchRoleRow';
 import { formatMonthYear } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
 import { validateFullName, validatePhone } from '@/lib/validation';
@@ -138,6 +139,7 @@ function CustomerProfile() {
         </Card>
 
         <ListGroup title="Konto">
+          <SwitchRoleRow to="barber" />
           <ListRow
             icon="log-out-outline"
             label="Logga ut"
