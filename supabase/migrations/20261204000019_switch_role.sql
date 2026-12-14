@@ -8,7 +8,7 @@
 --    admin suspended stays suspended.
 -- =============================================================================
 
-alter table public.barbers add column left_by_owner boolean not null default false;
+alter table public.barbers add column if not exists left_by_owner boolean not null default false;
 
 -- The role guard lets switch_my_role through via a transaction-local flag.
 create or replace function public.protect_profile_role() returns trigger
@@ -25,7 +25,7 @@ begin
 end;
 $$;
 
-create function public.switch_my_role(p_role public.user_role)
+create or replace function public.switch_my_role(p_role public.user_role)
 returns public.user_role
 language plpgsql volatile security definer set search_path = ''
 as $$
