@@ -2,7 +2,7 @@
 
 Gäller från: [DATUM]
 
-De här villkoren gäller när du använder appen Cutline som kund. Villkoren är ett avtal mellan dig och [FÖRETAGSNAMN AB], org.nr [ORG.NR], [ADRESS] ("Cutline", "vi"). Genom att skapa ett konto godkänner du villkoren. Läs också vår [integritetspolicy](integritetspolicy.md).
+De här villkoren gäller när du använder appen Cutline som kund. Villkoren är ett avtal mellan dig och Hasan Shwelat, Stockholm ("Cutline", "vi"). Genom att skapa ett konto godkänner du villkoren. Läs också vår [integritetspolicy](integritetspolicy.md).
 
 ## 1. Vad Cutline är
 
@@ -95,4 +95,4 @@ Som konsument kan du också vända dig till Allmänna reklamationsnämnden (ARN)
 
 ## 12. Kontakt
 
-[FÖRETAGSNAMN AB] · [ADRESS] · enzo.lanoking07@gmail.com
+Hasan Shwelat · Stockholm · enzo.lanoking07@gmail.com

@@ -2,7 +2,7 @@
 
 Gäller från: [DATUM]
 
-De här villkoren gäller dig som har en frisörprofil på Cutline. Användarvillkoren och integritetspolicyn gäller också. Om villkoren säger olika saker gäller de här villkoren för din frisörverksamhet. Avtalet ingås mellan dig och [FÖRETAGSNAMN AB], org.nr [ORG.NR] ("Cutline", "vi").
+De här villkoren gäller dig som har en frisörprofil på Cutline. Användarvillkoren och integritetspolicyn gäller också. Om villkoren säger olika saker gäller de här villkoren för din frisörverksamhet. Avtalet ingås mellan dig och Hasan Shwelat, Stockholm ("Cutline", "vi").
 
 ## 1. Vem som får vara frisör på Cutline
 
@@ -84,6 +84,6 @@ Du får inte:
 
 - Vi meddelar väsentliga ändringar av villkoren minst 30 dagar i förväg.
 - Svensk lag gäller.
-- Tvister avgörs av allmän domstol, med [ORT] tingsrätt som första instans.
+- Tvister avgörs av allmän domstol, med Stockholms tingsrätt som första instans.
 
 Kontakt: enzo.lanoking07@gmail.com

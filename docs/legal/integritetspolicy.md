@@ -6,7 +6,7 @@ Den här policyn förklarar vilka personuppgifter vi behandlar när du använder
 
 ## 1. Vem är ansvarig?
 
-Personuppgiftsansvarig är [FÖRETAGSNAMN AB], org.nr [ORG.NR], [ADRESS] ("Cutline", "vi").
+Personuppgiftsansvarig är Hasan Shwelat, Stockholm ("Cutline", "vi").
 Kontakt i integritetsfrågor: enzo.lanoking07@gmail.com
 
 Cutline är en marknadsplats. När du bokar en frisör får frisören de uppgifter som behövs för att ta emot dig (se avsnitt 5). Frisören driver ett eget företag och är själv ansvarig för hur hen använder uppgifterna i sin egen verksamhet.
@@ -117,7 +117,7 @@ Leverantörerna behandlar uppgifterna bara för vår räkning och enligt avtal m
 - **Expo (650 Industries):** skickar pushnotiser vidare till Apple och Google.
 - **Resend:** inloggningskoder, e-post om kontot och e-postnotiser om bokningar.
 - **Vercel:** webbplatsen och vår interna adminpanel.
-- **Stripe** (när kortbetalning är aktiverad) och **[BANKID-LEVERANTÖR, t.ex. Criipto]** (när BankID är aktiverat).
+- **Stripe** (när kortbetalning är aktiverad) och **Criipto** (när BankID är aktiverat).
 
 **OpenStreetMap (Nominatim):** när en frisör sparar salongens adress, eller när du söker efter en stad, skickas adressen eller stadens namn till OpenStreetMaps sökning för att hitta platsen på kartan. Din egen position skickas aldrig dit.
 
