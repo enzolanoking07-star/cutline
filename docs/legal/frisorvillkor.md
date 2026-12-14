@@ -31,11 +31,11 @@ De här villkoren gäller dig som har en frisörprofil på Cutline. Användarvil
 
 ## 4. Avgifter och betalning
 
-- Det kostar i dag ingenting att ha en profil och ta emot bokningar via Cutline. Kunderna betalar dig direkt vid besöket.
-- När vi inför kortbetalning i appen tar vi ut en provision på [15] % av priset för varje betald bokning.
-  - Betalningen sker via Stripe och betalas ut till ditt konto hos Stripe.
-  - Du behöver då godkänna Stripes villkor.
-  - Vi meddelar dig minst 30 dagar innan avgifter börjar gälla.
+- Under lanseringen är Cutline gratis för frisörer. Det kostar ingenting att ha en profil och ta emot bokningar, och kunderna betalar dig direkt vid besöket.
+- Senare kan vi införa en avgift. Den gäller då bara för **nya kunder**, alltså första genomförda besöket hos dig av en kund som hittat dig via Cutline. Kunder som kommer tillbaka kostar ingenting.
+  - Avgiften och hur den betalas (till exempel faktura eller kortbetalning via Stripe) meddelar vi innan den börjar gälla.
+  - Vi meddelar dig minst 30 dagar innan någon avgift börjar gälla. Om du inte vill fortsätta kan du avsluta ditt konto innan dess utan kostnad.
+- Om vi inför kortbetalning i appen sker betalningen via Stripe och betalas ut till ditt konto hos Stripe. Du behöver då godkänna Stripes villkor.
 
 ## 5. Kundernas uppgifter
 

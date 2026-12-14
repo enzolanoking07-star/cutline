@@ -14,8 +14,8 @@ The texts are written in Swedish from what the app and database actually do (che
 1. Replace every `[PLACEHOLDER]`: company name, org. number, address, contact emails, start date, Supabase
    region, email provider, admin hosting, BankID provider, court town.
 2. Decide the values in brackets, which are suggestions: minimum age (16), free cancellation window (24 h;
-   the app uses `FREE_CANCELLATION_HOURS`), review window (60 days; enforced in `submit_review`), commission
-   (15 %), and the retention periods.
+   the app uses `FREE_CANCELLATION_HOURS`), review window (60 days; enforced in `submit_review`)
+   and the retention periods. Fees: free at launch; a later fee applies only to a barber's new customers (see `admin_billing_lines`).
 3. Retention is enforced by `purge_expired_data()`, run nightly by pg_cron
    ([supabase/README.md](../../supabase/README.md#data-retention)). Its periods live in
    `retention_settings` and match section 4 of the privacy policy: change both together.
