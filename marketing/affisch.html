@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><title>Cutline affisch</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 210mm; height: 297mm; }
+body { background: #0d0d0f; color: #f3f0e8; font-family: Inter, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 18mm 18mm 14mm; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.page::before { content: ""; position: absolute; right: -40mm; top: -30mm; width: 150mm; height: 150mm; border-radius: 50%; background: radial-gradient(circle, rgba(232,213,176,.10), transparent 65%); }
+.brand { display: flex; align-items: center; gap: 4mm; }
+.brand img { width: 14mm; height: 14mm; border-radius: 3.5mm; }
+.brand span { font-size: 9mm; font-weight: 700; letter-spacing: -.02em; }
+h1 { margin-top: 14mm; font-family: "Inter Display", Inter, sans-serif; font-size: 21mm; line-height: .98; font-weight: 700; letter-spacing: -.035em; }
+h1 em { font-style: normal; color: #e8d5b0; }
+.lead { margin-top: 7mm; font-size: 6mm; line-height: 1.4; color: #b9b5ad; max-width: 150mm; }
+.points { margin-top: 10mm; margin-bottom: 12mm; display: grid; gap: 4.5mm; }
+.points div { display: flex; align-items: center; gap: 4mm; font-size: 5.4mm; font-weight: 500; }
+.points b { width: 7mm; height: 7mm; border-radius: 50%; background: #e8d5b0; color: #0d0d0f; display: grid; place-items: center; font-size: 4mm; flex: none; }
+.scan { margin-top: auto; display: flex; align-items: center; gap: 10mm; padding: 8mm; border-radius: 7mm; background: #18181b; border: .3mm solid #2a2a2e; }
+.scan img { width: 62mm; height: 62mm; border-radius: 4mm; background: #fff; display: block; }
+.scan h2 { font-size: 10mm; line-height: 1.05; letter-spacing: -.02em; font-weight: 700; }
+.scan p { margin-top: 3.5mm; font-size: 4.6mm; color: #b9b5ad; line-height: 1.4; }
+.scan .url { margin-top: 5mm; font-size: 4.2mm; color: #e8d5b0; font-weight: 600; word-break: break-all; }
+.foot { margin-top: 7mm; display: flex; justify-content: space-between; align-items: center; font-size: 4.4mm; color: #b9b5ad; }
+.foot strong { color: #f3f0e8; }
+</style></head>
+<body><div class="page">
+  <div class="brand"><img src="logo.png" alt=""><span>Cutline</span></div>
+  <h1>Hitta din<br>frisör. <em>Boka<br>på sekunder.</em></h1>
+  <p class="lead">Jämför frisörer nära dig, se priser och lediga tider direkt och boka utan att ringa.</p>
+  <div class="points">
+    <div><b>✓</b>Tydliga priser innan du bokar</div>
+    <div><b>✓</b>Lediga tider idag och i veckan</div>
+    <div><b>✓</b>Recensioner från riktiga besök</div>
+    <div><b>✓</b>Herr, dam och barn</div>
+  </div>
+  <div class="scan">
+    <img src="qr.png" alt="QR-kod till Cutline">
+    <div>
+      <h2>Skanna och<br>boka din tid</h2>
+      <p>Öppna kameran i mobilen och rikta den mot koden. Gratis för dig.</p>
+      <div class="url">cutline-4tli.vercel.app</div>
+    </div>
+  </div>
+  <div class="foot"><span><strong>Är du frisör?</strong> Gå med gratis under lanseringen.</span><span>Cutline</span></div>
+</div></body></html>
