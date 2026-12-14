@@ -1,6 +1,7 @@
 import { barbers as seedBarbers, initialBookings, reviews as seedReviews } from '@/data/mockData';
 import { DEFAULT_PLACE } from '@/lib/areas';
 import { searchMatches } from '@/lib/search';
+import { clienteleOf } from '@/lib/clientele';
 import { findNextAvailable, getSlotsForDay, overlaps, BLOCKING_STATUSES, MIN_LEAD_TIME_MINUTES } from '@/lib/availability';
 import { canCancel } from '@/lib/bookingRules';
 import { distanceKm } from '@/lib/geo';
@@ -237,6 +238,7 @@ export const mockDataSource: DataSource = {
     // Barbers without reviews are not excluded by a rating filter: we use the fair (Bayesian) score.
     if (f.minRating != null) list = list.filter((b) => bayesianRating(b.ratingAverage, b.ratingCount) >= f.minRating!);
     if (f.maxDistanceKm != null) list = list.filter((b) => b.distanceKm <= f.maxDistanceKm!);
+    if (f.clientele) list = list.filter((b) => clienteleOf(b).includes(f.clientele!));
     if (f.availableToday) list = list.filter((b) => b.nextAvailable && new Date(b.nextAvailable) <= endOfToday);
 
     const byId = (a: BarberListItem, b: BarberListItem) => a.id.localeCompare(b.id);

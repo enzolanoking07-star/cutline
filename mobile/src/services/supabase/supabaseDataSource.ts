@@ -216,6 +216,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
           p_sort: f.sort ?? 'recommended',
           p_limit: f.limit ?? 20,
           p_offset: f.offset ?? 0,
+          p_clientele: f.clientele ?? null,
         }),
       );
       if (ranked.length === 0) return { items: [], total: 0 };
@@ -349,6 +350,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       if (patch.address !== undefined) row.address = patch.address;
       if (patch.area !== undefined) row.area = patch.area;
       if (patch.specialties !== undefined) row.specialties = patch.specialties;
+      if (patch.clientele !== undefined) row.clientele = patch.clientele;
       if (patch.yearsExperience !== undefined) row.years_experience = patch.yearsExperience;
       if (patch.city !== undefined) row.city = patch.city;
       if (patch.location !== undefined) {

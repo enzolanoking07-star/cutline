@@ -72,6 +72,9 @@ export type ReportReason = 'spam' | 'offensive' | 'fake' | 'inappropriate_photo'
 
 export type BarberStatus = 'pending_review' | 'active' | 'suspended';
 
+/** Who a barber cuts. */
+export type Clientele = 'men' | 'women' | 'kids';
+
 export interface Barber {
   id: ID;
   profileId: ID;
@@ -83,6 +86,8 @@ export interface Barber {
   bio: string;
   yearsExperience: number;
   specialties: string[];
+  /** Who the barber cuts; absent means men. */
+  clientele?: Clientele[];
   address: string;
   area: string;
   city: string;
@@ -187,6 +192,7 @@ export interface BarberSearchFilters {
   minRating?: number;
   maxDistanceKm?: number;
   availableToday?: boolean;
+  clientele?: Clientele;
   sort?: SortOption;
   /** Where distances are measured from. Defaults to Stockholm Central. */
   near?: GeoPoint;

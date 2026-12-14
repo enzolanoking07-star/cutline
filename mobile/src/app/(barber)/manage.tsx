@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { EmailToggle } from '@/components/notifications/EmailToggle';
+import { CLIENTELE, clienteleOf, toggleClientele } from '@/lib/clientele';
 import { PushToggle } from '@/components/notifications/PushToggle';
 import { IdentityRow, PayoutsRow } from '@/components/account/AccountRows';
 import { router } from 'expo-router';
@@ -8,7 +9,7 @@ import { ActivityIndicator, Platform, StyleSheet, Switch, TextInput, View } from
 import { ServiceRow } from '@/components/barber/ServiceRow';
 import { ShopLocation } from '@/components/barber/ShopLocation';
 import { AvatarEditor, CoverEditor, PortfolioEditor } from '@/components/media/PhotoEditors';
-import { AppText, Button, Card, IconButton, ListGroup, ListRow, PressableScale, Screen, Segmented, TextField } from '@/components/ui';
+import { AppText, Button, Card, Chip, IconButton, ListGroup, ListRow, PressableScale, Screen, Segmented, TextField } from '@/components/ui';
 import { ManageTab, profileStrength } from '@/lib/profileStrength';
 import { LegalRows } from '@/components/account/LegalRows';
 import { SwitchRoleRow } from '@/components/account/SwitchRoleRow';
@@ -22,7 +23,7 @@ import { useBarberId } from '@/hooks/useBarberId';
 import { useAppState } from '@/state/AppState';
 import { useSession } from '@/state/Session';
 import { colors, radius, spacing, typography } from '@/theme';
-import type { Barber, BarberService, WorkingHours } from '@/types/models';
+import type { Barber, BarberService, Clientele, WorkingHours } from '@/types/models';
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const DAY_NAME = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'];
@@ -50,6 +51,7 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
     years: String(barber.yearsExperience),
     specialties: barber.specialties.join(', '),
   });
+  const [clientele, setClientele] = useState<Clientele[]>(clienteleOf(barber));
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [services, setServices] = useState<BarberService[]>(barber.services.filter((s) => s.isActive));
   const [editing, setEditing] = useState<BarberService | 'new' | null>(null);
@@ -103,6 +105,7 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
         ...(moved && { location: moved }),
         yearsExperience: Number(form.years),
         specialties,
+        clientele,
       });
       await api.setWorkingHours(barber.id, workingHours);
       onSaved();
@@ -188,6 +191,14 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
             <TextField label="Om mig" value={form.bio} onChangeText={set('bio')} multiline error={errors.bio} hint={`${form.bio.length}/${LIMITS.bioMax}`} maxLength={LIMITS.bioMax} />
             <TextField label="Års erfarenhet" value={form.years} onChangeText={set('years')} keyboardType="number-pad" error={errors.years} maxLength={2} />
             <TextField label="Specialiteter" value={form.specialties} onChangeText={set('specialties')} hint={`Separera med kommatecken, högst ${LIMITS.specialtiesMax}`} />
+          </Section>
+
+          <Section title="Vem klipper du?" subtitle="Kunderna kan filtrera på det här när de söker.">
+            <View style={styles.clientele}>
+              {CLIENTELE.map((c) => (
+                <Chip key={c.key} label={c.label} selected={clientele.includes(c.key)} onPress={() => setClientele((l) => toggleClientele(l, c.key))} />
+              ))}
+            </View>
           </Section>
 
           <Section title="Plats">
@@ -379,6 +390,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
 }
 
 const styles = StyleSheet.create({
+  clientele: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: spacing.md },
   photo: { alignItems: 'center', gap: spacing.md, marginTop: spacing.xl },
   strengthHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

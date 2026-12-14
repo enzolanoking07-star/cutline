@@ -59,7 +59,7 @@ export interface DataSource {
   respondToBooking(bookingId: string, accept: boolean): Promise<Booking>;
   updateBarberProfile(
     barberId: string,
-    patch: Partial<Pick<Barber, 'displayName' | 'bio' | 'address' | 'area' | 'city' | 'location' | 'specialties' | 'yearsExperience'>>,
+    patch: Partial<Pick<Barber, 'displayName' | 'bio' | 'address' | 'area' | 'city' | 'location' | 'specialties' | 'clientele' | 'yearsExperience'>>,
   ): Promise<Barber>;
   upsertService(barberId: string, service: Omit<BarberService, 'barberId'>): Promise<BarberService>;
   removeService(barberId: string, serviceId: string): Promise<void>;

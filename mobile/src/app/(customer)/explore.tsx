@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { CLIENTELE } from '@/lib/clientele';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -45,7 +46,7 @@ export default function Explore() {
   const search = useBarberSearch({ ...filters, query: q.trim() || undefined, near: point }, dataVersion);
   const { items, total, loading, loadingMore, error, reload } = search;
   const set = (patch: Partial<BarberSearchFilters>) => setFilters((f) => ({ ...f, ...patch }));
-  const activeCount = [filters.maxPriceMinor, filters.minRating, filters.maxDistanceKm, filters.availableToday].filter(Boolean).length;
+  const activeCount = [filters.maxPriceMinor, filters.minRating, filters.maxDistanceKm, filters.availableToday, filters.clientele].filter(Boolean).length;
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -56,6 +57,9 @@ export default function Explore() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll} contentContainerStyle={styles.chips}>
+        {CLIENTELE.map((c) => (
+          <Chip key={c.key} label={c.label} selected={filters.clientele === c.key} onPress={() => set({ clientele: filters.clientele === c.key ? undefined : c.key })} />
+        ))}
         <Chip
           icon="cash-outline"
           label={filters.maxPriceMinor ? `≤ ${formatPrice(filters.maxPriceMinor)}` : 'Alla priser'}

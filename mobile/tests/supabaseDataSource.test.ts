@@ -82,7 +82,7 @@ test('searchBarbers sends filters to the RPC and keeps the server ranking order'
     from: { barbers: { data: [barberRow('b1'), barberRow('b2')], error: null } },
   });
   const ds = createSupabaseDataSource(client, { getUserLocation: () => here });
-  const { items: list, total } = await ds.searchBarbers({ query: '  fade ', maxPriceMinor: 20000, availableToday: true, sort: 'distance' });
+  const { items: list, total } = await ds.searchBarbers({ query: '  fade ', maxPriceMinor: 20000, availableToday: true, clientele: 'women', sort: 'distance' });
   assert.equal(total, 2);
 
   assert.deepEqual(list.map((b) => b.id), ['b2', 'b1']);
@@ -94,7 +94,7 @@ test('searchBarbers sends filters to the RPC and keeps the server ranking order'
   const rpc = calls.find((c) => c.name === 'search_barbers')!;
   assert.deepEqual(rpc.args, {
     p_lat: 59.33, p_lng: 18.06, p_query: 'fade', p_max_price_minor: 20000, p_min_rating: null,
-    p_max_distance_km: null, p_available_today: true, p_sort: 'distance', p_limit: 20, p_offset: 0,
+    p_max_distance_km: null, p_available_today: true, p_sort: 'distance', p_limit: 20, p_offset: 0, p_clientele: 'women',
   });
   assert.ok(calls.find((c) => c.name === 'barbers')!.chain.some((c) => c.startsWith('in(')));
 });

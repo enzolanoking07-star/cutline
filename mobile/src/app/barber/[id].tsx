@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { clienteleOf, clienteleText } from '@/lib/clientele';
 import { router, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { useEffect } from 'react';
@@ -129,6 +130,10 @@ export default function BarberProfile() {
           )}
 
           <Section title="Om">
+            <View style={styles.clientele}>
+              <Ionicons name="people-outline" size={16} color={colors.textSecondary} />
+              <AppText variant="label">{clienteleText(clienteleOf(barber))}</AppText>
+            </View>
             <AppText color="textSecondary">{barber.bio}</AppText>
             <View style={styles.chips}>
               {barber.specialties.map((s) => (
@@ -257,6 +262,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 const styles = StyleSheet.create({
+  clientele: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   root: { flex: 1, backgroundColor: colors.background },
   body: { paddingHorizontal: screenPadding, marginTop: -56 },
   identity: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg },
