@@ -25,6 +25,7 @@ import type {
   ServiceLocation,
   SessionContext,
   TimeSlot,
+  UserRole,
   WorkingHours,
 } from '@/types/models';
 import type { LevelStats } from '@/lib/levels';
@@ -141,8 +142,9 @@ export interface DataSource {
   setBookingOutcome(bookingId: string, outcome: 'completed' | 'no_show'): Promise<Booking>;
 
   // Notifications (created server-side by triggers; the app only reads and marks read)
-  getNotifications(): Promise<AppNotification[]>;
-  getUnreadCount(): Promise<number>;
+  /** With a role, only that role's kinds of notifications (see notificationTypesFor). */
+  getNotifications(role?: UserRole): Promise<AppNotification[]>;
+  getUnreadCount(role?: UserRole): Promise<number>;
   /** Marks the given notifications, or all, as read. */
   markNotificationsRead(ids?: string[]): Promise<void>;
   registerPushToken(token: string, platform: 'ios' | 'android' | 'web'): Promise<void>;

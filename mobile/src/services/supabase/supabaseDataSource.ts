@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decodeBase64 } from '@/lib/base64';
 import { bucketForBarberImage, MediaKind, MEDIA_RULES, ownStoragePath, storagePath } from '@/lib/mediaRules';
+import { notificationTypesFor } from '@/lib/notifications';
 import type { AppNotification, BarberListItem, ChatMessage, Conversation, GeoPoint, LocalImage, ServiceLocation, SessionContext } from '@/types/models';
 import type { DataSource } from '../dataSource';
 import { DataSourceError } from '../dataSource';
@@ -636,16 +637,18 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       };
     },
 
-    async getNotifications() {
+    async getNotifications(role) {
       await requireUser();
-      const rows = unwrap<NotificationRow[]>(await db.from('notifications').select('*').order('created_at', { ascending: false }).limit(50));
+      const rows = unwrap<NotificationRow[]>(
+        await db.from('notifications').select('*').in('type', notificationTypesFor(role)).order('created_at', { ascending: false }).limit(50),
+      );
       return rows.map(mapNotification);
     },
 
-    async getUnreadCount() {
+    async getUnreadCount(role) {
       const { data } = await db.auth.getSession();
       if (!data.session) return 0;
-      const res = await db.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+      const res = await db.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null).in('type', notificationTypesFor(role));
       if (res.error) throw toDataSourceError(res.error);
       return res.count ?? 0;
     },

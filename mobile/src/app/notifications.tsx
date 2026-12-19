@@ -27,7 +27,7 @@ function NotificationList() {
   const { dataVersion } = useAppState();
   const { refreshUnread } = useNotifications();
   const [version, setVersion] = useState(0);
-  const { data, loading, error, reload } = useAsync(() => api.getNotifications(), [dataVersion, version]);
+  const { data, loading, error, reload } = useAsync(() => api.getNotifications(role ?? undefined), [dataVersion, version, role]);
   const [readLocally, setReadLocally] = useState<Set<string>>(new Set());
   const isUnread = (n: AppNotification) => !n.readAt && !readLocally.has(n.id);
   const unread = (data ?? []).filter(isUnread);

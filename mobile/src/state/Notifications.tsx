@@ -34,13 +34,13 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (!signedIn || !user) return;
     let active = true;
     api
-      .getUnreadCount()
+      .getUnreadCount(role ?? undefined)
       .then((n) => active && setCounts({ user: user.id, n }))
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [signedIn, user, dataVersion, tick]);
+  }, [signedIn, user, role, dataVersion, tick]);
 
   // Poll while foregrounded; refresh when returning to the app.
   useEffect(() => {

@@ -77,3 +77,13 @@ test('booking lifecycle creates notifications for the other party', async () => 
   await mockAuth.signOut();
   assert.equal(await api.getUnreadCount(), 0, 'signed out has no unread');
 });
+
+test('a customer does not see notifications from an earlier barber profile', async () => {
+  const { notificationTypesFor } = await import('../src/lib/notifications');
+  const customer = notificationTypesFor('customer');
+  assert.ok(!customer.includes('barber_suspended'));
+  assert.ok(!customer.includes('booking_requested'));
+  assert.ok(customer.includes('cut_offer') && customer.includes('chat_message'));
+  const barber = notificationTypesFor('barber');
+  assert.ok(barber.includes('barber_suspended') && !barber.includes('booking_confirmed'));
+});

@@ -54,6 +54,25 @@ export function notificationCopy(
   }
 }
 
+const BARBER_ONLY: NotificationType[] = [
+  'booking_requested', 'review_received', 'barber_approved', 'barber_suspended', 'chat_request', 'cut_offer_accepted',
+];
+const CUSTOMER_ONLY: NotificationType[] = [
+  'booking_confirmed', 'booking_declined', 'booking_expired', 'booking_reminder',
+  'review_request', 'review_reply', 'chat_accepted', 'chat_declined', 'cut_offer',
+];
+const ALL_TYPES: NotificationType[] = [...BARBER_ONLY, ...CUSTOMER_ONLY, 'booking_cancelled', 'chat_message'];
+
+/**
+ * Notification types that belong to a role. An account that switched from barber to
+ * customer (or back) keeps its old notifications; they are hidden, not deleted.
+ */
+export function notificationTypesFor(role: UserRole | undefined): NotificationType[] {
+  if (role === 'customer') return ALL_TYPES.filter((t) => !BARBER_ONLY.includes(t));
+  if (role === 'barber') return ALL_TYPES.filter((t) => !CUSTOMER_ONLY.includes(t));
+  return ALL_TYPES;
+}
+
 /** One line, at most 120 characters (matches public._message_preview). */
 export function messagePreview(body: string): string {
   const t = body.replace(/\s+/g, ' ').trim();

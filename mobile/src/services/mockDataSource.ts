@@ -11,7 +11,7 @@ import { levelFor, levelPoints, type LevelStats } from '@/lib/levels';
 import { PORTFOLIO_LIMIT, MEDIA_RULES } from '@/lib/mediaRules';
 import type { AppNotification, Barber, ChatMessage, ChatStatus, Conversation, CutOffer, CutRequest, Review, BarberListItem, Booking, GeoPoint, LocalImage, NotificationType, OpenCutRequest } from '@/types/models';
 import { cutRequestError, isRequestOpen, todayKey } from '@/lib/cutRequests';
-import { messagePreview, notificationCopy, shortName } from '@/lib/notifications';
+import { messagePreview, notificationCopy, notificationTypesFor, shortName } from '@/lib/notifications';
 import { CHAT_MESSAGE_MAX, CHAT_REQUEST_MAX } from '@/lib/chat';
 import { DataSource, DataSourceError } from './dataSource';
 import { mockProfiles, mockSession } from './mock/session';
@@ -935,15 +935,17 @@ export const mockDataSource: DataSource = {
     return mockLevelStats(b, bookings, reviews);
   },
 
-  async getNotifications() {
+  async getNotifications(role) {
     await delay(150);
     const me = mockSession.requireUser();
-    return clone(notifications.filter((n) => n.userId === me.id).slice(0, 50)).map(({ userId: _u, ...n }) => n);
+    const types = notificationTypesFor(role);
+    return clone(notifications.filter((n) => n.userId === me.id && types.includes(n.type)).slice(0, 50)).map(({ userId: _u, ...n }) => n);
   },
 
-  async getUnreadCount() {
+  async getUnreadCount(role) {
     const me = mockSession.userId;
-    return me ? notifications.filter((n) => n.userId === me && !n.readAt).length : 0;
+    const types = notificationTypesFor(role);
+    return me ? notifications.filter((n) => n.userId === me && !n.readAt && types.includes(n.type)).length : 0;
   },
 
   async markNotificationsRead(ids) {
