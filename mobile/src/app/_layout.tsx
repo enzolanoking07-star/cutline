@@ -71,6 +71,12 @@ export default function RootLayout() {
             <Stack.Screen name="book/[barberId]" options={{ headerShown: true, title: 'Boka tid', headerBackTitle: 'Tillbaka' }} />
             <Stack.Screen name="requests/index" options={{ headerShown: true, title: 'Mina förfrågningar', headerBackTitle: 'Tillbaka' }} />
             <Stack.Screen name="requests/new" options={{ headerShown: true, title: 'Ny förfrågan', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="settings/photos" options={{ headerShown: true, title: 'Bilder', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="settings/about" options={{ headerShown: true, title: 'Om dig', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="settings/services" options={{ headerShown: true, title: 'Tjänster och priser', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="settings/hours" options={{ headerShown: true, title: 'Arbetstider', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="settings/place" options={{ headerShown: true, title: 'Var och vem du klipper', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="settings/alerts" options={{ headerShown: true, title: 'Notiser och recensioner', headerBackTitle: 'Tillbaka' }} />
             <Stack.Screen name="cut-request/[id]" options={{ headerShown: true, title: 'Svara på förfrågan', headerBackTitle: 'Tillbaka' }} />
           </Stack>
           </WebFrame>

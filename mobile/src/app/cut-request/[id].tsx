@@ -106,7 +106,7 @@ function AnswerForm({ request, barber, onDone }: { request: OpenCutRequest; barb
           )}
           <Button
             title={placeOk ? `Skicka svar · ${formatPrice(parseKr(price) ?? 0)}` : `Lägg till "${locationLabel(request.locationType)}" först`}
-            onPress={placeOk ? send : () => router.push('/manage')}
+            onPress={placeOk ? send : () => router.push('/settings/place')}
             loading={sending}
             fullWidth
             size="lg"
@@ -121,7 +121,7 @@ function AnswerForm({ request, barber, onDone }: { request: OpenCutRequest; barb
             <AppText color="textSecondary">
               Du har inte valt den platsen under “Var klipper du?”. Lägg till den under Min profil och tryck Spara, så kan du svara.
             </AppText>
-            <Button title="Ändra var jag klipper" variant="secondary" size="sm" onPress={() => router.push('/manage')} />
+            <Button title="Ändra var jag klipper" variant="secondary" size="sm" onPress={() => router.push('/settings/place')} />
           </Card>
         )}
         <CutRequestCard {...request}>

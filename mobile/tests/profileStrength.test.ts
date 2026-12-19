@@ -8,7 +8,8 @@ test('profile strength lists what is missing, most important first', () => {
   const s = profileStrength(empty);
   assert.equal(s.percent, 0);
   assert.equal(s.missing[0].key, 'services');
-  assert.equal(s.missing[0].tab, 'services');
+  assert.equal(s.missing[0].route, '/settings/services');
+  assert.equal(s.missing.find((m) => m.key === 'address')?.route, '/settings/place');
 
   const full = profileStrength({
     avatarUrl: 'a', coverUrl: 'c',

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { signIn, start, tap, trackErrors, visible } from './helpers';
+import { fill, signIn, start, tap, trackErrors, visible } from './helpers';
 
-test('profile shows opening hours and free times; barber edits in tabs', async ({ page }) => {
+test('profile shows opening hours and free times; barber edits from a menu', async ({ page }) => {
   const t = trackErrors(page);
   await start(page);
 
@@ -15,15 +15,26 @@ test('profile shows opening hours and free times; barber edits in tabs', async (
   await visible(page, /Ledig idag|Nästa lediga tid/);
   await tap(page, 'Tillbaka', { label: true, wait: 1000 }).catch(() => page.goBack());
 
-  // Barber: tabs split the long form.
+  // Barber: "Min profil" is a menu; each row opens its own page with its own save.
   await signIn(page, 'adam@example.com');
   await tap(page, 'Min profil', { wait: 1500 });
-  await visible(page, 'Om dig');
-  await tap(page, 'Tjänster och tider', { wait: 600 });
-  await visible(page, 'Arbetstider');
-  await expect(page.getByText('Om dig', { exact: true }).filter({ visible: true })).toHaveCount(0);
-  await tap(page, 'Konto', { wait: 600 });
+  await visible(page, 'Din profil');
+  await visible(page, 'Ditt jobb');
   await visible(page, 'Logga ut');
-  await expect(page.getByText('Spara ändringar').filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByText('Spara', { exact: true }).filter({ visible: true })).toHaveCount(0);
+
+  await tap(page, 'Om dig', { wait: 1200 });
+  await fill(page, 'Visningsnamn', 'Adam L');
+  await tap(page, 'Spara', { wait: 800 });
+  await tap(page, 'OK', { wait: 800 });
+  await visible(page, 'Ditt jobb');
+  await visible(page, 'Adam L');
+
+  await tap(page, 'Arbetstider', { wait: 1200 });
+  await visible(page, 'Måndag');
+  await tap(page, 'Tillbaka', { label: true, wait: 800 }).catch(() => page.goBack());
+  await tap(page, 'Var och vem du klipper', { wait: 1200 });
+  await visible(page, 'Var klipper du?');
+  await visible(page, 'Gatuadress');
   t.expectNoErrors();
 });
