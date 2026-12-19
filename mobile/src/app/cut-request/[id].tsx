@@ -2,11 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { CutRequestCard } from '@/components/requests/CutRequestCard';
-import { AppText, Button, Chip, EmptyState, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, Chip, EmptyState, Screen, TextField } from '@/components/ui';
 import { confirm, notify } from '@/lib/confirm';
 import { dayLabel, parseKr, startsAtOn } from '@/lib/cutRequests';
 import { formatPrice } from '@/lib/format';
-import { serviceLocationsOf } from '@/lib/serviceLocations';
+import { locationLabel, serviceLocationsOf } from '@/lib/serviceLocations';
 import { useAsync } from '@/lib/useAsync';
 import { api, DataSourceError } from '@/services';
 import { useAppState } from '@/state/AppState';
@@ -105,10 +105,9 @@ function AnswerForm({ request, barber, onDone }: { request: OpenCutRequest; barb
             </AppText>
           )}
           <Button
-            title={placeOk ? `Skicka svar · ${formatPrice(parseKr(price) ?? 0)}` : 'Du klipper inte på den platsen'}
-            onPress={send}
+            title={placeOk ? `Skicka svar · ${formatPrice(parseKr(price) ?? 0)}` : `Lägg till "${locationLabel(request.locationType)}" först`}
+            onPress={placeOk ? send : () => router.push('/manage')}
             loading={sending}
-            disabled={!placeOk}
             fullWidth
             size="lg"
           />
@@ -116,6 +115,15 @@ function AnswerForm({ request, barber, onDone }: { request: OpenCutRequest; barb
       }
     >
       <View style={{ gap: spacing.xl, paddingTop: spacing.lg }}>
+        {!placeOk && (
+          <Card style={{ gap: spacing.sm, borderColor: colors.warning }}>
+            <AppText variant="bodyStrong">Kunden vill: {locationLabel(request.locationType)}</AppText>
+            <AppText color="textSecondary">
+              Du har inte valt den platsen under “Var klipper du?”. Lägg till den under Min profil och tryck Spara, så kan du svara.
+            </AppText>
+            <Button title="Ändra var jag klipper" variant="secondary" size="sm" onPress={() => router.push('/manage')} />
+          </Card>
+        )}
         <CutRequestCard {...request}>
           <AppText variant="caption" color="textMuted">
             Från {request.customerName}. Exakt adress får du bara om kunden väljer dig.
