@@ -9,7 +9,9 @@ import type {
   BarberImageKind,
   Booking,
   BookingPaymentIntent,
+  BookingPlace,
   ChatMessage,
+  GeoPoint,
   Conversation,
   LocalImage,
   NewBarberProfile,
@@ -17,6 +19,7 @@ import type {
   Profile,
   Review,
   SearchResult,
+  ServiceLocation,
   SessionContext,
   TimeSlot,
   WorkingHours,
@@ -51,7 +54,17 @@ export interface DataSource {
 
   // Customer
   getMyBookings(): Promise<Booking[]>;
-  createBooking(input: { barberId: string; serviceId: string; startsAt: string; note?: string }): Promise<Booking>;
+  createBooking(input: {
+    barberId: string;
+    serviceId: string;
+    startsAt: string;
+    note?: string;
+    locationType?: ServiceLocation;
+    /** Required for a home visit. Kept private; only the two parties see it. */
+    customerAddress?: string;
+  }): Promise<Booking>;
+  /** The exact place of a booking, for its customer or barber. */
+  getBookingPlace(bookingId: string): Promise<BookingPlace>;
   cancelBooking(bookingId: string, by: 'customer' | 'barber'): Promise<Booking>;
 
   // Barber
@@ -59,8 +72,10 @@ export interface DataSource {
   respondToBooking(bookingId: string, accept: boolean): Promise<Booking>;
   updateBarberProfile(
     barberId: string,
-    patch: Partial<Pick<Barber, 'displayName' | 'bio' | 'address' | 'area' | 'city' | 'location' | 'specialties' | 'clientele' | 'yearsExperience'>>,
+    patch: Partial<Pick<Barber, 'displayName' | 'bio' | 'address' | 'area' | 'city' | 'location' | 'specialties' | 'clientele' | 'serviceLocations' | 'yearsExperience'>>,
   ): Promise<Barber>;
+  /** The barber's own exact address and position (private; not on the public row). */
+  getMyBarberLocation(): Promise<{ address: string; location: GeoPoint } | null>;
   upsertService(barberId: string, service: Omit<BarberService, 'barberId'>): Promise<BarberService>;
   removeService(barberId: string, serviceId: string): Promise<void>;
   setWorkingHours(barberId: string, hours: WorkingHours[]): Promise<void>;

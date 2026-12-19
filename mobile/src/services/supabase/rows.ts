@@ -1,5 +1,5 @@
 import { resolveMediaUrl } from '@/lib/mediaRules';
-import type { Barber, BarberService, Clientele, Booking, PaymentStatus, PortfolioItem, Profile, Review, WorkingHours } from '@/types/models';
+import type { Barber, BarberService, Clientele, Booking, ServiceLocation, PaymentStatus, PortfolioItem, Profile, Review, WorkingHours } from '@/types/models';
 
 /**
  * Row shapes returned by PostgREST (snake_case) and mappers to app models.
@@ -35,6 +35,7 @@ export interface BarberRow {
   years_experience: number;
   specialties: string[];
   clientele?: string[] | null;
+  service_locations?: string[] | null;
   address: string;
   area: string;
   city: string;
@@ -66,6 +67,7 @@ export interface BookingRow {
   starts_at: string;
   ends_at: string;
   status: Booking['status'];
+  location_type?: string | null;
   note: string | null;
   created_at: string;
   customer?: { full_name: string } | null;
@@ -153,6 +155,7 @@ export function mapBarber(r: BarberRow): Barber {
     yearsExperience: r.years_experience,
     specialties: r.specialties ?? [],
     clientele: (r.clientele ?? ['men']) as Clientele[],
+    serviceLocations: (r.service_locations ?? ['salon']) as ServiceLocation[],
     address: r.address,
     area: r.area,
     city: r.city,
@@ -183,6 +186,7 @@ export const mapBooking = (r: BookingRow): Booking => ({
   startsAt: r.starts_at,
   endsAt: r.ends_at,
   status: r.status,
+  locationType: (r.location_type ?? 'salon') as ServiceLocation,
   note: r.note ?? undefined,
   createdAt: r.created_at,
   barberName: r.barber?.display_name,

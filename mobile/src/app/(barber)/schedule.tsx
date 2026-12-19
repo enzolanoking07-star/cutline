@@ -53,7 +53,7 @@ export default function BarberSchedule() {
             title={tab === 'requests' ? 'Inga obesvarade förfrågningar' : tab === 'upcoming' ? 'Inga kommande tider' : 'Inga tidigare bokningar'}
           />
         ) : (
-          list.map((b) => <BookingCard key={b.id} booking={b} counterpartName={b.customerName} actions={actionsFor(b)} />)
+          list.map((b) => <BookingCard key={b.id} booking={b} counterpartName={b.customerName} viewer="barber" actions={actionsFor(b)} />)
         )}
       </View>
     </Screen>

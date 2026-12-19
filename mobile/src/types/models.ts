@@ -75,6 +75,16 @@ export type BarberStatus = 'pending_review' | 'active' | 'suspended';
 /** Who a barber cuts. */
 export type Clientele = 'men' | 'women' | 'kids';
 
+/** Where a cut happens: at the barber's, at the customer's home, or agreed in the chat. */
+export type ServiceLocation = 'salon' | 'customer_home' | 'agreed';
+
+/** The exact place of one booking, shown only to its two parties (server-checked). */
+export interface BookingPlace {
+  locationType: ServiceLocation;
+  /** Null until the server allows it (e.g. the barber has not confirmed yet). */
+  address: string | null;
+}
+
 export interface Barber {
   id: ID;
   profileId: ID;
@@ -88,6 +98,9 @@ export interface Barber {
   specialties: string[];
   /** Who the barber cuts; absent means men. */
   clientele?: Clientele[];
+  /** Where the barber cuts; absent means at the barber's place. */
+  serviceLocations?: ServiceLocation[];
+  /** Public rows hold no street address (it is private); only the owner's form fills it. */
   address: string;
   area: string;
   city: string;
@@ -130,6 +143,8 @@ export interface Booking {
   startsAt: ISODateString;
   endsAt: ISODateString;
   status: BookingStatus;
+  /** Where the cut happens; absent means at the barber's place. */
+  locationType?: ServiceLocation;
   note?: string;
   createdAt: ISODateString;
   /** Joined for the customer's view; absent if the barber profile is no longer visible. */

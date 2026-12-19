@@ -8,8 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DateStrip } from '@/components/booking/DateStrip';
 import { TimeSlotGrid } from '@/components/booking/TimeSlotGrid';
 import { ServiceRow } from '@/components/barber/ServiceRow';
-import { AppText, Avatar, Button, Card, Divider, EmptyState, TextField } from '@/components/ui';
+import { AppText, Avatar, Button, Card, Chip, Divider, EmptyState, TextField } from '@/components/ui';
 import { FREE_CANCELLATION_HOURS } from '@/lib/bookingRules';
+import { HOME_ADDRESS_MAX, SERVICE_LOCATIONS, homeAddressError, locationLabel, serviceLocationsOf } from '@/lib/serviceLocations';
 import { formatDuration, formatPrice, formatShortDate, formatTime } from '@/lib/format';
 import { useAsync } from '@/lib/useAsync';
 import { api, DataSourceError } from '@/services';
@@ -17,7 +18,7 @@ import { SignInPrompt } from '@/components/auth';
 import { useAppState } from '@/state/AppState';
 import { useSession } from '@/state/Session';
 import { colors, screenPadding, spacing } from '@/theme';
-import type { Booking } from '@/types/models';
+import type { Booking, ServiceLocation } from '@/types/models';
 
 const DAYS_AHEAD = 21;
 const NOTE_MAX = 200;
@@ -50,6 +51,9 @@ function BookAppointment() {
   const [date, setDate] = useState(days[0]);
   const [slot, setSlot] = useState<string>();
   const [note, setNote] = useState('');
+  const [place, setPlace] = useState<ServiceLocation>();
+  const [homeAddress, setHomeAddress] = useState('');
+  const [addressTouched, setAddressTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   const [confirmed, setConfirmed] = useState<Booking>();
@@ -62,14 +66,30 @@ function BookAppointment() {
     [barberId, service?.id, date.toDateString(), slotsVersion],
   );
   const openDays = new Set(barber?.workingHours.map((w) => w.weekday));
+  const places = barber ? serviceLocationsOf(barber) : [];
+  // One option needs no choice.
+  const chosenPlace: ServiceLocation | undefined = places.length === 1 ? places[0] : place;
+  const addressError = chosenPlace === 'customer_home' ? homeAddressError(homeAddress) : null;
+  const ready = !!service && !!slot && !!chosenPlace && !addressError;
 
   async function submit() {
-    if (!service || !slot) return;
+    if (!service || !slot || !chosenPlace) return;
+    if (addressError) {
+      setAddressTouched(true);
+      return;
+    }
     setSubmitting(true);
     setError(undefined);
     try {
       // Server re-validates availability; the client never trusts its own slot list.
-      const booking = await api.createBooking({ barberId, serviceId: service.id, startsAt: slot, note: note.trim() || undefined });
+      const booking = await api.createBooking({
+        barberId,
+        serviceId: service.id,
+        startsAt: slot,
+        note: note.trim() || undefined,
+        locationType: chosenPlace,
+        customerAddress: chosenPlace === 'customer_home' ? homeAddress.trim() : undefined,
+      });
       if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       invalidate();
       setConfirmed(booking);
@@ -98,11 +118,16 @@ function BookAppointment() {
           <AppText color="textSecondary" align="center">
             {barber.displayName} bekräftar inom kort. Tiden hålls åt dig medan du väntar.
           </AppText>
+          {confirmed.locationType === 'salon' && (
+            <AppText variant="caption" color="textMuted" align="center">
+              Du får den exakta adressen när bokningen är bekräftad.
+            </AppText>
+          )}
         </Animated.View>
         <Card style={{ alignSelf: 'stretch', gap: spacing.sm }}>
           <SummaryLine label="Tjänst" value={confirmed.serviceName} />
           <SummaryLine label="När" value={`${formatShortDate(confirmed.startsAt)} · ${formatTime(confirmed.startsAt)}`} />
-          <SummaryLine label="Var" value={`${barber.address}, ${barber.area}`} />
+          <SummaryLine label="Var" value={placeSummary(confirmed.locationType, barber.area)} />
           <SummaryLine label="Pris" value={formatPrice(confirmed.priceMinor)} />
         </Card>
         <View style={{ alignSelf: 'stretch', gap: spacing.md }}>
@@ -121,7 +146,7 @@ function BookAppointment() {
           <View>
             <AppText variant="bodyStrong">{barber.displayName}</AppText>
             <AppText variant="caption" color="textSecondary">
-              {barber.address}, {barber.area}
+              {[barber.area, barber.city].filter(Boolean).join(', ')}
             </AppText>
           </View>
         </View>
@@ -170,7 +195,38 @@ function BookAppointment() {
           )}
         </View>
 
-        <Step n={4} title="Meddelande till frisören (valfritt)" />
+        <Step n={4} title="Var vill du klippa dig?" />
+        <View style={[styles.pad, { gap: spacing.md }]}>
+          <View style={styles.chips} testID="place-options">
+            {SERVICE_LOCATIONS.filter((l) => places.includes(l.key)).map((l) => (
+              <Chip key={l.key} label={l.label} selected={chosenPlace === l.key} onPress={() => setPlace(l.key)} />
+            ))}
+          </View>
+          {chosenPlace === 'salon' && (
+            <AppText variant="caption" color="textMuted">
+              I {barber.area || barber.city}. Du får den exakta adressen när frisören har bekräftat.
+            </AppText>
+          )}
+          {chosenPlace === 'agreed' && (
+            <AppText variant="caption" color="textMuted">
+              Ni bestämmer platsen tillsammans i chatten efter bokningen.
+            </AppText>
+          )}
+          {chosenPlace === 'customer_home' && (
+            <TextField
+              label="Din adress"
+              placeholder="t.ex. Ringvägen 1, lgh 1102"
+              value={homeAddress}
+              onChangeText={(t) => setHomeAddress(t.slice(0, HOME_ADDRESS_MAX))}
+              onBlur={() => setAddressTouched(true)}
+              error={addressTouched ? (addressError ?? undefined) : undefined}
+              hint="Visas bara för frisören du bokar."
+              autoComplete="street-address"
+            />
+          )}
+        </View>
+
+        <Step n={5} title="Meddelande till frisören (valfritt)" />
         <View style={styles.pad}>
           <TextField
             label="Meddelande"
@@ -186,11 +242,12 @@ function BookAppointment() {
           <View style={[styles.pad, { marginTop: spacing.xxl }]}>
             <Card style={{ gap: spacing.sm }}>
               <AppText variant="label" color="textSecondary">
-                Summary
+                Sammanfattning
               </AppText>
               <SummaryLine label={service.name} value={formatPrice(service.priceMinor)} />
               <SummaryLine label="Längd" value={formatDuration(service.durationMinutes)} />
               <SummaryLine label="Tid" value={`${formatShortDate(slot)} · ${formatTime(slot)}`} />
+              {chosenPlace && <SummaryLine label="Plats" value={locationLabel(chosenPlace)} />}
               <Divider spacing={spacing.sm} />
               <SummaryLine label="Totalt" value={formatPrice(service.priceMinor)} strong />
               <AppText variant="caption" color="textMuted">
@@ -203,8 +260,16 @@ function BookAppointment() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
         <Button
-          title={service && slot ? `Skicka förfrågan ${formatTime(slot)} · ${formatPrice(service.priceMinor)}` : 'Välj tjänst och tid'}
-          disabled={!service || !slot}
+          title={
+            ready
+              ? `Skicka förfrågan ${formatTime(slot!)} · ${formatPrice(service!.priceMinor)}`
+              : !service || !slot
+                ? 'Välj tjänst och tid'
+                : !chosenPlace
+                  ? 'Välj plats'
+                  : 'Skriv din adress'
+          }
+          disabled={!ready}
           loading={submitting}
           onPress={submit}
           size="lg"
@@ -213,6 +278,12 @@ function BookAppointment() {
       </View>
     </View>
   );
+}
+
+function placeSummary(type: ServiceLocation | undefined, area: string): string {
+  if (type === 'customer_home') return 'Hemma hos dig';
+  if (type === 'agreed') return 'Bestäms i chatten';
+  return area ? `Hos frisören, ${area}` : 'Hos frisören';
 }
 
 function Step({ n, title, disabled }: { n: number; title: string; disabled?: boolean }) {
@@ -246,6 +317,7 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: screenPadding },
   barber: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingTop: spacing.md },
   step: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xxl, marginBottom: spacing.md },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   stepNum: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: screenPadding, paddingTop: spacing.md, backgroundColor: colors.background, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   done: { justifyContent: 'center', alignItems: 'center', gap: spacing.xxl, paddingHorizontal: screenPadding },

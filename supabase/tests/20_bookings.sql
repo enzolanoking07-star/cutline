@@ -280,8 +280,9 @@ begin
   select count(*) into n from public.search_barbers(59.3303, 18.0586, p_max_price_minor => 20000);
   if n <> 6 then raise exception 'price filter: expected 6, got %', n; end if;
 
-  select count(*) into n from public.search_barbers(59.3303, 18.0586, p_max_distance_km => 2);
-  if n <> 6 then raise exception 'distance filter: expected 6, got %', n; end if;
+  -- Public coordinates are rounded to ~1 km (see 021_service_locations).
+  select count(*) into n from public.search_barbers(59.3303, 18.0586, p_max_distance_km => 2.5);
+  if n <> 7 then raise exception 'distance filter: expected 7, got %', n; end if;
 
   select barber_id into first_id from public.search_barbers(59.3303, 18.0586, p_sort => 'price_low') limit 1;
   if first_id <> 'b0000000-0000-4000-8000-000000000002' then raise exception 'price sort wrong: %', first_id; end if;

@@ -112,7 +112,7 @@ export default function BarberDashboard() {
             <View style={{ gap: spacing.md }}>
               <SectionHeader inset={false} title="Nya förfrågningar" subtitle="Svara snabbt för att synas högre i sökningen" />
               {stats.requests.map((b) => (
-                <BookingCard key={b.id} booking={b} counterpartName={b.customerName} actions={actionsFor(b)} />
+                <BookingCard key={b.id} booking={b} counterpartName={b.customerName} viewer="barber" actions={actionsFor(b)} />
               ))}
             </View>
           )}
@@ -121,7 +121,7 @@ export default function BarberDashboard() {
             <View style={{ gap: spacing.md }}>
               <SectionHeader inset={false} title="Hur gick det?" subtitle="Markera avslutade tider så att kunderna kan lämna en recension" />
               {stats.awaitingOutcome.slice(0, 5).map((b) => (
-                <BookingCard key={b.id} booking={b} counterpartName={b.customerName} actions={actionsFor(b)} />
+                <BookingCard key={b.id} booking={b} counterpartName={b.customerName} viewer="barber" actions={actionsFor(b)} />
               ))}
             </View>
           )}
@@ -131,7 +131,7 @@ export default function BarberDashboard() {
             {stats.upcoming.length === 0 ? (
               <EmptyState icon="calendar-clear-outline" title="Inga bokningar än" message="Håll dina tider uppdaterade för att få fler bokningar." />
             ) : (
-              stats.upcoming.slice(0, 3).map((b) => <BookingCard key={b.id} booking={b} counterpartName={b.customerName} />)
+              stats.upcoming.slice(0, 3).map((b) => <BookingCard key={b.id} booking={b} counterpartName={b.customerName} viewer="barber" />)
             )}
           </View>
         </View>

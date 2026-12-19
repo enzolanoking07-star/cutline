@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { EmailToggle } from '@/components/notifications/EmailToggle';
 import { CLIENTELE, clienteleOf, toggleClientele } from '@/lib/clientele';
+import { SERVICE_LOCATIONS, serviceLocationsOf, toggleServiceLocation } from '@/lib/serviceLocations';
 import { PushToggle } from '@/components/notifications/PushToggle';
 import { IdentityRow, PayoutsRow } from '@/components/account/AccountRows';
 import { router } from 'expo-router';
@@ -23,7 +24,7 @@ import { useBarberId } from '@/hooks/useBarberId';
 import { useAppState } from '@/state/AppState';
 import { useSession } from '@/state/Session';
 import { colors, radius, spacing, typography } from '@/theme';
-import type { Barber, BarberService, Clientele, WorkingHours } from '@/types/models';
+import type { Barber, BarberService, Clientele, ServiceLocation, WorkingHours } from '@/types/models';
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const DAY_NAME = ['Söndag', 'Måndag', 'Tisdag', 'Onsdag', 'Torsdag', 'Fredag', 'Lördag'];
@@ -34,7 +35,14 @@ export default function ManageProfile() {
   const barberId = useBarberId();
   const { invalidate, dataVersion } = useAppState();
   const { signOut } = useSession();
-  const { data: barber, loading } = useAsync(() => api.getBarber(barberId), [barberId, dataVersion]);
+  // The street address and exact position are private: load them separately for the owner's form.
+  const { data: barber, loading } = useAsync(
+    () =>
+      Promise.all([api.getBarber(barberId), api.getMyBarberLocation()]).then(([b, own]) =>
+        b && own ? { ...b, address: own.address, location: own.location } : b,
+      ),
+    [barberId, dataVersion],
+  );
 
   // Keep the form mounted while refetching so unsaved edits survive a photo upload.
   if (!barber) return loading ? <ActivityIndicator color={colors.text} style={{ flex: 1, backgroundColor: colors.background }} /> : null;
@@ -52,6 +60,7 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
     specialties: barber.specialties.join(', '),
   });
   const [clientele, setClientele] = useState<Clientele[]>(clienteleOf(barber));
+  const [places, setPlaces] = useState<ServiceLocation[]>(serviceLocationsOf(barber));
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [services, setServices] = useState<BarberService[]>(barber.services.filter((s) => s.isActive));
   const [editing, setEditing] = useState<BarberService | 'new' | null>(null);
@@ -106,6 +115,7 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
         yearsExperience: Number(form.years),
         specialties,
         clientele,
+        serviceLocations: places,
       });
       await api.setWorkingHours(barber.id, workingHours);
       onSaved();
@@ -201,7 +211,15 @@ function ManageForm({ barber, onSaved, onSignOut }: { barber: Barber; onSaved: (
             </View>
           </Section>
 
-          <Section title="Plats">
+          <Section title="Var klipper du?" subtitle="Kunden väljer en av dessa när hen bokar.">
+            <View style={styles.clientele} testID="manage-places">
+              {SERVICE_LOCATIONS.map((l) => (
+                <Chip key={l.key} label={l.label} selected={places.includes(l.key)} onPress={() => setPlaces((x) => toggleServiceLocation(x, l.key))} />
+              ))}
+            </View>
+          </Section>
+
+          <Section title="Plats" subtitle="Gatuadressen är privat. Kunden får den först när du har bekräftat bokningen.">
             <TextField label="Gatuadress" value={form.address} onChangeText={set('address')} error={errors.address} maxLength={LIMITS.addressMax} />
             <TextField label="Stad" value={form.city} onChangeText={set('city')} error={errors.city} maxLength={60} />
             <TextField label="Område / stadsdel (valfritt)" value={form.area} onChangeText={set('area')} error={errors.area} maxLength={60} />

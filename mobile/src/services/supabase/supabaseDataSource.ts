@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decodeBase64 } from '@/lib/base64';
 import { bucketForBarberImage, MediaKind, MEDIA_RULES, ownStoragePath, storagePath } from '@/lib/mediaRules';
-import type { AppNotification, BarberListItem, ChatMessage, Conversation, GeoPoint, LocalImage, SessionContext } from '@/types/models';
+import type { AppNotification, BarberListItem, ChatMessage, Conversation, GeoPoint, LocalImage, ServiceLocation, SessionContext } from '@/types/models';
 import type { DataSource } from '../dataSource';
 import { DataSourceError } from '../dataSource';
 import { toDataSourceError } from '../errors';
@@ -323,9 +323,25 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       return rows.map(mapBooking);
     },
 
-    async createBooking({ serviceId, startsAt, note }) {
-      const row = unwrap<BookingRow>(await db.rpc('create_booking', { p_service_id: serviceId, p_starts_at: startsAt, p_note: note ?? null }));
+    async createBooking({ serviceId, startsAt, note, locationType, customerAddress }) {
+      const row = unwrap<BookingRow>(
+        await db.rpc('create_booking', {
+          p_service_id: serviceId,
+          p_starts_at: startsAt,
+          p_note: note ?? null,
+          p_location_type: locationType ?? 'salon',
+          p_customer_address: locationType === 'customer_home' ? (customerAddress ?? null) : null,
+        }),
+      );
       return mapBooking(row);
+    },
+
+    async getBookingPlace(bookingId) {
+      const rows = unwrap<{ location_type: string; address: string | null }[]>(
+        await db.rpc('get_booking_place', { p_booking_id: bookingId }),
+      );
+      const r = rows[0];
+      return { locationType: (r?.location_type ?? 'salon') as ServiceLocation, address: r?.address ?? null };
     },
 
     async cancelBooking(bookingId) {
@@ -351,6 +367,7 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       if (patch.area !== undefined) row.area = patch.area;
       if (patch.specialties !== undefined) row.specialties = patch.specialties;
       if (patch.clientele !== undefined) row.clientele = patch.clientele;
+      if (patch.serviceLocations !== undefined) row.service_locations = patch.serviceLocations;
       if (patch.yearsExperience !== undefined) row.years_experience = patch.yearsExperience;
       if (patch.city !== undefined) row.city = patch.city;
       if (patch.location !== undefined) {
@@ -362,6 +379,16 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
       // RLS filters rows you do not own: zero rows updated means not allowed.
       if (!res.data) throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
       return mapBarber(res.data as BarberRow);
+    },
+
+    async getMyBarberLocation() {
+      await requireUser();
+      const rows = unwrap<{ address: string; latitude: number | null; longitude: number | null }[]>(
+        await db.rpc('get_my_barber_location'),
+      );
+      const r = rows[0];
+      if (!r) return null;
+      return { address: r.address, location: { latitude: r.latitude ?? 0, longitude: r.longitude ?? 0 } };
     },
 
     async upsertService(barberId, s) {

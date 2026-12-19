@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { clienteleOf, clienteleText } from '@/lib/clientele';
+import { SERVICE_LOCATIONS, serviceLocationsOf } from '@/lib/serviceLocations';
 import { router, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { useEffect } from 'react';
@@ -107,7 +108,7 @@ export default function BarberProfile() {
               <View style={styles.row}>
                 <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
                 <AppText variant="caption" color="textSecondary">
-                  {barber.address}, {barber.area} · {formatDistance(distanceKm(point, barber.location))}
+                  {[barber.area, barber.city].filter(Boolean).join(', ')} · ca {formatDistance(distanceKm(point, barber.location))}
                 </AppText>
               </View>
               <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
@@ -134,6 +135,16 @@ export default function BarberProfile() {
               <Ionicons name="people-outline" size={16} color={colors.textSecondary} />
               <AppText variant="label">{clienteleText(clienteleOf(barber))}</AppText>
             </View>
+            <View style={styles.places} testID="profile-places">
+              {SERVICE_LOCATIONS.filter((l) => serviceLocationsOf(barber).includes(l.key)).map((l) => (
+                <Chip key={l.key} label={l.label} />
+              ))}
+            </View>
+            {serviceLocationsOf(barber).includes('salon') && (
+              <AppText variant="caption" color="textMuted">
+                Exakt adress visas när bokningen är bekräftad.
+              </AppText>
+            )}
             <AppText color="textSecondary">{barber.bio}</AppText>
             <View style={styles.chips}>
               {barber.specialties.map((s) => (
@@ -263,6 +274,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 const styles = StyleSheet.create({
   clientele: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  places: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   root: { flex: 1, backgroundColor: colors.background },
   body: { paddingHorizontal: screenPadding, marginTop: -56 },
   identity: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.lg },

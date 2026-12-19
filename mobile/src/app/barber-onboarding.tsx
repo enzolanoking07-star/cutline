@@ -90,7 +90,7 @@ export default function BarberOnboarding() {
           </View>
         )}
       </View>
-      <TextField label="Gatuadress" value={address} onChangeText={setAddress} error={errors.address} maxLength={LIMITS.addressMax} placeholder="t.ex. Drottninggatan 52" autoComplete="street-address" />
+      <TextField label="Gatuadress" value={address} onChangeText={setAddress} error={errors.address} maxLength={LIMITS.addressMax} placeholder="t.ex. Drottninggatan 52" autoComplete="street-address" hint="Privat. Kunden får den först när du har bekräftat en bokning." />
       <TextField label="Område / stadsdel (valfritt)" value={areaName} onChangeText={setAreaName} error={errors.area} maxLength={60} placeholder="t.ex. Södermalm" />
       <TextField label="Års erfarenhet" value={years} onChangeText={(t) => setYears(t.replace(/\D/g, '').slice(0, 2))} error={errors.years} keyboardType="number-pad" placeholder="0" />
       <TextField label="Om dig (valfritt)" value={bio} onChangeText={setBio} error={errors.bio} multiline maxLength={LIMITS.bioMax} placeholder="Din stil, dina specialiteter och vad kunderna kan förvänta sig." />

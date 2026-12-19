@@ -1,8 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Avatar, Badge, Button, Card } from '@/components/ui';
 import { STATUS_LABEL } from '@/lib/bookingRules';
+import { canSeeAddress, locationLabel, locationLabelForBarber } from '@/lib/serviceLocations';
+import { useAsync } from '@/lib/useAsync';
+import { api } from '@/services';
 import { formatDuration, formatPrice, formatTime, relativeDay } from '@/lib/format';
-import { ColorToken, spacing } from '@/theme';
+import { ColorToken, colors, spacing } from '@/theme';
 import type { Booking, BookingStatus } from '@/types/models';
 
 const TONE: Record<BookingStatus, ColorToken> = {
@@ -29,9 +33,11 @@ interface Props {
   counterpartAvatar?: string;
   actions?: BookingAction[];
   onPress?: () => void;
+  /** Who is looking: decides the place wording and whether an exact address may be fetched. */
+  viewer?: 'customer' | 'barber';
 }
 
-export function BookingCard({ booking, counterpartName, counterpartAvatar, actions }: Props) {
+export function BookingCard({ booking, counterpartName, counterpartAvatar, actions, viewer = 'customer' }: Props) {
   return (
     <Card style={{ gap: spacing.md }}>
       <View style={styles.head}>
@@ -57,6 +63,7 @@ export function BookingCard({ booking, counterpartName, counterpartAvatar, actio
           </AppText>
         </View>
       </View>
+      <PlaceLine booking={booking} viewer={viewer} />
       <Badge label={STATUS_LABEL[booking.status]} tone={TONE[booking.status]} />
       {!!actions?.length && (
         <View style={styles.actions}>
@@ -69,7 +76,33 @@ export function BookingCard({ booking, counterpartName, counterpartAvatar, actio
   );
 }
 
+/** Where the cut happens, with the exact address once the server allows it. */
+function PlaceLine({ booking, viewer }: { booking: Booking; viewer: 'customer' | 'barber' }) {
+  const type = booking.locationType ?? 'salon';
+  // Only ask the server when there is an address this viewer does not already know.
+  const fetchable =
+    (viewer === 'customer' && type === 'salon') || (viewer === 'barber' && type === 'customer_home');
+  const shouldFetch = fetchable && canSeeAddress(type, booking.status, viewer);
+  const { data } = useAsync(
+    () => (shouldFetch ? api.getBookingPlace(booking.id).catch(() => null) : Promise.resolve(null)),
+    [booking.id, booking.status, shouldFetch],
+  );
+  const label = viewer === 'barber' ? locationLabelForBarber(type) : locationLabel(type);
+  const waiting = viewer === 'customer' && type === 'salon' && booking.status === 'pending';
+  const detail = data?.address ?? (waiting ? 'Adressen visas när frisören bekräftat' : type === 'agreed' ? 'Bestäm platsen i chatten' : null);
+  return (
+    <View style={styles.place} testID="booking-place">
+      <Ionicons name={type === 'customer_home' ? 'home-outline' : type === 'agreed' ? 'chatbubbles-outline' : 'location-outline'} size={14} color={colors.textSecondary} />
+      <AppText variant="caption" color="textSecondary" style={{ flexShrink: 1 }}>
+        {label}
+        {detail ? ` · ${detail}` : ''}
+      </AppText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  place: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   head: { flexDirection: 'row', gap: spacing.lg, alignItems: 'center' },
   when: { width: 82 },
   party: { flexDirection: 'row', alignItems: 'center', gap: 6 },

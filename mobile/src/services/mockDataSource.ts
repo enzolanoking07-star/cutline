@@ -2,6 +2,7 @@ import { barbers as seedBarbers, initialBookings, reviews as seedReviews } from 
 import { DEFAULT_PLACE } from '@/lib/areas';
 import { searchMatches } from '@/lib/search';
 import { clienteleOf } from '@/lib/clientele';
+import { canSeeAddress, homeAddressError, serviceLocationsOf } from '@/lib/serviceLocations';
 import { findNextAvailable, getSlotsForDay, overlaps, BLOCKING_STATUSES, MIN_LEAD_TIME_MINUTES } from '@/lib/availability';
 import { canCancel } from '@/lib/bookingRules';
 import { distanceKm } from '@/lib/geo';
@@ -28,6 +29,8 @@ let bookings: Booking[] = clone(initialBookings);
 let reviews: Review[] = clone(seedReviews);
 const reports: { reporterId: string; targetType: string; targetId: string; createdAt: number }[] = [];
 let seq = 1000;
+/** Customers' home addresses per booking (private, like public.booking_addresses). */
+const homeAddresses = new Map<string, string>();
 
 const byBarber = (id: string) => bookings.filter((b) => b.barberId === id);
 
@@ -365,13 +368,19 @@ export const mockDataSource: DataSource = {
     return clone(bookings.filter((b) => b.customerId === me.id).map(withBarber));
   },
 
-  async createBooking({ barberId, serviceId, startsAt, note }) {
+  async createBooking({ barberId, serviceId, startsAt, note, locationType = 'salon', customerAddress }) {
     await delay(350);
     const me = mockSession.requireUser();
     if (me.role !== 'customer') throw new DataSourceError('forbidden', 'Bara kundkonton kan boka.');
     const b = findBarber(barberId);
     const s = b.services.find((x) => x.id === serviceId && x.isActive);
     if (!s) throw new DataSourceError('invalid_input', 'Tjänsten erbjuds inte längre.');
+    if (!serviceLocationsOf(b).includes(locationType)) {
+      throw new DataSourceError('invalid_input', 'Frisören klipper inte på den platsen.');
+    }
+    if (locationType === 'customer_home' && homeAddressError(customerAddress ?? '')) {
+      throw new DataSourceError('invalid_input', 'Skriv din adress så frisören hittar dit.');
+    }
     const start = new Date(startsAt).getTime();
     const end = start + s.durationMinutes * 60_000;
     if (start < Date.now() + MIN_LEAD_TIME_MINUTES * 60_000) {
@@ -394,10 +403,12 @@ export const mockDataSource: DataSource = {
       startsAt: new Date(start).toISOString(),
       endsAt: new Date(end).toISOString(),
       status: 'pending',
+      locationType,
       note,
       createdAt: new Date().toISOString(),
     };
     bookings = [...bookings, booking];
+    if (locationType === 'customer_home') homeAddresses.set(booking.id, customerAddress!.trim());
     onBookingChange(booking);
     return clone(withBarber(booking));
   },
@@ -413,6 +424,20 @@ export const mockDataSource: DataSource = {
     const check = canCancel(b, by);
     if (!check.allowed) throw new DataSourceError('forbidden', check.reason ?? 'Kan inte avboka');
     return updateBooking(id, { status: by === 'customer' ? 'cancelled_by_customer' : 'cancelled_by_barber' });
+  },
+
+  async getBookingPlace(id) {
+    await delay(80);
+    const b = bookings.find((x) => x.id === id);
+    const me = mockSession.requireUser();
+    const viewer = b?.customerId === me.id ? 'customer' : b && myBarber()?.id === b.barberId ? 'barber' : null;
+    if (!b || !viewer) throw new DataSourceError('not_found', 'Bokningen hittades inte');
+    const type = b.locationType ?? 'salon';
+    let address: string | null = null;
+    if (canSeeAddress(type, b.status, viewer)) {
+      address = type === 'salon' ? findBarber(b.barberId).address || null : (homeAddresses.get(id) ?? null);
+    }
+    return { locationType: type, address };
   },
 
   async getBarberBookings(barberId) {
@@ -434,6 +459,12 @@ export const mockDataSource: DataSource = {
     const b = requireOwnBarber(barberId);
     Object.assign(b, clone(patch));
     return clone(b);
+  },
+
+  async getMyBarberLocation() {
+    await delay(80);
+    const b = myBarber();
+    return b ? { address: b.address, location: clone(b.location) } : null;
   },
 
   async upsertService(barberId, service) {

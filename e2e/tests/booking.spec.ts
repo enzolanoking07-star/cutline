@@ -42,6 +42,7 @@ test('request → barber accepts → customer is notified', async ({ page }) => 
     }
   }
   expect(picked, 'a free slot in the next days').toBe(true);
+  await tap(page, 'Hos frisören');
   await tap(page, /^Skicka förfrågan /, { wait: 1200 });
   await tap(page, 'Visa mina bokningar');
   await signOutFromProfile(page, 'Profil');
