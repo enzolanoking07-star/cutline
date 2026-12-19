@@ -67,7 +67,7 @@ export interface Review {
   repliedAt?: ISODateString;
 }
 
-export type ReportTarget = 'review' | 'barber' | 'profile' | 'message';
+export type ReportTarget = 'review' | 'barber' | 'profile' | 'message' | 'cut_request';
 export type ReportReason = 'spam' | 'offensive' | 'fake' | 'inappropriate_photo' | 'scam' | 'other';
 
 export type BarberStatus = 'pending_review' | 'active' | 'suspended';
@@ -231,6 +231,78 @@ export interface BarberListItem extends Barber {
 }
 
 /** A photo picked and prepared on the device (resized, JPEG), ready to upload. */
+/**
+ * A customer's "cut request": what they want (photo, budget, day, area).
+ * Barbers answer with a time and price; the customer picks one answer.
+ */
+export type CutRequestStatus = 'open' | 'booked' | 'cancelled' | 'expired';
+
+export interface CutOffer {
+  id: ID;
+  barberId: ID;
+  barberName: string;
+  barberAvatarUrl?: string;
+  barberLevel?: number;
+  ratingAverage: number;
+  ratingCount: number;
+  serviceName: string;
+  durationMinutes: number;
+  priceMinor: number;
+  startsAt: ISODateString;
+  message?: string;
+  status: 'sent' | 'accepted';
+}
+
+/** The customer's own view of a request. */
+export interface CutRequest {
+  id: ID;
+  imageUrl?: string;
+  budgetMinor: number;
+  /** Calendar day, YYYY-MM-DD. */
+  wantedDate: string;
+  area: string;
+  city: string;
+  locationType: ServiceLocation;
+  clientele: Clientele;
+  note?: string;
+  status: CutRequestStatus;
+  bookingId?: ID;
+  createdAt: ISODateString;
+  /** The customer's own home address (home visits only); never shown to barbers. */
+  address?: string;
+  offers: CutOffer[];
+}
+
+/** A barber's view of an open request: the area only, never an address. */
+export interface OpenCutRequest {
+  id: ID;
+  imageUrl?: string;
+  budgetMinor: number;
+  wantedDate: string;
+  area: string;
+  city: string;
+  locationType: ServiceLocation;
+  clientele: Clientele;
+  note?: string;
+  createdAt: ISODateString;
+  customerName: string;
+  offerCount: number;
+  myOffer?: { status: 'sent' | 'accepted' | 'declined' | 'withdrawn'; priceMinor: number; startsAt: ISODateString };
+}
+
+export interface NewCutRequest {
+  image?: LocalImage;
+  budgetMinor: number;
+  wantedDate: string;
+  area: string;
+  city: string;
+  locationType: ServiceLocation;
+  clientele: Clientele;
+  note?: string;
+  /** Required for a home visit. */
+  address?: string;
+}
+
 export interface LocalImage {
   /** Displayable URI (file://, blob: or data:). */
   uri: string;
@@ -259,7 +331,9 @@ export type NotificationType =
   | 'chat_request'
   | 'chat_accepted'
   | 'chat_declined'
-  | 'chat_message';
+  | 'chat_message'
+  | 'cut_offer'
+  | 'cut_offer_accepted';
 
 export interface AppNotification {
   id: ID;

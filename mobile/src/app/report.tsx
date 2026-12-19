@@ -17,7 +17,7 @@ const REASONS: { key: ReportReason; label: string }[] = [
   { key: 'scam', label: 'Bedrägeri' },
   { key: 'other', label: 'Något annat' },
 ];
-const TARGETS: ReportTarget[] = ['review', 'barber', 'profile', 'message'];
+const TARGETS: ReportTarget[] = ['review', 'barber', 'profile', 'message', 'cut_request'];
 
 export default function ReportScreen() {
   const params = useLocalSearchParams<{ targetType: string; targetId: string; subject?: string }>();

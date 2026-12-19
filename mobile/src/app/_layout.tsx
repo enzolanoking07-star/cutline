@@ -69,6 +69,9 @@ export default function RootLayout() {
             <Stack.Screen name="chat/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Tillbaka' }} />
             <Stack.Screen name="chat/request/[barberId]" options={{ headerShown: true, title: 'Chatta med frisören', presentation: 'modal', headerBackTitle: 'Tillbaka' }} />
             <Stack.Screen name="book/[barberId]" options={{ headerShown: true, title: 'Boka tid', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="requests/index" options={{ headerShown: true, title: 'Mina förfrågningar', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="requests/new" options={{ headerShown: true, title: 'Ny förfrågan', headerBackTitle: 'Tillbaka' }} />
+            <Stack.Screen name="cut-request/[id]" options={{ headerShown: true, title: 'Svara på förfrågan', headerBackTitle: 'Tillbaka' }} />
           </Stack>
           </WebFrame>
           {process.env.EXPO_OS === 'web' && <DialogHost />}

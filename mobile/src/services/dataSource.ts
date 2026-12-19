@@ -11,10 +11,13 @@ import type {
   BookingPaymentIntent,
   BookingPlace,
   ChatMessage,
+  CutRequest,
   GeoPoint,
   Conversation,
   LocalImage,
   NewBarberProfile,
+  NewCutRequest,
+  OpenCutRequest,
   PortfolioItem,
   Profile,
   Review,
@@ -109,6 +112,16 @@ export interface DataSource {
   markConversationRead(conversationId: string): Promise<void>;
 
   // Moderation
+  // Cut requests (customer posts, barbers answer, customer picks one)
+  createCutRequest(input: NewCutRequest): Promise<string>;
+  getMyCutRequests(): Promise<CutRequest[]>;
+  cancelCutRequest(requestId: string): Promise<void>;
+  /** Turns the chosen answer into a confirmed booking. */
+  acceptCutOffer(offerId: string): Promise<Booking>;
+  listOpenCutRequests(): Promise<OpenCutRequest[]>;
+  makeCutOffer(input: { requestId: string; serviceId: string; startsAt: string; priceMinor: number; message?: string }): Promise<void>;
+  withdrawCutOffer(requestId: string): Promise<void>;
+
   reportContent(input: { targetType: ReportTarget; targetId: string; reason: ReportReason; details?: string }): Promise<void>;
 
   // Phase 11 (prepared; available only when the server has provider secrets)

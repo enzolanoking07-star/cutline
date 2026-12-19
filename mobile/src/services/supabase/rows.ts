@@ -1,5 +1,5 @@
 import { resolveMediaUrl } from '@/lib/mediaRules';
-import type { Barber, BarberService, Clientele, Booking, ServiceLocation, PaymentStatus, PortfolioItem, Profile, Review, WorkingHours } from '@/types/models';
+import type { Barber, BarberService, Clientele, Booking, CutRequest, OpenCutRequest, ServiceLocation, PaymentStatus, PortfolioItem, Profile, Review, WorkingHours } from '@/types/models';
 
 /**
  * Row shapes returned by PostgREST (snake_case) and mappers to app models.
@@ -227,3 +227,105 @@ export function localDay(d: Date): string {
   const p = (n: number) => n.toString().padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
+
+// ---------------------------------------------------------------------------
+// Cut requests
+// ---------------------------------------------------------------------------
+export interface CutOfferJson {
+  id: string;
+  barber_id: string;
+  barber_name: string;
+  barber_avatar: string | null;
+  barber_level: number | null;
+  rating_average: number | string | null;
+  rating_count: number | null;
+  service_name: string;
+  duration_minutes: number;
+  price_minor: number;
+  starts_at: string;
+  message: string | null;
+  status: 'sent' | 'accepted';
+}
+export interface CutRequestRow {
+  id: string;
+  image_path: string | null;
+  budget_minor: number;
+  wanted_date: string;
+  area: string;
+  city: string;
+  location_type: string;
+  clientele: string;
+  note: string | null;
+  status: string;
+  booking_id: string | null;
+  created_at: string;
+  address: string | null;
+  offers: CutOfferJson[] | null;
+}
+export interface OpenCutRequestRow {
+  id: string;
+  image_path: string | null;
+  budget_minor: number;
+  wanted_date: string;
+  area: string;
+  city: string;
+  location_type: string;
+  clientele: string;
+  note: string | null;
+  created_at: string;
+  customer_name: string;
+  offer_count: number | string;
+  my_offer_status: string | null;
+  my_offer_price: number | null;
+  my_offer_starts_at: string | null;
+}
+
+export const mapCutRequest = (r: CutRequestRow): CutRequest => ({
+  id: r.id,
+  imageUrl: media(r.image_path) || undefined,
+  budgetMinor: r.budget_minor,
+  wantedDate: r.wanted_date,
+  area: r.area,
+  city: r.city,
+  locationType: r.location_type as ServiceLocation,
+  clientele: r.clientele as Clientele,
+  note: r.note ?? undefined,
+  status: r.status as CutRequest['status'],
+  bookingId: r.booking_id ?? undefined,
+  createdAt: r.created_at,
+  address: r.address ?? undefined,
+  offers: (r.offers ?? []).map((o) => ({
+    id: o.id,
+    barberId: o.barber_id,
+    barberName: o.barber_name,
+    barberAvatarUrl: media(o.barber_avatar) || undefined,
+    barberLevel: o.barber_level ?? undefined,
+    ratingAverage: Number(o.rating_average ?? 0),
+    ratingCount: o.rating_count ?? 0,
+    serviceName: o.service_name,
+    durationMinutes: o.duration_minutes,
+    priceMinor: o.price_minor,
+    startsAt: o.starts_at,
+    message: o.message ?? undefined,
+    status: o.status,
+  })),
+});
+
+export const mapOpenCutRequest = (r: OpenCutRequestRow): OpenCutRequest => ({
+  id: r.id,
+  imageUrl: media(r.image_path) || undefined,
+  budgetMinor: r.budget_minor,
+  wantedDate: r.wanted_date,
+  area: r.area,
+  city: r.city,
+  locationType: r.location_type as ServiceLocation,
+  clientele: r.clientele as Clientele,
+  note: r.note ?? undefined,
+  createdAt: r.created_at,
+  customerName: r.customer_name,
+  offerCount: Number(r.offer_count),
+  myOffer:
+    r.my_offer_status && r.my_offer_price != null && r.my_offer_starts_at
+      ? { status: r.my_offer_status as NonNullable<OpenCutRequest['myOffer']>['status'], priceMinor: r.my_offer_price, startsAt: r.my_offer_starts_at }
+      : undefined,
+});

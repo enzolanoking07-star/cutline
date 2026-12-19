@@ -76,6 +76,18 @@ export async function setReviewHidden(_: ActionResult, form: FormData): Promise<
   );
 }
 
+export async function setCutRequestRemoved(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const db = await adminClient();
+  return run(
+    async () => {
+      const removed = String(form.get('removed')) === 'true';
+      return db.rpc('admin_set_cut_request_removed', { p_request_id: readId(form), p_removed: removed, p_reason: readReason(form, removed) });
+    },
+    'Saved',
+    ['/reports'],
+  );
+}
+
 export async function resolveReport(_: ActionResult, form: FormData): Promise<ActionResult> {
   const db = await adminClient();
   return run(

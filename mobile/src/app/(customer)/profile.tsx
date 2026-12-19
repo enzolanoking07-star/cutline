@@ -119,7 +119,8 @@ function CustomerProfile() {
 
         <ListGroup title="Bokningar">
           <ListRow icon="calendar-outline" label="Kommande tider" value={String(upcoming)} onPress={() => router.push('/bookings')} />
-          <ListRow icon="time-outline" label="Bokningshistorik" onPress={() => router.push('/bookings')} last />
+          <ListRow icon="time-outline" label="Bokningshistorik" onPress={() => router.push('/bookings')} />
+          <ListRow icon="megaphone-outline" label="Mina förfrågningar" onPress={() => router.push('/requests')} last />
         </ListGroup>
 
         <ListGroup title="Inställningar">

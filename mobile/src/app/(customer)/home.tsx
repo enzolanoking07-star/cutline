@@ -96,6 +96,20 @@ export default function CustomerHome() {
       <View style={{ paddingHorizontal: screenPadding, gap: spacing.md }}>
         <SearchBar onPress={() => router.push('/explore')} />
         <LocationButton />
+        <PressableScale onPress={() => router.push('/requests')} accessibilityLabel="Lägg en förfrågan">
+          <Card style={styles.nextCard}>
+            <View style={styles.nextIcon}>
+              <Ionicons name="megaphone" size={18} color={colors.textInverse} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyStrong">Lägg en förfrågan</AppText>
+              <AppText variant="caption" color="textSecondary">
+                Visa en bild och din budget. Frisörer svarar med tid och pris.
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </Card>
+        </PressableScale>
       </View>
 
       {next && (

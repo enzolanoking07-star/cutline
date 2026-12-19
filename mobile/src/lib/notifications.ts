@@ -45,6 +45,10 @@ export function notificationCopy(
       return { title: 'Chattförfrågan godkänd', body: `${barber} har godkänt din förfrågan. Nu kan ni skriva till varandra.` };
     case 'chat_declined':
       return { title: 'Chattförfrågan nekad', body: `${barber} kan inte chatta just nu. Du kan fortfarande boka en tid.` };
+    case 'cut_offer':
+      return { title: 'Nytt svar på din förfrågan', body: `${barber} kan ta den${b ? ` · ${at}` : ''}` };
+    case 'cut_offer_accepted':
+      return { title: 'Kunden valde dig', body: `${who} · ${b?.serviceName ?? ''} · ${at}` };
     case 'chat_message':
       return { title: `Nytt meddelande från ${ctx.customerName ? who : barber}`, body: messagePreview(ctx.message ?? '') };
   }
@@ -71,7 +75,8 @@ export type NotificationTarget =
   | { pathname: '/review/[bookingId]'; params: { bookingId: string } }
   | { pathname: '/barber/[id]'; params: { id: string } }
   | { pathname: '/chat/[id]'; params: { id: string } }
-  | { pathname: '/messages' };
+  | { pathname: '/messages' }
+  | { pathname: '/requests' };
 
 /** Where tapping a notification (in-app or push) should take the user. */
 export function notificationTarget(
@@ -84,6 +89,8 @@ export function notificationTarget(
     case 'chat_declined':
     case 'chat_message':
       return n.conversationId ? { pathname: '/chat/[id]', params: { id: n.conversationId } } : { pathname: '/messages' };
+    case 'cut_offer':
+      return role === 'customer' ? { pathname: '/requests' } : null;
     case 'review_request':
       return n.bookingId ? { pathname: '/review/[bookingId]', params: { bookingId: n.bookingId } } : { pathname: '/bookings' };
     case 'review_reply':
@@ -124,6 +131,10 @@ export function notificationIcon(type: NotificationType): string {
       return 'chatbubble-ellipses-outline';
     case 'chat_declined':
       return 'chatbubble-outline';
+    case 'cut_offer':
+      return 'pricetag-outline';
+    case 'cut_offer_accepted':
+      return 'checkmark-circle-outline';
   }
 }
 

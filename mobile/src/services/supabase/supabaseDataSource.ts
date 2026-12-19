@@ -10,6 +10,10 @@ import {
   BOOKING_SELECT,
   BarberRow,
   BookingRow,
+  CutRequestRow,
+  mapCutRequest,
+  mapOpenCutRequest,
+  OpenCutRequestRow,
   localDay,
   media,
   mapBarber,
@@ -123,6 +127,11 @@ const mapMessage = (r: MessageRow, me: string): ChatMessage => ({
 });
 
 /** Unwraps a Supabase response, converting errors to DataSourceError. */
+/** For functions that return nothing: only the error matters. */
+function check(res: { error: unknown }): void {
+  if (res.error) throw toDataSourceError(res.error);
+}
+
 function unwrap<T>(res: { data: T | null; error: unknown }): T {
   if (res.error) throw toDataSourceError(res.error);
   if (res.data == null) throw new DataSourceError('not_found', 'Hittades inte.');
@@ -510,6 +519,59 @@ export function createSupabaseDataSource(db: SupabaseClient, opts: Options): Dat
     async markConversationRead(conversationId) {
       const res = await db.rpc('mark_conversation_read', { p_conversation_id: conversationId });
       if (res.error) throw toDataSourceError(res.error);
+    },
+
+    async createCutRequest(input) {
+      await requireUser();
+      const call = (path: string | null) =>
+        db
+          .rpc('create_cut_request', {
+            p_image_path: path,
+            p_budget_minor: input.budgetMinor,
+            p_wanted_date: input.wantedDate,
+            p_area: input.area,
+            p_city: input.city,
+            p_location_type: input.locationType,
+            p_clientele: input.clientele,
+            p_note: input.note ?? null,
+            p_address: input.locationType === 'customer_home' ? (input.address ?? null) : null,
+          })
+          .then((r) => unwrap<string>(r));
+      return input.image ? uploadAndAttach('portfolio', input.image, call) : call(null);
+    },
+
+    async getMyCutRequests() {
+      await requireUser();
+      return unwrap<CutRequestRow[]>(await db.rpc('get_my_cut_requests')).map(mapCutRequest);
+    },
+
+    async cancelCutRequest(requestId) {
+      check(await db.rpc('cancel_cut_request', { p_request_id: requestId }));
+    },
+
+    async acceptCutOffer(offerId) {
+      return mapBooking(unwrap<BookingRow>(await db.rpc('accept_cut_offer', { p_offer_id: offerId })));
+    },
+
+    async listOpenCutRequests() {
+      await requireUser();
+      return unwrap<OpenCutRequestRow[]>(await db.rpc('list_open_cut_requests')).map(mapOpenCutRequest);
+    },
+
+    async makeCutOffer({ requestId, serviceId, startsAt, priceMinor, message }) {
+      unwrap(
+        await db.rpc('make_cut_offer', {
+          p_request_id: requestId,
+          p_service_id: serviceId,
+          p_starts_at: startsAt,
+          p_price_minor: priceMinor,
+          p_message: message?.trim() || null,
+        }),
+      );
+    },
+
+    async withdrawCutOffer(requestId) {
+      check(await db.rpc('withdraw_cut_offer', { p_request_id: requestId }));
     },
 
     async reportContent({ targetType, targetId, reason, details }) {

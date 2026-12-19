@@ -5,11 +5,11 @@ import { adminClient } from '@/lib/dal';
 import { formatDateTime, REASON_LABEL } from '@/lib/format';
 import { PAGE_SIZE, withQuery } from '@/lib/query';
 import { pageNumber, pick, REPORT_STATUSES } from '@/lib/validation';
-import { resolveReport, setReviewHidden } from '../actions';
+import { resolveReport, setCutRequestRemoved, setReviewHidden } from '../actions';
 
 interface Row {
   id: string;
-  target_type: 'review' | 'barber' | 'profile' | 'message';
+  target_type: 'review' | 'barber' | 'profile' | 'message' | 'cut_request';
   target_id: string;
   reason: string;
   details: string | null;
@@ -69,6 +69,20 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   </details>
                 )}
                 {r.target_type === 'review' && r.target_hidden && <Badge status="hidden" label="Review hidden" />}
+                {r.target_type === 'cut_request' && r.target_hidden === false && (
+                  <details>
+                    <summary className="btn danger">Remove request…</summary>
+                    <div className="action-panel">
+                      <ActionForm action={setCutRequestRemoved} fields={{ id: r.target_id, removed: 'true' }} label="Remove request" variant="danger" reason="required" />
+                    </div>
+                  </details>
+                )}
+                {r.target_type === 'cut_request' && r.target_hidden && (
+                  <>
+                    <Badge status="hidden" label="Request removed" />
+                    <ActionForm action={setCutRequestRemoved} fields={{ id: r.target_id, removed: 'false' }} label="Restore request" variant="ghost" />
+                  </>
+                )}
                 {(r.status === 'open' || r.status === 'reviewing') && (
                   <details>
                     <summary className="btn primary">Close report…</summary>

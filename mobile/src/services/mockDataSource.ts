@@ -9,7 +9,8 @@ import { distanceKm } from '@/lib/geo';
 import { bayesianRating, isNewBarber, relevanceScore } from '@/lib/ranking';
 import { levelFor, levelPoints, type LevelStats } from '@/lib/levels';
 import { PORTFOLIO_LIMIT, MEDIA_RULES } from '@/lib/mediaRules';
-import type { AppNotification, Barber, ChatMessage, ChatStatus, Conversation, Review, BarberListItem, Booking, GeoPoint, LocalImage, NotificationType } from '@/types/models';
+import type { AppNotification, Barber, ChatMessage, ChatStatus, Conversation, CutOffer, CutRequest, Review, BarberListItem, Booking, GeoPoint, LocalImage, NotificationType, OpenCutRequest } from '@/types/models';
+import { cutRequestError, isRequestOpen, todayKey } from '@/lib/cutRequests';
 import { messagePreview, notificationCopy, shortName } from '@/lib/notifications';
 import { CHAT_MESSAGE_MAX, CHAT_REQUEST_MAX } from '@/lib/chat';
 import { DataSource, DataSourceError } from './dataSource';
@@ -123,6 +124,25 @@ function notifyUser(userId: string, type: NotificationType, bk?: Booking, barber
     ...notifications,
   ];
 }
+
+/** In-memory cut requests, mirroring migration 022. */
+interface MockCutRequest extends Omit<CutRequest, 'offers' | 'status'> {
+  customerId: string;
+  status: 'open' | 'booked' | 'cancelled' | 'removed';
+}
+interface MockCutOffer {
+  id: string;
+  requestId: string;
+  barberId: string;
+  serviceId: string;
+  priceMinor: number;
+  startsAt: string;
+  message?: string;
+  status: 'sent' | 'accepted' | 'declined' | 'withdrawn';
+  createdAt: string;
+}
+let cutRequests: MockCutRequest[] = [];
+let cutOffers: MockCutOffer[] = [];
 
 /** In-memory chats, mirroring migration 016. */
 interface MockConversation {
@@ -655,6 +675,195 @@ export const mockDataSource: DataSource = {
     notifications = notifications.map((n) => (n.userId === me.id && n.conversationId === c.id && !n.readAt ? { ...n, readAt: now } : n));
   },
 
+  async createCutRequest(input) {
+    await delay(300);
+    const me = mockSession.requireUser();
+    if (me.role !== 'customer') throw new DataSourceError('forbidden', 'Bara kundkonton kan lägga förfrågningar.');
+    const err = cutRequestError(input);
+    if (err) throw new DataSourceError('invalid_input', err);
+    const mine = cutRequests.filter((r) => r.customerId === me.id);
+    if (mine.filter((r) => isRequestOpen(r)).length >= 3) {
+      throw new DataSourceError('forbidden', 'Du kan ha högst 3 förfrågningar öppna samtidigt.');
+    }
+    const r: MockCutRequest = {
+      id: `cr-${++seq}`,
+      customerId: me.id,
+      imageUrl: input.image ? demoImageUrl(input.image, 'portfolio') : undefined,
+      budgetMinor: input.budgetMinor,
+      wantedDate: input.wantedDate,
+      area: input.area.trim(),
+      city: input.city.trim(),
+      locationType: input.locationType,
+      clientele: input.clientele,
+      note: input.note?.trim() || undefined,
+      address: input.locationType === 'customer_home' ? input.address?.trim() : undefined,
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    };
+    cutRequests = [r, ...cutRequests];
+    return r.id;
+  },
+
+  async getMyCutRequests() {
+    await delay(120);
+    const me = mockSession.requireUser();
+    return clone(
+      cutRequests
+        .filter((r) => r.customerId === me.id && r.status !== 'removed')
+        .map((r): CutRequest => ({
+          ...r,
+          status: r.status === 'open' && !isRequestOpen(r) ? 'expired' : r.status === 'removed' ? 'cancelled' : r.status,
+          offers: cutOffers
+            .filter((o) => o.requestId === r.id && (o.status === 'sent' || o.status === 'accepted'))
+            .map((o): CutOffer => {
+              const b = findBarber(o.barberId);
+              const s = b.services.find((x) => x.id === o.serviceId)!;
+              return {
+                id: o.id,
+                barberId: b.id,
+                barberName: b.displayName,
+                barberAvatarUrl: b.avatarUrl || undefined,
+                barberLevel: withLevel(b).level,
+                ratingAverage: b.ratingAverage,
+                ratingCount: b.ratingCount,
+                serviceName: s.name,
+                durationMinutes: s.durationMinutes,
+                priceMinor: o.priceMinor,
+                startsAt: o.startsAt,
+                message: o.message,
+                status: o.status as 'sent' | 'accepted',
+              };
+            }),
+        })),
+    );
+  },
+
+  async cancelCutRequest(id) {
+    await delay(150);
+    const me = mockSession.requireUser();
+    const r = cutRequests.find((x) => x.id === id && x.customerId === me.id && x.status === 'open');
+    if (!r) throw new DataSourceError('not_found', 'Det finns inte längre.');
+    r.status = 'cancelled';
+    r.address = undefined;
+    cutOffers.forEach((o) => {
+      if (o.requestId === id && o.status === 'sent') o.status = 'declined';
+    });
+  },
+
+  async acceptCutOffer(offerId) {
+    await delay(300);
+    const me = mockSession.requireUser();
+    const o = cutOffers.find((x) => x.id === offerId);
+    const r = o && cutRequests.find((x) => x.id === o.requestId);
+    if (!o || !r || r.customerId !== me.id) throw new DataSourceError('not_found', 'Det finns inte längre.');
+    if (r.status !== 'open' || o.status !== 'sent') throw new DataSourceError('forbidden', 'Svaret gäller inte längre. Välj ett annat.');
+    const b = findBarber(o.barberId);
+    const s = b.services.find((x) => x.id === o.serviceId)!;
+    const start = new Date(o.startsAt).getTime();
+    const end = start + s.durationMinutes * 60_000;
+    const clash = byBarber(b.id).some(
+      (x) => BLOCKING_STATUSES.includes(x.status) && overlaps(start, end, new Date(x.startsAt).getTime(), new Date(x.endsAt).getTime()),
+    );
+    if (clash) throw new DataSourceError('slot_unavailable', 'Tyvärr, tiden blev precis bokad. Välj en annan.');
+    const booking: Booking = {
+      id: `bk-${++seq}`,
+      barberId: b.id,
+      customerId: me.id,
+      customerName: me.fullName,
+      serviceId: s.id,
+      serviceName: s.name,
+      priceMinor: o.priceMinor,
+      durationMinutes: s.durationMinutes,
+      startsAt: new Date(start).toISOString(),
+      endsAt: new Date(end).toISOString(),
+      status: 'confirmed',
+      locationType: r.locationType,
+      createdAt: new Date().toISOString(),
+    };
+    bookings = [...bookings, booking];
+    if (r.locationType === 'customer_home' && r.address) homeAddresses.set(booking.id, r.address);
+    r.address = undefined;
+    r.status = 'booked';
+    r.bookingId = booking.id;
+    cutOffers.forEach((x) => {
+      if (x.requestId === r.id) x.status = x.id === o.id ? 'accepted' : x.status === 'sent' ? 'declined' : x.status;
+    });
+    notifyUser(b.profileId, 'cut_offer_accepted', booking, b.id);
+    return clone(withBarber(booking));
+  },
+
+  async listOpenCutRequests() {
+    await delay(150);
+    mockSession.requireUser();
+    const me = myBarber();
+    if (!me || (me.status ?? 'active') !== 'active') throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
+    return clone(
+      cutRequests
+        .filter((r) => isRequestOpen(r))
+        .sort((a, b) => a.wantedDate.localeCompare(b.wantedDate) || a.createdAt.localeCompare(b.createdAt))
+        .map((r): OpenCutRequest => {
+          const mine = cutOffers.find((o) => o.requestId === r.id && o.barberId === me.id);
+          return {
+            id: r.id,
+            imageUrl: r.imageUrl,
+            budgetMinor: r.budgetMinor,
+            wantedDate: r.wantedDate,
+            area: r.area,
+            city: r.city,
+            locationType: r.locationType,
+            clientele: r.clientele,
+            note: r.note,
+            createdAt: r.createdAt,
+            customerName: shortName(mockProfiles.get(r.customerId)?.fullName ?? 'Kund'),
+            offerCount: cutOffers.filter((o) => o.requestId === r.id && o.status === 'sent').length,
+            myOffer: mine ? { status: mine.status, priceMinor: mine.priceMinor, startsAt: mine.startsAt } : undefined,
+          };
+        }),
+    );
+  },
+
+  async makeCutOffer({ requestId, serviceId, startsAt, priceMinor, message }) {
+    await delay(250);
+    mockSession.requireUser();
+    const me = myBarber();
+    if (!me || (me.status ?? 'active') !== 'active') throw new DataSourceError('forbidden', 'Du har inte behörighet att göra det.');
+    const r = cutRequests.find((x) => x.id === requestId);
+    if (!r || !isRequestOpen(r)) throw new DataSourceError('not_found', 'Förfrågan är inte längre öppen.');
+    if (!me.services.some((s) => s.id === serviceId && s.isActive)) throw new DataSourceError('not_found', 'Tjänsten erbjuds inte längre.');
+    if (!serviceLocationsOf(me).includes(r.locationType)) throw new DataSourceError('invalid_input', 'Frisören klipper inte på den platsen. Välj en annan.');
+    if (todayKey(new Date(startsAt)) !== r.wantedDate) throw new DataSourceError('invalid_input', 'Välj en tid samma dag som kunden önskar.');
+    if (new Date(startsAt).getTime() < Date.now() + MIN_LEAD_TIME_MINUTES * 60_000) {
+      throw new DataSourceError('slot_unavailable', 'Tiden ligger för nära i tid. Välj en senare tid.');
+    }
+    if (priceMinor < 5000 || priceMinor > 300000) throw new DataSourceError('invalid_input', 'Priset ska vara mellan 50 och 3 000 kr.');
+    const existing = cutOffers.find((o) => o.requestId === requestId && o.barberId === me.id);
+    if (existing?.status === 'accepted') throw new DataSourceError('forbidden', 'Svaret gäller inte längre. Välj ett annat.');
+    const fields = { serviceId, startsAt, priceMinor, message: message?.trim() || undefined, status: 'sent' as const };
+    if (existing) Object.assign(existing, fields);
+    else cutOffers = [...cutOffers, { id: `co-${++seq}`, requestId, barberId: me.id, createdAt: new Date().toISOString(), ...fields }];
+    const at = new Date(startsAt).toLocaleString('sv-SE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    notifications = [
+      {
+        id: `nt-${++seq}`,
+        userId: r.customerId,
+        type: 'cut_offer',
+        title: 'Nytt svar på din förfrågan',
+        body: `${me.displayName} kan ta den · ${priceMinor / 100} kr · ${at}`,
+        barberId: me.id,
+        createdAt: new Date().toISOString(),
+      },
+      ...notifications,
+    ];
+  },
+
+  async withdrawCutOffer(requestId) {
+    await delay(150);
+    const me = myBarber();
+    const o = me && cutOffers.find((x) => x.requestId === requestId && x.barberId === me.id && x.status === 'sent');
+    if (!o) throw new DataSourceError('not_found', 'Det finns inte längre.');
+    o.status = 'withdrawn';
+  },
+
   async reportContent({ targetType, targetId, reason, details }) {
     await delay(250);
     const me = mockSession.requireUser();
@@ -762,6 +971,9 @@ export function __resetMockData() {
   notifications = [];
   conversations = [];
   messages = [];
+  cutRequests = [];
+  cutOffers = [];
+  homeAddresses.clear();
   reviews = clone(seedReviews);
   reports.length = 0;
   pushTokens.clear();
